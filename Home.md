@@ -2,6 +2,18 @@
 
 Welcome to the comprehensive documentation for Timonel - a TypeScript library for programmatically generating Helm charts using cdk8s.
 
+## 📖 What is Timonel?
+
+Timonel (Spanish for "helmsman") enables you to:
+
+- **Type-safe Helm charts** with strict TypeScript and cdk8s constructs
+- **Multi-environment support** with automatic values files generation
+- **Cloud-native integrations** for AWS, Azure, and GCP
+- **Security-first approach** with NetworkPolicies and best practices
+- **Umbrella chart management** for complex multi-service deployments
+
+Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
+
 ## 📚 Documentation Structure
 
 ### Getting Started
@@ -45,14 +57,3 @@ Welcome to the comprehensive documentation for Timonel - a TypeScript library fo
 - [Examples Directory](https://github.com/KenkoGeek/timonel/tree/main/examples)
 - [Issue Tracker](https://github.com/KenkoGeek/timonel/issues)
 
-## 📖 What is Timonel?
-
-Timonel (Spanish for "helmsman") enables you to:
-
-- **Type-safe Helm charts** with strict TypeScript and cdk8s constructs
-- **Multi-environment support** with automatic values files generation
-- **Cloud-native integrations** for AWS, Azure, and GCP
-- **Security-first approach** with NetworkPolicies and best practices
-- **Umbrella chart management** for complex multi-service deployments
-
-Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
