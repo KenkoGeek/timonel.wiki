@@ -144,7 +144,7 @@ pnpm ci:check
 # Test examples
 cd examples/wordpress
 pnpm install
-npx tl synth . ./dist
+tl synth . ./dist
 helm template wordpress ./dist --dry-run
 ```
 

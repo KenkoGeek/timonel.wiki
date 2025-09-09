@@ -39,7 +39,7 @@ EACCES: permission denied
 **Solution:**
 ```bash
 # Option 1: Use npx (no global install needed)
-npx tl --version
+tl --version
 
 # Option 2: Fix npm permissions
 mkdir ~/.npm-global

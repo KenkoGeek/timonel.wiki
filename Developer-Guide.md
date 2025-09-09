@@ -317,23 +317,23 @@ if (!resolvedPath.startsWith(cwd + path.sep) && resolvedPath !== cwd) {
 # Test WordPress example
 cd examples/wordpress
 pnpm install
-npx tl synth . ./dist
+tl synth . ./dist
 helm template wordpress ./dist --dry-run
 
 # Test umbrella example
 cd examples/wordpress-umbrella
 pnpm install
-npx tl umbrella synth ./dist
+tl umbrella synth ./dist
 helm template wordpress-stack ./dist --dry-run
 ```
 
 ### 2. CLI Testing
 ```bash
 # Test CLI commands
-npx tl init test-chart
-npx tl synth charts/test-chart charts/test-chart-dist
-npx tl validate charts/test-chart
-npx tl package charts/test-chart-dist ./packages
+tl init test-chart
+tl synth charts/test-chart charts/test-chart-dist
+tl validate charts/test-chart
+tl package charts/test-chart-dist ./packages
 ```
 
 ### 3. Security Testing

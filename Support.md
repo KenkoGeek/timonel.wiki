@@ -109,7 +109,7 @@ See **[Umbrella Charts](Umbrella-Charts)** section and:
 #### CLI Issues
 ```bash
 # Verify installation
-npx tl --version
+tl --version
 
 # Check Node.js version (requires 20+)
 node --version
