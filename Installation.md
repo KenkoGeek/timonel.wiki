@@ -25,20 +25,20 @@ pnpm add timonel
 
 ## Development Setup
 
-For contributing or building from source:
+For contributing to Timonel, see the **[Developer Guide](https://github.com/KenkoGeek/timonel/wiki/Developer-Guide)** for complete setup instructions including:
 
+- Development environment setup
+- Git hooks configuration
+- Quality standards and testing
+- Contribution workflow
+
+**Quick development setup:**
 ```bash
-# Clone repository
 git clone https://github.com/KenkoGeek/timonel.git
 cd timonel
-
-# Enable Corepack and install dependencies
-corepack enable
-corepack prepare pnpm@latest --activate
-pnpm install
-
-# Build the project
-pnpm run build
+corepack enable && corepack prepare pnpm@latest --activate
+pnpm install && pnpm dlx husky init
+pnpm ci:check  # Verify setup
 ```
 
 ## Optional: Install Helm

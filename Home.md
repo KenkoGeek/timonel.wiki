@@ -29,10 +29,14 @@ Welcome to the comprehensive documentation for Timonel - a TypeScript library fo
 - **[Best Practices](Best-Practices)** - Security, performance, and maintainability
 - **[Migration Guides](Migration-Guides)** - Upgrading and transitioning
 
+### Development & Contributing
+- **[Developer Guide](Developer-Guide)** - Complete development setup and strict quality standards
+- **[Contributing](Contributing)** - Quick guide for contributors
+- **[Support](Support)** - Get help, report issues, and community resources
+
 ### Troubleshooting
 - **[Common Issues](Common-Issues)** - Solutions to frequent problems
 - **[FAQ](FAQ)** - Frequently asked questions
-- **[Support](Support)** - Getting help and contributing
 
 ## 🚀 Quick Links
 
