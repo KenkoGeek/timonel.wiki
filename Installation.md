@@ -8,18 +8,24 @@
 
 ## Install Timonel
 
-### Using npm
+### Global Installation (Recommended)
 ```bash
+# Install globally for CLI access
+npm install -g timonel
+
+# Verify installation
+tl --version
+```
+
+### Local Installation
+```bash
+# Using npm
 npm install timonel
-```
 
-### Using yarn
-```bash
+# Using yarn
 yarn add timonel
-```
 
-### Using pnpm
-```bash
+# Using pnpm
 pnpm add timonel
 ```
 
@@ -69,14 +75,14 @@ helm version
 
 ```bash
 # Check CLI is available
-npx tl --version
+tl --version
 
 # Create a test project
-npx tl init test-chart
+tl init test-chart
 cd charts/test-chart
 
 # Generate chart
-npx tl synth . ./dist
+tl synth . ./dist
 ```
 
 ## Next Steps

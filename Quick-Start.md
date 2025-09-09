@@ -6,7 +6,7 @@ Get up and running with Timonel in 5 minutes.
 
 ```bash
 # Initialize a new chart
-npx tl init my-app
+tl init my-app
 
 # This creates: charts/my-app/chart.ts
 ```
@@ -59,7 +59,7 @@ export default function run(outDir: string) {
 
 ```bash
 # Synthesize the chart
-npx tl synth charts/my-app charts/my-app-dist
+tl synth charts/my-app charts/my-app-dist
 
 # Output structure:
 # charts/my-app-dist/
@@ -89,7 +89,7 @@ helm upgrade my-app charts/my-app-dist -f charts/my-app-dist/values-prod.yaml
 
 ```bash
 # Create .tgz package
-npx tl package charts/my-app-dist ./packages
+tl package charts/my-app-dist ./packages
 
 # Output: packages/my-app-0.1.0.tgz
 ```

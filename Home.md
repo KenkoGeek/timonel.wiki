@@ -7,7 +7,8 @@ Welcome to the comprehensive documentation for Timonel - a TypeScript library fo
 ### Getting Started
 - **[Installation](Installation)** - Setup and requirements
 - **[Quick Start](Quick-Start)** - Your first Helm chart in 5 minutes
-- **[Basic Examples](Basic-Examples)** - Simple deployment patterns
+- **[Basic Examples](Basic-Examples)** - AWS 2048 Game, WordPress with MySQL
+- **[Umbrella Examples](Umbrella-Examples)** - Multi-chart deployments
 
 ### Core Features
 - **[Chart Configuration](Chart-Configuration)** - Metadata, values, and environments
@@ -15,7 +16,6 @@ Welcome to the comprehensive documentation for Timonel - a TypeScript library fo
 - **[Helm Templating](Helm-Templating)** - Values references and helpers
 
 ### Advanced Features
-- **[Umbrella Charts](Umbrella-Charts)** - Multi-chart deployments
 - **[Multi-Cloud Support](Multi-Cloud-Support)** - AWS, Azure, GCP integrations
 - **[Network Security](Network-Security)** - NetworkPolicies and Zero Trust
 - **[Auto-scaling](Auto-scaling)** - HPA, VPA, and PodDisruptionBudgets
