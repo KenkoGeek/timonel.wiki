@@ -1,1 +1,54 @@
-Welcome to the timonel wiki!
+# Timonel Documentation
+
+Welcome to the comprehensive documentation for Timonel - a TypeScript library for programmatically generating Helm charts using cdk8s.
+
+## 📚 Documentation Structure
+
+### Getting Started
+- **[Installation](Installation)** - Setup and requirements
+- **[Quick Start](Quick-Start)** - Your first Helm chart in 5 minutes
+- **[Basic Examples](Basic-Examples)** - Simple deployment patterns
+
+### Core Features
+- **[Chart Configuration](Chart-Configuration)** - Metadata, values, and environments
+- **[Kubernetes Resources](Kubernetes-Resources)** - Deployments, Services, ConfigMaps, etc.
+- **[Helm Templating](Helm-Templating)** - Values references and helpers
+
+### Advanced Features
+- **[Umbrella Charts](Umbrella-Charts)** - Multi-chart deployments
+- **[Multi-Cloud Support](Multi-Cloud-Support)** - AWS, Azure, GCP integrations
+- **[Network Security](Network-Security)** - NetworkPolicies and Zero Trust
+- **[Auto-scaling](Auto-scaling)** - HPA, VPA, and PodDisruptionBudgets
+
+### CLI Reference
+- **[CLI Commands](CLI-Commands)** - Complete command reference
+- **[Scaffolding](Scaffolding)** - Project templates and generators
+
+### Examples & Patterns
+- **[Real-world Examples](Examples)** - Production-ready deployments
+- **[Best Practices](Best-Practices)** - Security, performance, and maintainability
+- **[Migration Guides](Migration-Guides)** - Upgrading and transitioning
+
+### Troubleshooting
+- **[Common Issues](Common-Issues)** - Solutions to frequent problems
+- **[FAQ](FAQ)** - Frequently asked questions
+- **[Support](Support)** - Getting help and contributing
+
+## 🚀 Quick Links
+
+- [GitHub Repository](https://github.com/KenkoGeek/timonel)
+- [npm Package](https://www.npmjs.com/package/timonel)
+- [Examples Directory](https://github.com/KenkoGeek/timonel/tree/main/examples)
+- [Issue Tracker](https://github.com/KenkoGeek/timonel/issues)
+
+## 📖 What is Timonel?
+
+Timonel (Spanish for "helmsman") enables you to:
+
+- **Type-safe Helm charts** with strict TypeScript and cdk8s constructs
+- **Multi-environment support** with automatic values files generation
+- **Cloud-native integrations** for AWS, Azure, and GCP
+- **Security-first approach** with NetworkPolicies and best practices
+- **Umbrella chart management** for complex multi-service deployments
+
+Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
