@@ -1,6 +1,6 @@
 # Multi-Cloud Support
 
-Timonel provides cloud-specific helpers for major Kubernetes platforms.
+Timonel provides cloud-specific helpers for major Kubernetes platforms with production-ready defaults and security-first design.
 
 ## Overview
 
@@ -12,172 +12,164 @@ Timonel provides cloud-specific helpers for major Kubernetes platforms.
 
 ## AWS Support
 
-### IRSA (IAM Roles for Service Accounts)
+Comprehensive Amazon EKS integration with AWS-native services.
 
-Securely access AWS services from Kubernetes pods:
+### Available Helpers
 
-```typescript
-// Dedicated IRSA ServiceAccount
-rutter.addAWSIRSAServiceAccount({
-  name: 'app-s3-access',
-  roleArn: 'arn:aws:iam::123456789012:role/AppS3Role',
-  stsEndpointType: 'regional',
-  tokenExpiration: 3600,
-});
+#### Identity & Access Management
+- `addAWSIRSAServiceAccount()` - IAM Roles for Service Accounts (IRSA)
+- `addServiceAccount()` - General ServiceAccount with AWS annotations
 
-// General ServiceAccount with IRSA
-rutter.addServiceAccount({
-  name: 'my-app-sa',
-  awsRoleArn: 'arn:aws:iam::123456789012:role/MyAppRole',
-  awsStsEndpointType: 'regional',
-});
-```
+#### Storage Solutions
+- `addAWSEBSStorageClass()` - Elastic Block Store (EBS) storage classes
+- `addAWSEBSPersistentVolumeClaim()` - EBS persistent volume claims
+- `addAWSEFSStorageClass()` - Elastic File System (EFS) storage classes
+- `addAWSEFSPersistentVolume()` - EFS persistent volumes
+- `addAWSEFSPersistentVolumeClaim()` - EFS persistent volume claims
 
-### Storage Classes
+#### Load Balancing & Ingress
+- `addAWSALBIngress()` - Application Load Balancer (ALB) ingress
 
-```typescript
-// EBS GP3 StorageClass
-rutter.addAWSEBSStorageClass({
-  name: 'fast-ssd',
-  volumeType: 'gp3',
-  encrypted: true,
-  iops: 3000,
-  throughput: 125,
-});
+#### Secrets Management
+- `addAWSSecretProviderClass()` - AWS Secrets Manager and Parameter Store integration
 
-// EFS StorageClass for shared storage
-rutter.addAWSEFSStorageClass({
-  name: 'shared-storage',
-  reclaimPolicy: 'Retain',
-});
-```
+### Key Features
+- **IRSA Integration** - Secure, credential-free access to AWS services
+- **EBS GP3 Optimization** - Latest generation storage with performance tuning
+- **EFS Multi-AZ** - Shared storage across availability zones
+- **ALB Advanced Features** - SSL termination, health checks, and target groups
+- **Secrets Manager CSI** - Mount secrets as volumes or environment variables
 
-### Application Load Balancer (ALB)
-
-```typescript
-rutter.addAWSALBIngress({
-  name: 'app-ingress',
-  scheme: 'internet-facing',
-  targetType: 'ip',
-  healthCheckPath: '/health',
-  certificateArn: 'arn:aws:acm:us-west-2:123456789012:certificate/12345678-1234-1234-1234-123456789012',
-  rules: [{
-    paths: [{
-      path: '/',
-      pathType: 'Prefix',
-      backend: { service: { name: 'my-app', port: { number: 80 } } },
-    }],
-  }],
-});
-```
-
-### Secrets Manager Integration
-
-```typescript
-rutter.addAWSSecretProviderClass({
-  name: 'app-secrets',
-  region: 'us-west-2',
-  objects: [{
-    objectName: 'prod/myapp/database',
-    objectType: 'secretsmanager',
-    objectAlias: 'db-credentials',
-  }],
-});
-```
+**📖 [Complete AWS Integration Guide →](AWS-Integration)**
 
 ---
 
 ## Azure Support
 
-### Disk Storage Classes
+Comprehensive Azure Kubernetes Service (AKS) integration with Microsoft security best practices.
 
-```typescript
-// Premium ZRS for production
-rutter.addAzureDiskStorageClass({
-  name: 'azure-premium-zrs',
-  skuName: 'Premium_ZRS',
-  fsType: 'ext4',
-  cachingMode: 'ReadWrite',
-  allowVolumeExpansion: true,
-  tags: {
-    Environment: 'production',
-    Application: 'database',
-  },
-});
+### Available Helpers
 
-// Ultra SSD for high-performance
-rutter.addAzureDiskStorageClass({
-  name: 'azure-ultra-ssd',
-  skuName: 'UltraSSD_LRS',
-  diskIOPSReadWrite: 2000,
-  diskMBpsReadWrite: 200,
-});
-```
+#### Identity & Access Management
+- `addAzureWorkloadIdentityServiceAccount()` - Azure Workload Identity
+- `addServiceAccount()` - General ServiceAccount with Azure annotations
+- `addAzureACRServiceAccount()` - Azure Container Registry access
 
-### Application Gateway Ingress Controller (AGIC)
+#### Secrets Management
+- `addAzureKeyVaultSecretProviderClass()` - Azure Key Vault CSI integration
 
-```typescript
-rutter.addAzureAGICIngress({
-  name: 'app-ingress',
-  rules: [{
-    host: 'app.example.com',
-    paths: [{
-      path: '/',
-      pathType: 'Prefix',
-      backend: { service: { name: 'app-service', port: { number: 80 } } },
-    }],
-  }],
-  sslRedirect: true,
-  backendProtocol: 'https',
-  healthProbePath: '/health',
-  cookieBasedAffinity: true,
-  appgwSslCertificate: 'my-ssl-cert',
-});
-```
+#### Storage Solutions
+- `addAzureDiskStorageClass()` - Azure Disk storage classes (Premium ZRS, Ultra SSD)
+- `addAzureFilesStorageClass()` - Azure Files storage classes (SMB, NFS)
+- `addAzureFilesPersistentVolume()` - Azure Files persistent volumes
+- `addAzureFilesPersistentVolumeClaim()` - Azure Files persistent volume claims
+
+#### Load Balancing & Ingress
+- `addAzureAGICIngress()` - Application Gateway Ingress Controller (AGIC)
+
+### Key Features
+- **Workload Identity** - Credential-free authentication to Azure services
+- **Key Vault Integration** - Secure secret mounting with CSI driver
+- **Premium ZRS Storage** - Zone-redundant storage for high availability
+- **Azure Files NFS** - POSIX-compliant shared storage for Linux workloads
+- **AGIC Advanced Features** - WAF policies, SSL profiles, and health probes
+- **Security Validation** - Input validation and path traversal protection
+
+**📖 [Complete Azure Integration Guide →](Azure-Integration)**
 
 ---
 
 ## GCP Support
 
-Coming soon! GKE-specific helpers will include:
+**Coming Soon!** Google Kubernetes Engine (GKE) integration is in development.
 
-- **GKE Autopilot** optimizations
-- **Google Cloud Load Balancer** integration
-- **Workload Identity** for secure service access
-- **Persistent Disk** storage classes
+### Planned Features
+- **Workload Identity** - Secure access to Google Cloud services
+- **Google Cloud Load Balancer** - Advanced load balancing with Cloud Armor
+- **Persistent Disk CSI** - High-performance block storage
+- **Filestore CSI** - Managed NFS for shared storage
+- **Secret Manager CSI** - Google Secret Manager integration
+- **GKE Autopilot** - Optimizations for serverless Kubernetes
 
 ---
 
 ## Cloud-Agnostic Patterns
 
-### Multi-Cloud Deployment Example
+### Conditional Cloud Resources
 
 ```typescript
-// Base configuration works everywhere
 const rutter = new Rutter({
-  meta: { name: 'my-app', version: '0.1.0' },
+  meta: { name: 'multi-cloud-app', version: '0.1.0' },
   defaultValues: {
-    cloud: 'aws', // or 'azure', 'gcp'
-    storage: { class: 'default', size: '10Gi' },
+    cloud: { provider: 'aws' }, // or 'azure', 'gcp'
+    storage: { class: 'fast-ssd', size: '10Gi' },
   },
 });
 
-// Add cloud-specific resources conditionally
-if (process.env.CLOUD_PROVIDER === 'aws') {
-  rutter.addAWSEBSStorageClass({
-    name: 'fast-storage',
-    volumeType: 'gp3',
-  });
-} else if (process.env.CLOUD_PROVIDER === 'azure') {
-  rutter.addAzureDiskStorageClass({
-    name: 'fast-storage',
-    skuName: 'Premium_LRS',
-  });
+// Add cloud-specific storage based on provider
+const cloudProvider = process.env.CLOUD_PROVIDER || 'aws';
+
+switch (cloudProvider) {
+  case 'aws':
+    rutter.addAWSEBSStorageClass({
+      name: 'fast-ssd',
+      volumeType: 'gp3',
+      encrypted: true,
+    });
+    break;
+    
+  case 'azure':
+    rutter.addAzureDiskStorageClass({
+      name: 'fast-ssd',
+      skuName: 'Premium_ZRS',
+      networkAccessPolicy: 'AllowPrivate',
+    });
+    break;
+    
+  case 'gcp':
+    // Coming soon
+    break;
 }
 ```
 
+### Cross-Cloud Service Account Pattern
+
+```typescript
+// Universal service account with cloud-specific annotations
+rutter.addServiceAccount({
+  name: 'app-identity',
+  
+  // AWS IRSA
+  awsRoleArn: process.env.AWS_ROLE_ARN,
+  awsStsEndpointType: 'regional',
+  
+  // Azure Workload Identity
+  azureClientId: process.env.AZURE_CLIENT_ID,
+  azureTenantId: process.env.AZURE_TENANT_ID,
+  
+  // GCP Workload Identity (coming soon)
+  gcpServiceAccountEmail: process.env.GCP_SERVICE_ACCOUNT,
+});
+```
+
+## Comparison Matrix
+
+| Feature | AWS | Azure | GCP |
+|---------|-----|-------|-----|
+| **Identity** | IRSA | Workload Identity | Workload Identity* |
+| **Secrets** | Secrets Manager | Key Vault | Secret Manager* |
+| **Block Storage** | EBS (gp3, io2) | Managed Disks (Premium ZRS) | Persistent Disk* |
+| **File Storage** | EFS | Azure Files (SMB/NFS) | Filestore* |
+| **Load Balancer** | ALB | Application Gateway | Cloud Load Balancer* |
+| **Container Registry** | ECR | ACR | Artifact Registry* |
+| **Security Validation** | ✅ | ✅ | ✅* |
+| **Production Ready** | ✅ | ✅ | 🚧* |
+
+*Coming soon
+
 ## Next Steps
 
-- **[AWS Examples](Examples#aws-examples)** - Complete AWS deployments
-- **[Azure Examples](Examples#azure-examples)** - Complete Azure deployments
+- **[AWS Integration](AWS-Integration)** - Complete EKS deployment guide
+- **[Azure Integration](Azure-Integration)** - Complete AKS deployment guide
+- **[Examples](Examples)** - Cloud-specific deployment examples
 - **[Network Security](Network-Security)** - Cross-cloud security patterns

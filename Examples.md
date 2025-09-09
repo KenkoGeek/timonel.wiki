@@ -439,37 +439,227 @@ rutter.addAWSALBIngress({
 
 ### Azure Examples
 
-#### AKS with AGIC
+#### AKS with Workload Identity and Key Vault
 ```typescript
 const rutter = new Rutter({
-  meta: { name: 'azure-app', version: '0.1.0' },
+  meta: { name: 'azure-secure-app', version: '0.1.0' },
   defaultValues: {
     azure: {
-      agic: {
-        enabled: true,
-        backendProtocol: 'http',
-        sslRedirect: true
+      workloadIdentity: {
+        clientId: '12345678-1234-1234-1234-123456789012',
+        tenantId: '87654321-4321-4321-4321-210987654321'
+      },
+      keyVault: {
+        name: 'my-app-keyvault'
       }
     }
   }
 });
 
-rutter.addDeployment({
-  name: 'azure-app',
-  image: 'my-app:latest',
-  replicas: 3,
-  containerPort: 8080
+// Workload Identity ServiceAccount
+rutter.addAzureWorkloadIdentityServiceAccount({
+  name: 'app-identity',
+  clientId: valuesRef('azure.workloadIdentity.clientId'),
+  tenantId: valuesRef('azure.workloadIdentity.tenantId'),
+  tokenExpiration: 3600
 });
 
+// Key Vault secrets
+rutter.addAzureKeyVaultSecretProviderClass({
+  name: 'app-secrets',
+  keyVaultName: valuesRef('azure.keyVault.name'),
+  tenantId: valuesRef('azure.workloadIdentity.tenantId'),
+  objects: [
+    { objectName: 'database-connection', objectType: 'secret', objectAlias: 'DB_CONNECTION' },
+    { objectName: 'api-key', objectType: 'secret', objectAlias: 'API_KEY' }
+  ],
+  userAssignedIdentityID: valuesRef('azure.workloadIdentity.clientId')
+});
+
+// Application deployment
+rutter.addDeployment({
+  name: 'secure-app',
+  image: 'myregistry.azurecr.io/secure-app:latest',
+  replicas: 3,
+  containerPort: 8080,
+  serviceAccountName: 'app-identity',
+  
+  // Mount Key Vault secrets
+  volumes: [{
+    name: 'secrets-store',
+    csi: {
+      driver: 'secrets-store.csi.k8s.io',
+      readOnly: true,
+      volumeAttributes: {
+        secretProviderClass: 'app-secrets'
+      }
+    }
+  }],
+  volumeMounts: [{
+    name: 'secrets-store',
+    mountPath: '/mnt/secrets-store',
+    readOnly: true
+  }],
+  
+  // Environment variables from mounted secrets
+  env: [
+    { name: 'DB_CONNECTION', valueFrom: { secretKeyRef: { name: 'app-secrets', key: 'DB_CONNECTION' } } },
+    { name: 'API_KEY', valueFrom: { secretKeyRef: { name: 'app-secrets', key: 'API_KEY' } } }
+  ]
+});
+```
+
+#### AKS with AGIC and Azure Files
+```typescript
+const rutter = new Rutter({
+  meta: { name: 'azure-web-app', version: '0.1.0' },
+  defaultValues: {
+    azure: {
+      agic: {
+        enabled: true,
+        backendProtocol: 'https',
+        sslRedirect: true,
+        healthProbePath: '/health'
+      },
+      storage: {
+        files: {
+          enabled: true,
+          skuName: 'Premium_LRS',
+          size: '100Gi'
+        }
+      }
+    }
+  }
+});
+
+// Azure Files StorageClass
+rutter.addAzureFilesStorageClass({
+  name: 'azure-files-premium',
+  skuName: valuesRef('azure.storage.files.skuName'),
+  protocol: 'smb',
+  allowSharedAccess: true,
+  networkEndpointType: 'privateEndpoint'
+});
+
+// Shared storage PVC
+rutter.addAzureFilesPersistentVolumeClaim({
+  name: 'shared-storage',
+  storageClassName: 'azure-files-premium',
+  size: valuesRef('azure.storage.files.size'),
+  accessModes: ['ReadWriteMany']
+});
+
+// Web application with shared storage
+rutter.addDeployment({
+  name: 'web-app',
+  image: 'nginx:1.27',
+  replicas: 3,
+  containerPort: 80,
+  volumeMounts: [{
+    name: 'shared-content',
+    mountPath: '/usr/share/nginx/html/uploads'
+  }],
+  volumes: [{
+    name: 'shared-content',
+    persistentVolumeClaim: 'shared-storage'
+  }]
+});
+
+// Service
+rutter.addService({
+  name: 'web-app',
+  ports: [{ port: 80, targetPort: 80 }],
+  selector: { 'app.kubernetes.io/name': 'web-app' }
+});
+
+// AGIC Ingress
 if (valuesRef('azure.agic.enabled') === 'true') {
   rutter.addAzureAGICIngress({
-    name: 'azure-app-agic',
-    serviceName: 'azure-app',
-    servicePort: 8080,
+    name: 'web-app-ingress',
+    rules: [{
+      host: 'app.example.com',
+      paths: [{
+        path: '/*',
+        pathType: 'Prefix',
+        backend: { service: { name: 'web-app', port: { number: 80 } } }
+      }]
+    }],
     backendProtocol: valuesRef('azure.agic.backendProtocol'),
-    sslRedirect: Boolean(valuesRef('azure.agic.sslRedirect'))
+    sslRedirect: Boolean(valuesRef('azure.agic.sslRedirect')),
+    healthProbePath: valuesRef('azure.agic.healthProbePath'),
+    cookieBasedAffinity: true,
+    requestTimeout: 30
   });
 }
+```
+
+#### Azure Disk Storage with High Performance
+```typescript
+const rutter = new Rutter({
+  meta: { name: 'azure-database', version: '0.1.0' },
+  defaultValues: {
+    database: {
+      image: { repository: 'postgres', tag: '15' },
+      storage: {
+        size: '100Gi',
+        iops: 3000,
+        throughput: 200
+      }
+    }
+  }
+});
+
+// High-performance Azure Disk StorageClass
+rutter.addAzureDiskStorageClass({
+  name: 'azure-premium-zrs',
+  skuName: 'Premium_ZRS',
+  fsType: 'ext4',
+  cachingMode: 'ReadWrite',
+  diskIOPSReadWrite: Number(valuesRef('database.storage.iops')),
+  diskMBpsReadWrite: Number(valuesRef('database.storage.throughput')),
+  allowVolumeExpansion: true,
+  volumeBindingMode: 'WaitForFirstConsumer',
+  networkAccessPolicy: 'AllowPrivate',
+  tags: {
+    Environment: 'production',
+    Application: 'database'
+  }
+});
+
+// Database PVC
+rutter.addPersistentVolumeClaim({
+  name: 'postgres-data',
+  storageClassName: 'azure-premium-zrs',
+  accessModes: ['ReadWriteOnce'],
+  resources: {
+    requests: { storage: valuesRef('database.storage.size') }
+  }
+});
+
+// PostgreSQL deployment
+rutter.addDeployment({
+  name: 'postgres',
+  image: `${valuesRef('database.image.repository')}:${valuesRef('database.image.tag')}`,
+  replicas: 1,
+  containerPort: 5432,
+  env: [
+    { name: 'POSTGRES_DB', value: 'myapp' },
+    { name: 'POSTGRES_USER', value: 'postgres' },
+    { name: 'POSTGRES_PASSWORD', valueFrom: { secretKeyRef: { name: 'postgres-secret', key: 'password' } } }
+  ],
+  volumeMounts: [{
+    name: 'data',
+    mountPath: '/var/lib/postgresql/data'
+  }],
+  volumes: [{
+    name: 'data',
+    persistentVolumeClaim: 'postgres-data'
+  }],
+  resources: {
+    requests: { cpu: '500m', memory: '1Gi' },
+    limits: { cpu: '2000m', memory: '4Gi' }
+  }
+});
 ```
 
 ## Testing Examples
@@ -540,5 +730,6 @@ examples/
 
 - **[Basic Examples](Basic-Examples)** - Detailed walkthrough of core examples
 - **[Umbrella Examples](Umbrella-Examples)** - Complex multi-chart patterns
+- **[Azure Integration](Azure-Integration)** - Complete Azure/AKS deployment guide
 - **[Multi-Cloud Support](Multi-Cloud-Support)** - Cloud-specific features
 - **[Best Practices](Best-Practices)** - Production deployment guidelines
