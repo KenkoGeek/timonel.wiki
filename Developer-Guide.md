@@ -164,9 +164,114 @@ addAzureAGICIngress(spec: AzureAGICIngressSpec) {
 }
 ```
 
+#### JSDoc Documentation Standards (MANDATORY)
+
+Timonel follows comprehensive JSDoc conventions for all public APIs. **All functions, classes, and interfaces MUST be documented.**
+
+**Required JSDoc Tags:**
+- `@param` - For all function parameters
+- `@returns` - For all return values
+- `@throws` - For potential errors
+- `@example` - Practical usage examples
+- `@since` - Version when added
+- `@interface` - For interface declarations
+- `@class` - For class declarations
+
+**Function Documentation:**
+```typescript
+/**
+ * Generate Helm values reference for template interpolation
+ * 
+ * @param path - Dot-notation path to value (e.g., 'image.tag')
+ * @returns Helm template string for value reference
+ * @throws {Error} When path is empty or invalid
+ * @example
+ * ```typescript
+ * const imageTag = valuesRef('image.tag');
+ * // Returns: "{{ .Values.image.tag }}"
+ * ```
+ * @since 1.0.0
+ */
+export function valuesRef(path: string): string
+```
+
+**Interface Documentation:**
+```typescript
+/**
+ * Kubernetes Deployment specification
+ * 
+ * @interface DeploymentSpec
+ * @since 1.0.0
+ * 
+ * @example
+ * ```typescript
+ * const deployment: DeploymentSpec = {
+ *   name: 'web-app',
+ *   image: 'nginx:1.21',
+ *   replicas: 3,
+ *   containerPort: 80,
+ *   env: { NODE_ENV: 'production' }
+ * };
+ * ```
+ */
+export interface DeploymentSpec {
+  /** Deployment name */
+  name: string;
+  /** Container image */
+  image: string;
+  /** Number of replicas */
+  replicas?: number;
+}
+```
+
+**Class Documentation:**
+```typescript
+/**
+ * Main class for building Kubernetes manifests and Helm charts
+ * 
+ * @class Rutter
+ * @since 1.0.0
+ * 
+ * @example
+ * ```typescript
+ * const rutter = new Rutter({
+ *   meta: { name: 'my-app', version: '1.0.0' },
+ *   defaultValues: { replicas: 2 }
+ * });
+ * 
+ * rutter.addDeployment({
+ *   name: 'web-server',
+ *   image: 'nginx:1.21'
+ * });
+ * ```
+ */
+export class Rutter
+```
+
+**Documentation Coverage:**
+- ✅ **helm.ts** - All 10 helper functions documented
+- ✅ **HelmChartWriter.ts** - Class + 9 methods + 5 interfaces documented
+- ✅ **Rutter.ts** - Class + 50+ interfaces + 15+ methods documented
+- ✅ **Complete API surface** - No undocumented public members
+
+**IDE Integration Benefits:**
+- **IntelliSense** - Rich auto-completion with examples
+- **Hover tooltips** - Instant documentation on hover
+- **Parameter hints** - Clear parameter and return types
+- **Error prevention** - Understanding expected inputs/outputs
+
+**TypeDoc Generation:**
+```bash
+# Install TypeDoc globally
+npm install -g typedoc
+
+# Generate HTML documentation
+typedoc src/index.ts --out docs
+```
+
 #### Required Documentation Updates
 - **CHANGELOG.md** - Following [Keep a Changelog](https://keepachangelog.com/) format
-- **JSDoc comments** - For all public APIs
+- **JSDoc comments** - For all public APIs (see standards above)
 - **README updates** - For breaking changes or major features
 - **Wiki updates** - For new features or significant changes
 - **Example updates** - When adding new functionality
