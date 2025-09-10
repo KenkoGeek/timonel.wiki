@@ -640,6 +640,7 @@ aws iam list-attached-role-policies --role-name MyAppRole
 
 ## Next Steps
 
+- **[Karpenter Integration](Karpenter-Integration)** - Intelligent node provisioning and autoscaling
 - **[Examples](Examples)** - More AWS deployment examples
 - **[Multi-Cloud Support](Multi-Cloud-Support)** - Cross-cloud deployment strategies
 - **[Network Security](Network-Security)** - VPC and security group patterns
