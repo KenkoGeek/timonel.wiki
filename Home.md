@@ -30,8 +30,9 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 ### Advanced Features
 - **[Multi-Cloud Support](Multi-Cloud-Support)** - AWS, Azure, GCP integrations
 - **[AWS Integration](AWS-Integration)** - Complete EKS deployment guide with IRSA, ALB, and Secrets Manager
-- **[Karpenter Integration](Karpenter-Integration)** - Intelligent node provisioning and autoscaling on EKS
 - **[Azure Integration](Azure-Integration)** - Complete AKS deployment guide with Workload Identity, Key Vault, and AGIC
+- **[GKE Integration](GKE-Integration)** - Complete GKE deployment guide with Workload Identity, Load Balancer, and Persistent Disks
+- **[Karpenter Integration](Karpenter-Integration)** - Intelligent node provisioning and autoscaling on EKS
 - **[Network Security](Network-Security)** - NetworkPolicies and Zero Trust
 - **[Auto-scaling](Auto-scaling)** - HPA, VPA, and PodDisruptionBudgets
 

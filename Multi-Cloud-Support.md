@@ -81,15 +81,28 @@ Comprehensive Azure Kubernetes Service (AKS) integration with Microsoft security
 
 ## GCP Support
 
-**Coming Soon!** Google Kubernetes Engine (GKE) integration is in development.
+Comprehensive Google Kubernetes Engine (GKE) integration with Google Cloud security best practices.
 
-### Planned Features
-- **Workload Identity** - Secure access to Google Cloud services
-- **Google Cloud Load Balancer** - Advanced load balancing with Cloud Armor
-- **Persistent Disk CSI** - High-performance block storage
-- **Filestore CSI** - Managed NFS for shared storage
-- **Secret Manager CSI** - Google Secret Manager integration
-- **GKE Autopilot** - Optimizations for serverless Kubernetes
+### Available Helpers
+
+#### Identity & Access Management
+- `addGKEWorkloadIdentityServiceAccount()` - GKE Workload Identity
+- `addServiceAccount()` - General ServiceAccount with GCP annotations
+
+#### Load Balancing & Ingress
+- `addGCELoadBalancerIngress()` - Google Cloud Load Balancer with static IP and SSL
+
+#### Storage Solutions
+- `addGKEPersistentDiskStorageClass()` - Google Cloud Persistent Disks with CSI driver
+
+### Key Features
+- **Workload Identity** - Credential-free authentication to Google Cloud services
+- **Static IP & SSL** - Reserved IP addresses and Google-managed SSL certificates
+- **Persistent Disk Types** - Standard, Balanced, SSD, and Extreme performance tiers
+- **CSI Driver** - Latest Google Cloud Persistent Disk CSI driver
+- **Security Validation** - Input validation and Helm template value support
+
+**📖 [Complete GKE Integration Guide →](GKE-Integration)**
 
 ---
 
@@ -127,7 +140,11 @@ switch (cloudProvider) {
     break;
     
   case 'gcp':
-    // Coming soon
+    rutter.addGKEPersistentDiskStorageClass({
+      name: 'fast-ssd',
+      diskType: 'pd-ssd',
+      allowVolumeExpansion: true,
+    });
     break;
 }
 ```
@@ -147,7 +164,7 @@ rutter.addServiceAccount({
   azureClientId: process.env.AZURE_CLIENT_ID,
   azureTenantId: process.env.AZURE_TENANT_ID,
   
-  // GCP Workload Identity (coming soon)
+  // GCP Workload Identity
   gcpServiceAccountEmail: process.env.GCP_SERVICE_ACCOUNT,
 });
 ```
@@ -156,14 +173,14 @@ rutter.addServiceAccount({
 
 | Feature | AWS | Azure | GCP |
 |---------|-----|-------|-----|
-| **Identity** | IRSA | Workload Identity | Workload Identity* |
+| **Identity** | IRSA | Workload Identity | Workload Identity |
 | **Secrets** | Secrets Manager | Key Vault | Secret Manager* |
-| **Block Storage** | EBS (gp3, io2) | Managed Disks (Premium ZRS) | Persistent Disk* |
+| **Block Storage** | EBS (gp3, io2) | Managed Disks (Premium ZRS) | Persistent Disk |
 | **File Storage** | EFS | Azure Files (SMB/NFS) | Filestore* |
-| **Load Balancer** | ALB | Application Gateway | Cloud Load Balancer* |
+| **Load Balancer** | ALB | Application Gateway | Cloud Load Balancer |
 | **Container Registry** | ECR | ACR | Artifact Registry* |
-| **Security Validation** | ✅ | ✅ | ✅* |
-| **Production Ready** | ✅ | ✅ | 🚧* |
+| **Security Validation** | ✅ | ✅ | ✅ |
+| **Production Ready** | ✅ | ✅ | ✅ |
 
 *Coming soon
 
