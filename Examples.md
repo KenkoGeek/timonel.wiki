@@ -386,6 +386,28 @@ rutter.addJob({
 });
 ```
 
+## Container Registry Examples
+
+### Multi-Cloud Container Registry Access
+**Location:** `examples/container-registries-example/`
+
+Demonstrates secure, credential-free access to container registries across all major cloud providers:
+- AWS ECR with IAM Roles for Service Accounts (IRSA)
+- Azure ACR with Workload Identity
+- GCP Artifact Registry with Workload Identity
+- Multi-cloud deployment patterns
+- Security best practices and token management
+
+**Quick Start:**
+```bash
+tl synth examples/container-registries-example container-registries-chart
+helm install container-registries container-registries-chart
+```
+
+**[View Complete Examples →](Container-Registry-Examples)**
+
+---
+
 ## Cloud-Specific Examples
 
 ### AWS Examples

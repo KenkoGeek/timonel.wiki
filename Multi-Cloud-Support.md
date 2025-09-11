@@ -18,6 +18,7 @@ Comprehensive Amazon EKS integration with AWS-native services.
 
 #### Identity & Access Management
 - `addAWSIRSAServiceAccount()` - IAM Roles for Service Accounts (IRSA)
+- `addAWSECRServiceAccount()` - Amazon Elastic Container Registry access
 - `addServiceAccount()` - General ServiceAccount with AWS annotations
 
 #### Storage Solutions
@@ -87,6 +88,7 @@ Comprehensive Google Kubernetes Engine (GKE) integration with Google Cloud secur
 
 #### Identity & Access Management
 - `addGKEWorkloadIdentityServiceAccount()` - GKE Workload Identity
+- `addGCPArtifactRegistryServiceAccount()` - Google Artifact Registry access
 - `addServiceAccount()` - General ServiceAccount with GCP annotations
 
 #### Load Balancing & Ingress
@@ -169,6 +171,32 @@ rutter.addServiceAccount({
 });
 ```
 
+### Container Registry Access Pattern
+
+```typescript
+// AWS ECR access
+rutter.addAWSECRServiceAccount({
+  name: 'ecr-access',
+  roleArn: 'arn:aws:iam::123456789012:role/ECRAccessRole',
+  region: 'us-west-2',
+  tokenExpiration: 3600,
+});
+
+// Azure ACR access
+rutter.addAzureACRServiceAccount({
+  name: 'acr-access',
+  clientId: '12345678-1234-1234-1234-123456789012',
+  tenantId: '87654321-4321-4321-4321-210987654321',
+  tokenExpiration: 3600,
+});
+
+// GCP Artifact Registry access
+rutter.addGCPArtifactRegistryServiceAccount({
+  name: 'artifact-registry-access',
+  serviceAccountEmail: 'artifact-registry@my-project.iam.gserviceaccount.com',
+});
+```
+
 ## Comparison Matrix
 
 | Feature | AWS | Azure | GCP |
@@ -178,11 +206,11 @@ rutter.addServiceAccount({
 | **Block Storage** | EBS (gp3, io2) | Managed Disks (Premium ZRS) | Persistent Disk |
 | **File Storage** | EFS | Azure Files (SMB/NFS) | Filestore* |
 | **Load Balancer** | ALB | Application Gateway | Cloud Load Balancer |
-| **Container Registry** | ECR | ACR | Artifact Registry* |
+| **Container Registry** | ECR | ACR | Artifact Registry |
 | **Security Validation** | ✅ | ✅ | ✅ |
 | **Production Ready** | ✅ | ✅ | ✅ |
 
-*Coming soon
+
 
 ## Next Steps
 

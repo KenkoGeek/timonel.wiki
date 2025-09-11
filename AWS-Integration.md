@@ -122,6 +122,14 @@ rutter.addAWSIRSAServiceAccount({
   stsEndpointType: 'regional', // Better performance than legacy
   tokenExpiration: 3600, // 1 hour (900-43200 seconds)
 });
+
+// Create ServiceAccount for ECR access
+rutter.addAWSECRServiceAccount({
+  name: 'ecr-access',
+  roleArn: 'arn:aws:iam::123456789012:role/ECRAccessRole',
+  region: 'us-west-2',
+  tokenExpiration: 3600, // 1 hour (900-43200 seconds)
+});
 ```
 
 ### Advanced Configuration
@@ -148,6 +156,26 @@ rutter.addAWSIRSAServiceAccount({
   // Security settings
   automountServiceAccountToken: true,
   imagePullSecrets: ['ecr-secret'],
+});
+
+// ECR ServiceAccount with advanced configuration
+rutter.addAWSECRServiceAccount({
+  name: 'ecr-pull-access',
+  roleArn: 'arn:aws:iam::123456789012:role/ECRPullRole',
+  region: 'us-west-2',
+  tokenExpiration: 1800, // 30 minutes for security
+  
+  // Additional configuration
+  labels: {
+    'app.kubernetes.io/component': 'container-registry',
+    'security.policy': 'restricted',
+  },
+  annotations: {
+    'eks.amazonaws.com/audience': 'sts.amazonaws.com',
+  },
+  
+  // Security settings
+  automountServiceAccountToken: true,
 });
 ```
 
@@ -425,6 +453,14 @@ rutter.addAWSIRSAServiceAccount({
   roleArn: 'arn:aws:iam::123456789012:role/MicroservicesPlatformRole',
   stsEndpointType: 'regional',
   region: 'us-west-2',
+});
+
+// ECR access for container images
+rutter.addAWSECRServiceAccount({
+  name: 'ecr-access',
+  roleArn: 'arn:aws:iam::123456789012:role/ECRAccessRole',
+  region: 'us-west-2',
+  tokenExpiration: 3600,
 });
 
 // 2. Secrets from AWS Secrets Manager

@@ -4,9 +4,10 @@ Timonel provides comprehensive support for Google Kubernetes Engine (GKE) with s
 
 ## Overview
 
-The GKE integration includes three main helper methods:
+The GKE integration includes four main helper methods:
 
 - **Workload Identity**: Secure authentication to Google Cloud APIs
+- **Artifact Registry**: Secure access to Google Artifact Registry
 - **Load Balancer**: Google Cloud Load Balancer with static IP and SSL
 - **Persistent Disks**: Google Cloud Persistent Disks with CSI driver
 
@@ -53,6 +54,67 @@ gcloud iam service-accounts add-iam-policy-binding \
   my-service@my-project.iam.gserviceaccount.com \
   --role roles/iam.workloadIdentityUser \
   --member "serviceAccount:my-project.svc.id.goog[default/workload-identity-sa]"
+```
+
+## GCP Artifact Registry
+
+Enable secure access to Google Artifact Registry for pulling container images.
+
+### Basic Usage
+
+```typescript
+rutter.addGCPArtifactRegistryServiceAccount({
+  name: 'artifact-registry-sa',
+  serviceAccountEmail: 'artifact-registry@my-project.iam.gserviceaccount.com',
+  automountServiceAccountToken: true,
+  labels: {
+    'app.kubernetes.io/component': 'container-registry'
+  }
+});
+```
+
+### Prerequisites
+
+1. Enable Workload Identity on your GKE cluster
+2. Create a Google Cloud Service Account with Artifact Registry Reader role
+3. Bind the Kubernetes ServiceAccount to the Google Cloud Service Account
+
+```bash
+# Create Google Cloud Service Account
+gcloud iam service-accounts create artifact-registry
+
+# Grant Artifact Registry Reader role
+gcloud projects add-iam-policy-binding my-project \
+  --member="serviceAccount:artifact-registry@my-project.iam.gserviceaccount.com" \
+  --role="roles/artifactregistry.reader"
+
+# Bind to Kubernetes ServiceAccount
+gcloud iam service-accounts add-iam-policy-binding \
+  artifact-registry@my-project.iam.gserviceaccount.com \
+  --role roles/iam.workloadIdentityUser \
+  --member "serviceAccount:my-project.svc.id.goog[default/artifact-registry-sa]"
+```
+
+### Advanced Configuration
+
+```typescript
+rutter.addGCPArtifactRegistryServiceAccount({
+  name: 'artifact-registry-access',
+  serviceAccountEmail: 'artifact-registry@my-project.iam.gserviceaccount.com',
+  
+  // Additional configuration
+  labels: {
+    'app.kubernetes.io/component': 'container-registry',
+    'security.policy': 'restricted',
+  },
+  annotations: {
+    'iam.gke.io/gcp-service-account': 'artifact-registry@my-project.iam.gserviceaccount.com',
+  },
+  
+  // Security settings
+  automountServiceAccountToken: true,
+  imagePullSecrets: ['artifact-registry-secret'],
+});
 ```
 
 ## GCE Load Balancer
@@ -179,6 +241,13 @@ const rutter = new Rutter({
 rutter.addGKEWorkloadIdentityServiceAccount({
   name: 'app-workload-sa',
   gcpServiceAccountEmail: String(valuesRef('workloadIdentity.gcpServiceAccountEmail')),
+  automountServiceAccountToken: true
+});
+
+// Artifact Registry access for container images
+rutter.addGCPArtifactRegistryServiceAccount({
+  name: 'artifact-registry-sa',
+  serviceAccountEmail: 'artifact-registry@my-project.iam.gserviceaccount.com',
   automountServiceAccountToken: true
 });
 
