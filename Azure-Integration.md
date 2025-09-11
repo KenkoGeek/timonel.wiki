@@ -2,6 +2,8 @@
 
 Comprehensive guide for deploying applications on Azure Kubernetes Service (AKS) using Timonel's Azure-specific helpers.
 
+> **✅ RESTORATION COMPLETE**: All original Azure methods have been restored with exact names and functionality. No breaking changes - all existing code continues to work.
+
 ## Table of Contents
 
 - [Overview](#overview)

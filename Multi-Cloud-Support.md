@@ -6,7 +6,9 @@ Timonel provides cloud-specific helpers for major Kubernetes platforms with prod
 
 - **[AWS Support](#aws-support)** - EKS-specific resources and integrations
 - **[Azure Support](#azure-support)** - AKS-specific resources and integrations  
-- **[GCP Support](#gcp-support)** - GKE-specific resources (coming soon)
+- **[GCP Support](#gcp-support)** - GKE-specific resources and integrations
+
+> **✅ RESTORATION COMPLETE**: All original Azure methods have been restored with exact names and functionality. New GCP methods added as non-breaking additions.
 
 ---
 
@@ -87,22 +89,49 @@ Comprehensive Google Kubernetes Engine (GKE) integration with Google Cloud secur
 ### Available Helpers
 
 #### Identity & Access Management
-- `addGKEWorkloadIdentityServiceAccount()` - GKE Workload Identity
-- `addGCPArtifactRegistryServiceAccount()` - Google Artifact Registry access
+- `addGCPArtifactRegistryServiceAccount()` - Google Artifact Registry access with Workload Identity
 - `addServiceAccount()` - General ServiceAccount with GCP annotations
 
 #### Load Balancing & Ingress
-- `addGCELoadBalancerIngress()` - Google Cloud Load Balancer with static IP and SSL
+- `addGCELoadBalancerIngress()` - Google Cloud Load Balancer with static IP and managed SSL certificates
 
 #### Storage Solutions
-- `addGKEPersistentDiskStorageClass()` - Google Cloud Persistent Disks with CSI driver
+- `addGCPFilestoreStorageClass()` - Google Cloud Filestore NFS with multiple performance tiers
 
 ### Key Features
 - **Workload Identity** - Credential-free authentication to Google Cloud services
 - **Static IP & SSL** - Reserved IP addresses and Google-managed SSL certificates
-- **Persistent Disk Types** - Standard, Balanced, SSD, and Extreme performance tiers
-- **CSI Driver** - Latest Google Cloud Persistent Disk CSI driver
-- **Security Validation** - Input validation and Helm template value support
+- **Filestore NFS** - Fully managed NFS with standard, premium, and high-scale tiers
+- **GCE Load Balancer** - Global load balancing with health checks and SSL termination
+- **Security Validation** - Input validation and secure defaults
+
+### Example Usage
+
+```typescript
+// GCP Filestore StorageClass
+rutter.addGCPFilestoreStorageClass({
+  name: 'gcp-filestore-premium',
+  tier: 'premium',
+  network: 'default',
+  location: 'us-central1'
+});
+
+// GCE Load Balancer Ingress
+rutter.addGCELoadBalancerIngress({
+  name: 'gcp-ingress',
+  host: 'app.example.com',
+  serviceName: 'my-service',
+  servicePort: 80,
+  staticIPName: 'my-static-ip',
+  managedCertificate: 'my-ssl-cert'
+});
+
+// Artifact Registry ServiceAccount
+rutter.addGCPArtifactRegistryServiceAccount({
+  name: 'gcp-registry-sa',
+  googleServiceAccount: 'my-gsa@project.iam.gserviceaccount.com'
+});
+```
 
 **📖 [Complete GKE Integration Guide →](GKE-Integration)**
 
