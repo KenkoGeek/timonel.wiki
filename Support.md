@@ -35,7 +35,7 @@ Use our **[Bug Report Template](https://github.com/KenkoGeek/timonel/issues/new?
 CLI fails with TypeScript compilation error when using custom helpers
 
 ## Environment
-- Timonel version: 2.1.1
+- Timonel version: 2.4.0
 - Node.js version: 20.10.0
 - OS: macOS 14.0
 
