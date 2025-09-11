@@ -10,6 +10,7 @@ Comprehensive guide for deploying applications on Amazon Elastic Kubernetes Serv
 - [Storage Solutions](#storage-solutions)
 - [Application Load Balancer](#application-load-balancer)
 - [Secrets Management](#secrets-management)
+- [Karpenter Integration](#karpenter-integration)
 - [Complete Examples](#complete-examples)
 - [Security Best Practices](#security-best-practices)
 - [Troubleshooting](#troubleshooting)
@@ -640,7 +641,6 @@ aws iam list-attached-role-policies --role-name MyAppRole
 
 ## Next Steps
 
-- **[Karpenter Integration](Karpenter-Integration)** - Intelligent node provisioning and autoscaling
 - **[Examples](Examples)** - More AWS deployment examples
 - **[Multi-Cloud Support](Multi-Cloud-Support)** - Cross-cloud deployment strategies
 - **[Network Security](Network-Security)** - VPC and security group patterns
