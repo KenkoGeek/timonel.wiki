@@ -19,7 +19,7 @@ The architecture is built around specialized **Resource Providers** that handle 
 │                   (Main API Class)                         │
 ├─────────────────────────────────────────────────────────────┤
 │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────┐  │
-│  │  CoreResources  │  │StorageResources │  │AWSResources │  │
+│  │  coreResources  │  │storageResources │  │awsResources │  │
 │  │                 │  │                 │  │             │  │
 │  │ • Deployment    │  │ • PV/PVC        │  │ • EBS/EFS   │  │
 │  │ • Service       │  │ • StorageClass  │  │ • ALB       │  │
@@ -35,7 +35,7 @@ The architecture is built around specialized **Resource Providers** that handle 
 │  │ • Workload ID   │  │ • Artifact Reg. │  │             │  │
 │  └─────────────────┘  └─────────────────┘  └─────────────┘  │
 ├─────────────────────────────────────────────────────────────┤
-│                BaseResourceProvider                         │
+│                baseResourceProvider                         │
 │           (Common validation & utilities)                   │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -61,7 +61,7 @@ export abstract class BaseResourceProvider {
 }
 ```
 
-### CoreResources
+### coreResources
 
 Handles fundamental Kubernetes resources:
 
@@ -75,7 +75,7 @@ export class CoreResources extends BaseResourceProvider {
 }
 ```
 
-### StorageResources
+### storageResources
 
 Manages storage-related resources:
 
@@ -133,8 +133,8 @@ export class GCPResources extends BaseResourceProvider {
 
 Each provider handles a specific domain:
 
-- **CoreResources**: Pure Kubernetes resources
-- **StorageResources**: Storage abstractions
+- **coreResources**: Pure Kubernetes resources
+- **storageResources**: Storage abstractions
 - **Cloud Providers**: Platform-specific integrations
 
 ### Maintainability

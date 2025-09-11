@@ -251,7 +251,7 @@ export class Rutter
 **Documentation Coverage:**
 - ✅ **helm.ts** - All 10 helper functions documented
 - ✅ **HelmChartWriter.ts** - Class + 9 methods + 5 interfaces documented
-- ✅ **Rutter.ts** - Class + 50+ interfaces + 15+ methods documented
+- ✅ **rutter.ts** - Class + 50+ interfaces + 15+ methods documented
 - ✅ **Complete API surface** - No undocumented public members
 
 **IDE Integration Benefits:**
@@ -505,7 +505,7 @@ addDenyAllNetworkPolicy(name = 'deny-all') {
 ```
 src/
 ├── lib/
-│   ├── Rutter.ts           # Main library class
+│   ├── rutter.ts           # Main library class
 │   ├── helm.ts             # Helm templating helpers
 │   └── HelmChartWriter.ts  # Chart generation
 ├── cli.ts                  # CLI implementation
