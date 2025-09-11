@@ -23,6 +23,7 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Umbrella Examples](Umbrella-Examples)** - Multi-chart deployments
 
 ### Core Features
+- **[Architecture](Architecture)** - Modular design and resource providers
 - **[Chart Configuration](Chart-Configuration)** - Metadata, values, and environments
 - **[Kubernetes Resources](Kubernetes-Resources)** - Deployments, Services, ConfigMaps, etc.
 - **[Helm Templating](Helm-Templating)** - Values references and helpers
