@@ -29,6 +29,8 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Advanced Configuration](Advanced-Configuration)** - 🆕 Helpers, file naming, and cloud providers
 - **[Kubernetes Resources](Kubernetes-Resources)** - Deployments, Services, ConfigMaps, etc.
 - **[Helm Templating](Helm-Templating)** - Values references and helpers
+- **[Security Utils](Security-Utils)** - 🆕 Input validation and security utilities
+- **[Resource Naming](Resource-Naming)** - 🆕 Kubernetes-compatible naming and file generation
 
 ### Advanced Features
 - **[Multi-Cloud Support](Multi-Cloud-Support)** - AWS, Azure, GCP integrations
