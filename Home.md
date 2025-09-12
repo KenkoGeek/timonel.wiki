@@ -27,7 +27,7 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Architecture](Architecture)** - Modular design and resource providers
 - **[Chart Configuration](Chart-Configuration)** - Metadata, values, and environments
 - **[Advanced Configuration](Advanced-Configuration)** - 🆕 Helpers, file naming, and cloud providers
-- **[Kubernetes Resources](Kubernetes-Resources)** - Deployments, Services, ConfigMaps, etc.
+- **[Kubernetes Resources](Kubernetes-Resources)** - 🆕 ReplicaSets, Pods, enhanced CronJobs, and all core resources
 - **[Helm Templating](Helm-Templating)** - Values references and helpers
 - **[Security Utils](Security-Utils)** - 🆕 Input validation and security utilities
 - **[Resource Naming](Resource-Naming)** - 🆕 Kubernetes-compatible naming and file generation
