@@ -417,43 +417,238 @@ if (!resolvedPath.startsWith(cwd + path.sep) && resolvedPath !== cwd) {
 
 ## 🧪 Testing Guidelines
 
-### 1. Example Testing
-```bash
-# Test WordPress example
-cd examples/wordpress
-pnpm install
-tl synth . ./dist
-helm template wordpress ./dist --dry-run
+### 1. Test Suite Overview
 
-# Test umbrella example
-cd examples/wordpress-umbrella
-pnpm install
-tl umbrella synth ./dist
-helm template wordpress-stack ./dist --dry-run
+Timonel has a comprehensive test suite with **156 total tests**:
+- **144 unit tests** with 90% coverage thresholds
+- **12 integration tests** for end-to-end validation
+
+```bash
+# Run all tests
+pnpm test
+
+# Run only unit tests (fast)
+pnpm test:unit
+
+# Run only integration tests
+pnpm test:integration
+
+# Run with coverage
+pnpm test:coverage
 ```
 
-### 2. CLI Testing
+### 2. Unit Testing
+
+**Framework:** Vitest with filesystem mocking
+**Coverage:** 90% minimum for branches, functions, lines, statements
+
 ```bash
-# Test CLI commands
-tl init test-chart
-tl synth charts/test-chart charts/test-chart-dist
-tl validate charts/test-chart
-tl package charts/test-chart-dist ./packages
+# Unit test structure
+tests/unit/
+├── __fixtures__/           # Test input files
+├── __goldens__/           # Snapshot references
+├── helm.spec.ts           # Helm helpers tests
+├── helmChartWriter.spec.ts # Chart writer tests
+├── helmHelpers.spec.ts    # Template helpers tests
+├── resourceNaming.spec.ts # Naming utilities tests
+├── rutter.spec.ts         # Main class tests
+└── snapshot.spec.ts       # YAML snapshot tests
 ```
 
-### 3. Security Testing
+**Test Categories:**
+- **API validation** - All public methods tested
+- **Edge cases** - Zero values, null values, special characters
+- **Error handling** - Invalid inputs, filesystem errors
+- **Template validation** - Helm syntax correctness
+- **Snapshot testing** - YAML output consistency
+
+### 3. Integration Testing
+
+**Tools:** Helm, kubectl, kubeconform (when available)
+**Validation:** End-to-end chart generation and Kubernetes validation
+
 ```bash
-# Security linting
-pnpm run security:lint
+# Integration test structure
+tests/integration/
+├── __charts__/                    # Generated test charts
+├── basic-chart-generation.int.spec.ts  # Basic functionality
+└── chart-generation.int.spec.ts        # Advanced scenarios
+```
 
-# Dependency audit
-pnpm run security:audit
+**Integration Test Coverage:**
+- **Chart generation** - Complete Helm chart structure
+- **Helm validation** - `helm lint` and `helm template`
+- **Kubernetes validation** - `kubectl dry-run` (when cluster available)
+- **Multi-environment** - Different values files
+- **Template rendering** - Proper value interpolation
 
-# Manual security review
-# - Check for hardcoded secrets
-# - Validate input sanitization
-# - Review path handling
-# - Check error messages for information leakage
+### 4. CI/CD Testing Pipeline
+
+**GitHub Actions:** `.github/workflows/test.yml`
+
+```yaml
+# Test matrix
+strategy:
+  matrix:
+    node-version: [20, 22]
+
+# Test jobs
+jobs:
+  unit-tests:     # Fast unit tests
+  integration-tests: # End-to-end validation
+  lint-and-format:   # Code quality
+  security-audit:    # Dependency security
+```
+
+**Pipeline Features:**
+- **Parallel execution** - Unit tests run on Node 20 & 22
+- **Tool installation** - Helm, kubectl, kubeconform
+- **Artifact upload** - Test charts on failure
+- **Coverage reporting** - Codecov integration
+- **Security scanning** - ESLint security rules
+
+### 5. Test Configuration
+
+**Unit Tests:** `vitest.config.ts`
+```typescript
+export default defineConfig({
+  test: {
+    testTimeout: 20000,        // 20s timeout
+    coverage: {
+      thresholds: {
+        global: {
+          branches: 90,
+          functions: 90,
+          lines: 90,
+          statements: 90,
+        },
+      },
+    },
+  },
+});
+```
+
+**Integration Tests:** `vitest.integration.config.ts`
+```typescript
+export default defineConfig({
+  test: {
+    testTimeout: 60000,        // 60s timeout for Helm operations
+    include: ['tests/**/*.int.spec.ts'],
+  },
+});
+```
+
+### 6. Writing Tests
+
+**Unit Test Example:**
+```typescript
+import { describe, it, expect, vi } from 'vitest';
+import { Rutter } from '@/lib/rutter.js';
+
+describe('Rutter', () => {
+  it('should create deployment with proper validation', () => {
+    const rutter = new Rutter({
+      meta: { name: 'test-app', version: '1.0.0' }
+    });
+
+    const deployment = rutter.addDeployment({
+      name: 'web-app',
+      image: 'nginx:1.27',
+      replicas: 2,
+      containerPort: 80,
+    });
+
+    expect(deployment).toBeDefined();
+    expect(deployment.kind).toBe('Deployment');
+  });
+
+  it('should handle filesystem errors gracefully', () => {
+    mockFs.writeFileSync.mockImplementation(() => {
+      throw new Error('Permission denied');
+    });
+
+    const rutter = new Rutter({
+      meta: { name: 'error-test', version: '1.0.0' }
+    });
+
+    expect(() => rutter.write('/test/path')).toThrow('Permission denied');
+  });
+});
+```
+
+**Integration Test Example:**
+```typescript
+import { execSync } from 'child_process';
+
+describe('Chart Generation Integration', () => {
+  it('should generate valid Helm chart', () => {
+    const rutter = new Rutter({
+      meta: { name: 'integration-test', version: '1.0.0' }
+    });
+
+    rutter.addDeployment({
+      name: 'test-app',
+      image: 'nginx:1.27',
+      replicas: 3,
+      containerPort: 80,
+    });
+
+    rutter.write(testChartPath);
+
+    // Validate with Helm
+    expect(() => {
+      execSync(`helm lint ${testChartPath}`, { stdio: 'pipe' });
+    }).not.toThrow();
+
+    // Validate template rendering
+    const output = execSync(`helm template test-release ${testChartPath}`, {
+      encoding: 'utf8',
+    });
+
+    expect(output).toContain('image: "nginx:1.27"');
+    expect(output).toContain('replicas: "3"');
+  });
+});
+```
+
+### 7. Test Quality Standards
+
+**Required Test Coverage:**
+- ✅ **All public methods** must have unit tests
+- ✅ **Error conditions** must be tested
+- ✅ **Edge cases** (zero values, null, empty strings)
+- ✅ **Integration scenarios** for new features
+- ✅ **Template validation** for Helm syntax
+
+**Test Naming Conventions:**
+```typescript
+// ✅ Good: Descriptive test names
+it('should create deployment with resource limits and health checks', () => {});
+it('should throw error when deployment name is empty', () => {});
+it('should handle filesystem write errors gracefully', () => {});
+
+// ❌ Bad: Vague test names
+it('should work', () => {});
+it('should create deployment', () => {});
+it('should handle errors', () => {});
+```
+
+**Mock Usage:**
+```typescript
+// ✅ Good: Proper mocking with cleanup
+import { vi } from 'vitest';
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockFs.writeFileSync.mockImplementation(() => undefined);
+});
+
+// ✅ Good: Specific error simulation
+mockFs.writeFileSync.mockImplementation((path: string) => {
+  if (path.includes('deployment')) {
+    throw new Error('Disk full');
+  }
+});
 ```
 
 ## 📝 Code Style Guidelines
