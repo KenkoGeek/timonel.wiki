@@ -24,7 +24,7 @@ const firstHost = valuesRef('ingress.hosts[0]'); // → {{ index .Values.ingress
 Convert values to specific types for Kubernetes resources:
 
 ```typescript
-import { valuesRef, numberRef, boolRef, stringRef, floatRef, requiredValuesRef } from 'timonel';
+import { valuesRef, numberRef, boolRef, stringRef, floatRef, requiredValuesRef, conditionalRef, defaultRef, base64Ref, jsonRef } from 'timonel';
 
 // String values (default)
 const imageName = valuesRef('image.repository'); // → {{ .Values.image.repository }}
@@ -45,19 +45,84 @@ const dbPassword = requiredValuesRef('database.password', 'Database password is 
 // → {{ required "Database password is required" .Values.database.password }}
 ```
 
+### Advanced Value References (v2.6.0+)
+
+New advanced functions for complex templating scenarios:
+
+```typescript
+import { conditionalRef, defaultRef, base64Ref, jsonRef } from 'timonel';
+
+// Conditional rendering - only show value if condition is true
+const secretName = conditionalRef('database.secretName', 'database.enabled');
+// → {{ if .Values.database.enabled }}{{ .Values.database.secretName }}{{ end }}
+
+// Default fallback values
+const imageTag = defaultRef('image.tag', 'latest');
+// → {{ .Values.image.tag | default "latest" }}
+
+// Base64 encoding for secrets and certificates
+const encodedSecret = base64Ref('secrets.apiKey');
+// → {{ .Values.secrets.apiKey | b64enc }}
+
+// JSON serialization for complex configurations
+const configJson = jsonRef('app.config');
+// → {{ .Values.app.config | toJson }}
+```
+
+#### Advanced Usage Examples
+
+```typescript
+// Conditional database configuration
+rutter.addDeployment({
+  name: 'app',
+  image: `${defaultRef('image.repository', 'nginx')}:${defaultRef('image.tag', 'latest')}`,
+  env: [
+    {
+      name: 'DATABASE_URL',
+      value: conditionalRef('database.host', 'database.enabled')
+    },
+    {
+      name: 'CONFIG_JSON',
+      value: jsonRef('app.settings')
+    }
+  ]
+});
+
+// Secret with base64-encoded values
+rutter.addSecret({
+  name: 'app-secrets',
+  data: {
+    'api-key': base64Ref('secrets.apiKey'),
+    'tls-cert': base64Ref('secrets.certificate'),
+    'db-password': conditionalRef('database.password', 'database.enabled')
+  }
+});
+
+// ConfigMap with conditional and JSON values
+rutter.addConfigMap({
+  name: 'app-config',
+  data: {
+    'monitoring.enabled': conditionalRef('monitoring.endpoint', 'monitoring.enabled'),
+    'cache.config': jsonRef('cache.settings'),
+    'app.version': defaultRef('image.tag', 'unknown')
+  }
+});
+```
+
 ### Complex Value References
 
 ```typescript
-// Conditional values with defaults
-const tag = valuesRef('image.tag', 'latest'); // → {{ .Values.image.tag | default "latest" }}
-
 // Multiple value composition
 const imageUrl = `${valuesRef('image.repository')}:${valuesRef('image.tag')}`;
 // → {{ .Values.image.repository }}:{{ .Values.image.tag }}
 
-// Environment-specific values
-const dbUrl = `${valuesRef('database.host')}:${valuesRef('database.port')}/${valuesRef('database.name')}`;
-// → {{ .Values.database.host }}:{{ .Values.database.port }}/{{ .Values.database.name }}
+// Environment-specific values with defaults
+const dbUrl = `${defaultRef('database.host', 'localhost')}:${defaultRef('database.port', '5432')}/${valuesRef('database.name')}`;
+// → {{ .Values.database.host | default "localhost" }}:{{ .Values.database.port | default "5432" }}/{{ .Values.database.name }}
+
+// Conditional environment variables
+const monitoringUrl = conditionalRef('monitoring.endpoint', 'monitoring.enabled');
+// → {{ if .Values.monitoring.enabled }}{{ .Values.monitoring.endpoint }}{{ end }}
 ```
 
 ## Template Functions

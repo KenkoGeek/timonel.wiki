@@ -30,6 +30,7 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Kubernetes Resources](Kubernetes-Resources)** - 🆕 ReplicaSets, Pods, enhanced CronJobs, and all core resources
 - **[Pod Templates](Pod-Templates)** - 🆕 Reusable, secure pod specifications with security profiles
 - **[Helm Templating](Helm-Templating)** - Values references and helpers
+- **[Advanced Helm Functions](Advanced-Helm-Functions)** - 🆕 v2.6.0+ conditional, default, base64, and JSON functions
 - **[Security Utils](Security-Utils)** - 🆕 Input validation and security utilities
 - **[Resource Naming](Resource-Naming)** - 🆕 Kubernetes-compatible naming and file generation
 
