@@ -34,6 +34,10 @@ const rutter = new Rutter({
     dev: { replicas: 1 },
     prod: { replicas: 3 },
   },
+  // NEW v2.4.0+: Auto-generate Helm helpers (default)
+  // helpersTpl: 'auto', // Optional: custom helpers
+  // singleManifestFile: false, // Default: individual files
+  // namingStrategy: 'descriptive', // Default: resource-based names
 });
 
 // Add Kubernetes resources
@@ -68,7 +72,8 @@ tl synth charts/my-app charts/my-app-dist
 # ├── values-dev.yaml
 # ├── values-prod.yaml
 # └── templates/
-#     ├── deployment-my-app.yaml
+#     ├── _helpers.tpl          # NEW: Auto-generated helpers
+#     ├── deployment-my-app.yaml # NEW: Descriptive names
 #     └── service-my-app.yaml
 ```
 

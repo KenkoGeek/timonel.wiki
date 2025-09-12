@@ -11,6 +11,7 @@ Timonel (Spanish for "helmsman") enables you to:
 - **Cloud-native integrations** for AWS, Azure, and GCP
 - **Security-first approach** with NetworkPolicies and best practices
 - **Umbrella chart management** for complex multi-service deployments
+- **🆕 v2.4.0+**: Auto-generated Helm helpers and descriptive file names
 
 Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 
@@ -25,6 +26,7 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 ### Core Features
 - **[Architecture](Architecture)** - Modular design and resource providers
 - **[Chart Configuration](Chart-Configuration)** - Metadata, values, and environments
+- **[Advanced Configuration](Advanced-Configuration)** - 🆕 Helpers, file naming, and cloud providers
 - **[Kubernetes Resources](Kubernetes-Resources)** - Deployments, Services, ConfigMaps, etc.
 - **[Helm Templating](Helm-Templating)** - Values references and helpers
 

@@ -18,6 +18,8 @@ tl init my-app
 - Creates `charts/<chart-name>/chart.ts` with working example
 - Includes Deployment, Service, and Ingress resources
 - Pre-configured with values references and multi-environment support
+- **NEW v2.4.0+**: Auto-generates `_helpers.tpl` with standard Helm helpers
+- **NEW v2.4.0+**: Uses descriptive file names by default
 
 ### `tl synth <projectDir> [outDir]`
 Generate Helm chart from TypeScript code.
@@ -33,7 +35,7 @@ tl synth charts/my-app .
 tl synth charts/my-app ./dist --env prod --set replicas=5
 ```
 
-**Output Structure:**
+**Output Structure (v2.4.0+):**
 ```
 charts/my-app-dist/
 ├── Chart.yaml
@@ -41,9 +43,20 @@ charts/my-app-dist/
 ├── values-dev.yaml
 ├── values-prod.yaml
 └── templates/
-    ├── deployment-my-app.yaml
+    ├── _helpers.tpl           # NEW: Auto-generated helpers
+    ├── deployment-my-app.yaml # NEW: Descriptive names
     ├── service-my-app.yaml
     └── ingress-my-app.yaml
+```
+
+**Legacy Output (v2.3.x style):**
+Configure in your chart code for backward compatibility:
+```typescript
+const rutter = new Rutter({
+  // ... other props
+  singleManifestFile: true,
+  namingStrategy: 'numbered'
+});
 ```
 
 ### `tl validate <projectDir>`

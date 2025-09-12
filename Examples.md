@@ -12,7 +12,8 @@ A production-ready AWS EKS deployment showcasing:
 - HorizontalPodAutoscaler for CPU-based scaling
 - PodDisruptionBudget for high availability
 - Multi-environment configuration
-- Custom manifest naming
+- **NEW v2.4.0+**: Descriptive file names (`deployment-game-2048.yaml`)
+- **NEW v2.4.0+**: Auto-generated Helm helpers
 
 **Quick Start:**
 ```bash
@@ -31,6 +32,8 @@ Complete web application stack featuring:
 - Persistent storage for both services
 - Secrets management for credentials
 - Multi-environment scaling
+- **NEW v2.4.0+**: Individual template files with descriptive names
+- **NEW v2.4.0+**: Auto-generated `_helpers.tpl` with standard Helm helpers
 
 **Quick Start:**
 ```bash
