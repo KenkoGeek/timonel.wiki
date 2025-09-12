@@ -24,17 +24,25 @@ const firstHost = valuesRef('ingress.hosts[0]'); // → {{ index .Values.ingress
 Convert values to specific types for Kubernetes resources:
 
 ```typescript
-import { valuesRef } from 'timonel';
+import { valuesRef, numberRef, boolRef, stringRef, floatRef, requiredValuesRef } from 'timonel';
 
 // String values (default)
 const imageName = valuesRef('image.repository'); // → {{ .Values.image.repository }}
+const imageNameStr = stringRef('image.repository'); // → {{ .Values.image.repository | toString }}
 
 // Numeric values
-const replicas = Number(valuesRef('replicas')); // → {{ .Values.replicas }}
-const port = parseInt(valuesRef('service.port')); // → {{ .Values.service.port | int }}
+const replicas = numberRef('replicas'); // → {{ .Values.replicas | int }}
+const port = numberRef('service.port'); // → {{ .Values.service.port | int }}
 
 // Boolean values
-const enabled = Boolean(valuesRef('ingress.enabled')); // → {{ .Values.ingress.enabled }}
+const enabled = boolRef('ingress.enabled'); // → {{ .Values.ingress.enabled | toBool }}
+
+// Float values
+const cpuLimit = floatRef('resources.limits.cpu'); // → {{ .Values.resources.limits.cpu | float64 }}
+
+// Required values with validation
+const dbPassword = requiredValuesRef('database.password', 'Database password is required');
+// → {{ required "Database password is required" .Values.database.password }}
 ```
 
 ### Complex Value References
@@ -59,16 +67,20 @@ Timonel provides helper functions for common Helm templating patterns:
 ### Built-in Functions
 
 ```typescript
-import { template, include } from 'timonel';
+import { template, include, quote, indent } from 'timonel';
 
 // Template function calls
 const fullName = template('myapp.fullname'); // → {{ template "myapp.fullname" . }}
 
 // Include function calls (preferred)
-const labels = include('myapp.labels'); // → {{ include "myapp.labels" . | nindent 4 }}
+const labels = include('myapp.labels'); // → {{ include "myapp.labels" . }}
 
-// Include with indentation
-const selectorLabels = include('myapp.selectorLabels', 8); // → {{ include "myapp.selectorLabels" . | nindent 8 }}
+// Quote expressions for safe YAML embedding
+const quotedValue = quote('{{ .Values.image.tag }}'); // → '{{ .Values.image.tag }}'
+
+// Indent text by specified spaces
+const indentedConfig = indent(4, 'key: value\nother: data'); 
+// → "    key: value\n    other: data"
 ```
 
 ### Custom Template Helpers
