@@ -1,204 +1,64 @@
-# Examples
+# Timonel Examples
 
-This page contains practical examples of using Timonel to create Helm charts for various scenarios.
+> **📖 Source of Truth: All *-Example.md files contain the complete, tested implementations**
 
-## Basic Web Application
+## Core Kubernetes Resources
 
-```typescript
-import { Rutter } from 'timonel';
-import { valuesRef } from 'timonel/lib/helm';
+### Workloads
+- **[Deployment-Example.md](Deployment-Example.md)** - Application deployments
+- **[StatefulSet-Example.md](StatefulSet-Example.md)** - Stateful applications  
+- **[DaemonSet-Example.md](DaemonSet-Example.md)** - Node-level services
+- **[Job-Example.md](Job-Example.md)** - Batch processing
+- **[CronJob-Example.md](CronJob-Example.md)** - Scheduled tasks
 
-const rutter = new Rutter({
-  meta: { name: 'web-app', version: '1.0.0' },
-  defaultValues: {
-    image: { repository: 'nginx', tag: '1.27' },
-    replicas: 2,
-    service: { port: 80 }
-  }
-});
+### Networking
+- **[Service-Example.md](Service-Example.md)** - Service discovery
+- **[Ingress-Example.md](Ingress-Example.md)** - HTTP routing
+- **[NetworkPolicy-Example.md](NetworkPolicy-Example.md)** - Network security
 
-rutter.addDeployment({
-  name: 'web-app',
-  image: `${valuesRef('image.repository')}:${valuesRef('image.tag')}`,
-  replicas: Number(valuesRef('replicas')),
-  containerPort: 80
-});
+### Storage
+- **[StorageClass-Example.md](StorageClass-Example.md)** - Storage configuration
 
-rutter.addService({
-  name: 'web-app',
-  port: Number(valuesRef('service.port'))
-});
+### Security & Access
+- **[RBAC-Complete-Example.md](RBAC-Complete-Example.md)** - Role-based access control
+- **[Pod-Templates-Example.md](Pod-Templates-Example.md)** - Security profiles
 
-export default function run(outDir: string) {
-  rutter.write(outDir);
-}
-```
+### Scaling
+- **[HorizontalPodAutoscaler-Example.md](HorizontalPodAutoscaler-Example.md)** - CPU/Memory scaling
+- **[VerticalPodAutoscaler-Example.md](VerticalPodAutoscaler-Example.md)** - Resource optimization
 
-## Database with Persistent Storage
+## Cloud Provider Integrations
 
-```typescript
-import { Rutter } from 'timonel';
-import { valuesRef } from 'timonel/lib/helm';
+### AWS (Amazon EKS)
+- **[AWS-EBS-Example.md](AWS-EBS-Example.md)** - EBS storage
+- **[AWS-EFS-Example.md](AWS-EFS-Example.md)** - EFS shared storage
+- **[AWS-ALB-Example.md](AWS-ALB-Example.md)** - Application Load Balancer
+- **[AWS-IRSA-Example.md](AWS-IRSA-Example.md)** - IAM Roles for Service Accounts
+- **[AWSECRServiceAccount-Example.md](AWSECRServiceAccount-Example.md)** - ECR access
+- **[Karpenter-Example.md](Karpenter-Example.md)** - ✅ **5 Karpenter helpers (v2.7.2)**
 
-const rutter = new Rutter({
-  meta: { name: 'postgres-db', version: '1.0.0' },
-  defaultValues: {
-    postgres: {
-      image: 'postgres:15',
-      database: 'myapp',
-      storage: '10Gi'
-    }
-  }
-});
+### GCP (Google GKE)
+- **[GCPArtifactRegistryServiceAccount-Example.md](GCPArtifactRegistryServiceAccount-Example.md)** - Artifact Registry access
 
-rutter.addPersistentVolumeClaim({
-  name: 'postgres-pvc',
-  accessModes: ['ReadWriteOnce'],
-  resources: {
-    requests: {
-      storage: valuesRef('postgres.storage')
-    }
-  }
-});
+## Network Policies
+- **[DenyAllNetworkPolicy-Example.md](DenyAllNetworkPolicy-Example.md)** - Default deny
+- **[AllowFromPodsNetworkPolicy-Example.md](AllowFromPodsNetworkPolicy-Example.md)** - Pod-to-pod access
+- **[AllowFromNamespaceNetworkPolicy-Example.md](AllowFromNamespaceNetworkPolicy-Example.md)** - Namespace access
 
-rutter.addStatefulSet({
-  name: 'postgres',
-  replicas: 1,
-  serviceName: 'postgres',
-  template: {
-    metadata: {
-      labels: { app: 'postgres' }
-    },
-    spec: {
-      containers: [
-        {
-          name: 'postgres',
-          image: valuesRef('postgres.image'),
-          env: [
-            {
-              name: 'POSTGRES_DB',
-              value: valuesRef('postgres.database')
-            },
-            {
-              name: 'POSTGRES_PASSWORD',
-              valueFrom: {
-                secretKeyRef: {
-                  name: 'postgres-secret',
-                  key: 'password'
-                }
-              }
-            }
-          ],
-          ports: [{ containerPort: 5432 }],
-          volumeMounts: [
-            {
-              name: 'postgres-storage',
-              mountPath: '/var/lib/postgresql/data'
-            }
-          ]
-        }
-      ],
-      volumes: [
-        {
-          name: 'postgres-storage',
-          persistentVolumeClaim: {
-            claimName: 'postgres-pvc'
-          }
-        }
-      ]
-    }
-  }
-});
+## Complete Applications
+- **[WordPress-Umbrella-Example.md](WordPress-Umbrella-Example.md)** - ✅ **Production WordPress on EKS**
 
-export default function run(outDir: string) {
-  rutter.write(outDir);
-}
-```
+## Testing Status
 
-## Microservices with Ingress
+All examples marked with ✅ have been **fully tested and verified working** with Timonel v2.7.2.
 
-```typescript
-import { Rutter } from 'timonel';
-import { valuesRef } from 'timonel/lib/helm';
+## Usage Pattern
 
-const rutter = new Rutter({
-  meta: { name: 'microservices', version: '1.0.0' },
-  defaultValues: {
-    domain: 'example.com',
-    services: {
-      api: { image: 'api:latest', port: 8080 },
-      frontend: { image: 'frontend:latest', port: 3000 }
-    }
-  }
-});
+Each *-Example.md file contains:
+- ✅ **Working code examples**
+- ✅ **Real test results** 
+- ✅ **Generated YAML output**
+- ✅ **Deployment instructions**
+- ✅ **Troubleshooting guides**
 
-// API Service
-rutter.addDeployment({
-  name: 'api',
-  image: valuesRef('services.api.image'),
-  replicas: 3,
-  containerPort: Number(valuesRef('services.api.port'))
-});
-
-rutter.addService({
-  name: 'api',
-  port: Number(valuesRef('services.api.port'))
-});
-
-// Frontend Service
-rutter.addDeployment({
-  name: 'frontend',
-  image: valuesRef('services.frontend.image'),
-  replicas: 2,
-  containerPort: Number(valuesRef('services.frontend.port'))
-});
-
-rutter.addService({
-  name: 'frontend',
-  port: Number(valuesRef('services.frontend.port'))
-});
-
-// Ingress
-rutter.addIngress({
-  name: 'microservices-ingress',
-  rules: [
-    {
-      host: valuesRef('domain'),
-      http: {
-        paths: [
-          {
-            path: '/api',
-            pathType: 'Prefix',
-            backend: {
-              service: {
-                name: 'api',
-                port: { number: Number(valuesRef('services.api.port')) }
-              }
-            }
-          },
-          {
-            path: '/',
-            pathType: 'Prefix',
-            backend: {
-              service: {
-                name: 'frontend',
-                port: { number: Number(valuesRef('services.frontend.port')) }
-              }
-            }
-          }
-        ]
-      }
-    }
-  ]
-});
-
-export default function run(outDir: string) {
-  rutter.write(outDir);
-}
-```
-
-For more specific examples, see:
-- [Basic Examples](Basic-Examples)
-- [AWS Integration](AWS-Integration)
-- [Multi-Cloud Support](Multi-Cloud-Support)
-- [Advanced Configuration](Advanced-Configuration)
+**These files are the authoritative source of truth for Timonel functionality.**

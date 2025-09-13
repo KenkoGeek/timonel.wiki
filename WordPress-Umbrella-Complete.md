@@ -1,22 +1,33 @@
-# WordPress on EKS - Complete Umbrella Example ✅
+# WordPress on EKS - Complete Example
 
-Production-ready WordPress deployment on Amazon EKS using Timonel's umbrella chart capabilities. **Fully tested and working** with Timonel v2.6.2+.
+> **📖 For complete source of truth, see [WordPress-Umbrella-Example.md](WordPress-Umbrella-Example.md)**
 
-## Architecture Overview
+## Quick Reference
 
-- **WordPress**: Multi-replica web application
-- **MySQL**: Database with persistent storage
-- **ALB Ingress**: Load balancer with SSL/TLS termination
-- **EBS Storage**: Persistent volumes for both WordPress and MySQL
-- **Service Discovery**: Proper selector matching between services and pods
+Production-ready WordPress deployment on Amazon EKS using Timonel umbrella chart capabilities.
 
-## Prerequisites
+### Architecture
+- WordPress + MySQL with persistent storage
+- ALB Ingress with SSL/TLS
+- EBS/EFS storage classes
+- Service discovery and health checks
 
-- EKS cluster with:
-  - AWS Load Balancer Controller installed
-  - EBS CSI Driver installed
-- ACM certificate for your domain
-- Domain configured in Route 53 (optional)
+### Key Features
+- ✅ **Fully tested and working** with Timonel v2.7.2
+- ✅ Multi-replica WordPress deployment
+- ✅ Persistent MySQL database
+- ✅ AWS Load Balancer integration
+- ✅ SSL certificate management
+
+## Complete Documentation
+
+**All detailed implementation, configuration, and deployment instructions are in [WordPress-Umbrella-Example.md](WordPress-Umbrella-Example.md)**
+
+This includes:
+- Complete TypeScript implementation
+- Step-by-step deployment guide
+- Production configuration examples
+- Troubleshooting and best practices
 
 ## Complete Implementation
 
