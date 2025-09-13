@@ -1,32 +1,268 @@
 # WordPress + MySQL Umbrella Chart Example
 
-This comprehensive example demonstrates how to create a production-ready WordPress stack using Timonel's umbrella chart pattern. It showcases best practices for multi-service deployments with proper security, persistence, and scalability.
+This comprehensive example demonstrates how to create a production-ready WordPress stack using **proper Helm umbrella chart architecture**. An umbrella chart manages multiple subcharts as dependencies, centralizing configuration through the parent Chart.yaml and values.yaml.
 
-## 🏗️ Architecture Overview
+## 🏗️ Correct Umbrella Chart Architecture
 
-The example creates a complete WordPress stack with:
+**IMPORTANT**: An umbrella chart is NOT a single chart with all resources. It's a parent chart that manages subchart dependencies.
 
-- **MySQL Database**: Persistent storage, security contexts, resource limits
-- **WordPress Application**: Scalable deployment, external access, shared storage
-- **Umbrella Chart**: Manages both components as a single deployable unit
-- **Multi-Environment Support**: Development, staging, and production configurations
-
+### Proper Structure
 ```
-WordPress Stack (Umbrella Chart)
-├── MySQL Subchart
-│   ├── Secret (database credentials)
-│   ├── PersistentVolumeClaim (data storage)
-│   ├── ServiceAccount (minimal permissions)
-│   ├── Deployment (single replica for consistency)
-│   └── Service (internal cluster access)
-└── WordPress Subchart
-    ├── ConfigMap (WordPress security configuration)
-    ├── PersistentVolumeClaim (uploads storage)
-    ├── ServiceAccount (minimal permissions)
-    ├── Deployment (horizontally scalable)
-    ├── Service (internal cluster access)
-    └── Ingress (external access with TLS)
+wordpress-stack/                    # Umbrella chart root
+├── Chart.yaml                      # Contains dependencies to subcharts
+├── values.yaml                     # Global values + subchart overrides  
+├── charts/                         # Subcharts directory (dependencies)
+│   ├── mysql/                      # MySQL subchart
+│   │   ├── Chart.yaml
+│   │   ├── values.yaml
+│   │   └── templates/
+│   └── wordpress/                  # WordPress subchart  
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       └── templates/
+└── templates/                      # Optional: umbrella-specific resources
+    └── ingress.yaml                # Shared resources (ALB, etc.)
 ```
+
+### Chart.yaml Dependencies
+```yaml
+# wordpress-stack/Chart.yaml
+apiVersion: v2
+name: wordpress-stack
+description: WordPress Stack Umbrella Chart
+version: 1.0.0
+dependencies:
+  - name: mysql
+    version: "9.4.6"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: mysql.enabled
+  - name: wordpress  
+    version: "15.2.5"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: wordpress.enabled
+```
+
+### Centralized Values
+```yaml
+# wordpress-stack/values.yaml
+global:
+  storageClass: "gp3"
+  
+# MySQL subchart configuration (prefixed)
+mysql:
+  enabled: true
+  auth:
+    rootPassword: "rootpassword123"
+    database: "wordpress"
+    username: "wordpress"
+    password: "wordpress123"
+  primary:
+    persistence:
+      enabled: true
+      size: "20Gi"
+      storageClass: "gp3"
+
+# WordPress subchart configuration (prefixed)  
+wordpress:
+  enabled: true
+  replicaCount: 2
+  wordpressUsername: "admin"
+  wordpressPassword: "admin123"
+  mariadb:
+    enabled: false  # Use external MySQL
+  externalDatabase:
+    host: "wordpress-stack-mysql"
+    port: 3306
+    user: "wordpress"
+    password: "wordpress123"
+    database: "wordpress"
+  persistence:
+    enabled: true
+    size: "10Gi"
+    storageClass: "gp3"
+```
+
+## ❌ Common Misconception vs ✅ Correct Approach
+
+### ❌ WRONG: Single Chart with All Resources
+```typescript
+// This is NOT an umbrella chart - it's a monolithic chart
+const rutter = new Rutter({ name: 'wordpress-app' });
+
+rutter.addDeployment({ name: 'mysql' });      // Wrong
+rutter.addDeployment({ name: 'wordpress' }); // Wrong  
+rutter.addService({ name: 'mysql-service' }); // Wrong
+```
+
+### ✅ CORRECT: Umbrella Chart with Dependencies
+```yaml
+# Chart.yaml - This defines the umbrella structure
+dependencies:
+  - name: mysql
+    version: "9.4.6" 
+    repository: "https://charts.bitnami.com/bitnami"
+  - name: wordpress
+    version: "15.2.5"
+    repository: "https://charts.bitnami.com/bitnami"
+```
+
+## 🚀 Implementation with Timonel
+
+Since Timonel generates individual charts, you can use it to create the umbrella structure:
+
+```typescript
+import { Rutter, valuesRef } from 'timonel';
+
+// Create umbrella chart with proper configuration
+const umbrellaRutter = new Rutter({
+  meta: {
+    name: 'wordpress-stack',
+    version: '1.0.0',
+    description: 'WordPress Stack Umbrella Chart'
+  },
+  defaultValues: {
+    global: {
+      storageClass: 'gp3'
+    },
+    // Subchart configurations with prefixes
+    mysql: {
+      enabled: true,
+      auth: {
+        database: 'wordpress',
+        username: 'wordpress', 
+        password: valuesRef('mysql.auth.password')
+      }
+    },
+    wordpress: {
+      enabled: true,
+      replicaCount: 2,
+      mariadb: { enabled: false },
+      externalDatabase: {
+        host: 'wordpress-stack-mysql',
+        user: valuesRef('mysql.auth.username')
+      }
+    }
+  }
+});
+
+// Add only umbrella-specific resources (shared ingress, etc.)
+umbrellaRutter.addAWSALBIngress({
+  name: 'wordpress-ingress',
+  certificateArn: valuesRef('ingress.certificateArn'),
+  rules: [{
+    host: valuesRef('ingress.hostname'),
+    paths: [{
+      path: '/',
+      pathType: 'Prefix',
+      service: {
+        name: 'wordpress-stack-wordpress', // Points to WordPress subchart service
+        port: 80
+      }
+    }]
+  }]
+});
+
+umbrellaRutter.write('./charts/wordpress-stack');
+```
+
+## 📋 Deployment Process
+
+### 1. Add Helm Repositories
+```bash
+helm repo add bitnami https://charts.bitnami.com/bitnami
+helm repo update
+```
+
+### 2. Update Dependencies  
+```bash
+cd charts/wordpress-stack
+helm dependency update
+```
+
+### 3. Deploy Umbrella Chart
+```bash
+helm install wordpress-stack ./charts/wordpress-stack \
+  --namespace wordpress \
+  --create-namespace \
+  --values values-production.yaml
+```
+
+## 🔧 Environment-Specific Configuration
+
+### Development Values
+```yaml
+# values-development.yaml
+mysql:
+  primary:
+    persistence:
+      size: "10Gi"
+      
+wordpress:
+  replicaCount: 1
+  persistence:
+    size: "5Gi"
+    
+ingress:
+  hostname: "wordpress-dev.example.com"
+```
+
+### Production Values  
+```yaml
+# values-production.yaml
+mysql:
+  primary:
+    persistence:
+      size: "100Gi"
+    resources:
+      requests:
+        memory: "2Gi"
+        cpu: "1000m"
+        
+wordpress:
+  replicaCount: 3
+  persistence:
+    size: "50Gi"
+  resources:
+    requests:
+      memory: "1Gi" 
+      cpu: "500m"
+      
+ingress:
+  hostname: "wordpress.example.com"
+```
+
+## 🎯 Key Benefits of Proper Umbrella Structure
+
+### Centralized Management
+- **Single deployment**: `helm install umbrella-chart`
+- **Unified configuration**: All values in parent values.yaml
+- **Dependency management**: Automatic subchart updates
+
+### Reusability
+- **Subchart independence**: MySQL can be used in other stacks
+- **Version control**: Each subchart has independent versioning
+- **Modular updates**: Update MySQL without touching WordPress
+
+### Production Readiness
+- **Proven subcharts**: Use battle-tested Bitnami charts
+- **Security updates**: Automatic security patches via subchart updates
+- **Scalability**: Independent scaling of components
+
+## 📚 Related Documentation
+
+- **[Helm Dependencies](https://helm.sh/docs/helm/helm_dependency/)** - Official Helm dependency management
+- **[Bitnami Charts](https://github.com/bitnami/charts)** - Production-ready subchart library
+- **[AWS-ALB-Example.md](AWS-ALB-Example.md)** - ALB Ingress configuration
+
+## 💡 Key Takeaways
+
+1. **Umbrella charts manage dependencies**, not individual resources
+2. **Chart.yaml defines subchart dependencies** with versions and repositories  
+3. **values.yaml centralizes configuration** with subchart prefixes
+4. **Timonel can create umbrella-specific resources** like shared ingress
+5. **Use proven subcharts** (Bitnami) rather than building from scratch
+
+**This is the correct way to implement umbrella charts for production WordPress deployments.**
 
 ## ✨ Key Features
 
