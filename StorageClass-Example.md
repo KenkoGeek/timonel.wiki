@@ -50,6 +50,7 @@ volumeBindingMode: WaitForFirstConsumer
 ## Test Results ✅
 
 **Successfully tested on kind cluster with Timonel v2.6.2:**
+
 ```bash
 # Deployment successful
 helm install test-sc charts/test-storageclass
@@ -94,6 +95,7 @@ Warning: unknown field "spec"
 ## Workaround Solutions
 
 ### 1. Manual YAML Creation
+
 ```yaml
 # Create correct StorageClass manually
 apiVersion: storage.k8s.io/v1
@@ -108,6 +110,7 @@ allowVolumeExpansion: true
 ```
 
 ### 2. Use Existing StorageClasses
+
 ```bash
 # Check available StorageClasses
 kubectl get storageclass
@@ -122,6 +125,7 @@ spec:
 ## AWS StorageClass Examples
 
 ### EBS GP3 (Manual)
+
 ```yaml
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
@@ -139,6 +143,7 @@ volumeBindingMode: WaitForFirstConsumer
 ```
 
 ### EFS Shared Storage (Manual)
+
 ```yaml
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
@@ -155,11 +160,13 @@ volumeBindingMode: Immediate
 ## Test Results ❌
 
 **Tested on multiple Kubernetes versions:**
+
 - **k8s 1.28.0**: ❌ Same error
 - **k8s 1.31.0**: ❌ Same error  
 - **k8s 1.34.0**: ❌ Same error
 
 **Error consistent across all versions:**
+
 ```bash
 StorageClass.storage.k8s.io "test-sc" is invalid: provisioner: Required value
 Warning: unknown field "spec"
@@ -168,6 +175,7 @@ Warning: unknown field "spec"
 ## StorageClass Types
 
 ### Local Storage
+
 ```yaml
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
@@ -179,6 +187,7 @@ reclaimPolicy: Delete
 ```
 
 ### NFS Storage
+
 ```yaml
 apiVersion: storage.k8s.io/v1
 kind: StorageClass

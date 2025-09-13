@@ -13,6 +13,7 @@ tl --version
 ```
 
 **Benefits of CLI:**
+
 - ✅ Instant chart scaffolding with `tl init`
 - ✅ One-command chart generation with `tl synth`
 - ✅ Built-in validation with `tl validate`
@@ -23,6 +24,7 @@ tl --version
 ## 📦 Alternative: Library Installation
 
 For library usage in existing projects:
+
 ```bash
 # Using pnpm (recommended)
 pnpm add timonel
@@ -36,11 +38,12 @@ yarn add timonel
 
 ## Requirements
 
-- **Node.js 18+** 
+- **Node.js 18+**
 - **npm**, **yarn**, or **pnpm**
 - **TypeScript** (for development)
 
 ### Library Installation
+
 ```bash
 # Using pnpm (recommended)
 pnpm add timonel
@@ -65,6 +68,7 @@ pnpm add cdk8s constructs
 ## ⚡ Quick Verification
 
 ### CLI Verification
+
 ```bash
 # Test CLI installation
 tl init test-app
@@ -115,6 +119,7 @@ console.log('Chart generated successfully!');
 ```
 
 Run the test:
+
 ```bash
 pnpm exec tsx test-chart.ts
 ```
@@ -130,6 +135,7 @@ pnpm exec tsx test-chart.ts
 | **Custom build process** | Library |
 
 You should see:
+
 - `charts/test-app/` directory created
 - `Chart.yaml` and `values.yaml` files
 - `templates/` directory with Kubernetes manifests
@@ -137,11 +143,13 @@ You should see:
 ## Optional: Install Helm
 
 Helm is useful for:
+
 - Deploying generated charts
 - Validating chart structure
 - Packaging for distribution
 
 ### Install Helm
+
 ```bash
 # macOS
 brew install helm
@@ -170,17 +178,20 @@ pnpm test
 ### Common Issues
 
 **TypeScript errors**: Ensure you have TypeScript installed and configured
+
 ```bash
 pnpm add -D typescript
 pnpm exec tsc --init
 ```
 
 **Module not found**: Verify Timonel is installed in your project
+
 ```bash
 pnpm list timonel
 ```
 
 **cdk8s errors**: Install required cdk8s dependencies
+
 ```bash
 pnpm add cdk8s constructs
 ```

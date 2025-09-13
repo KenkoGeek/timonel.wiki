@@ -16,6 +16,7 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 ## Core Kubernetes Helpers (24)
 
 ### Workloads
+
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
 | `addDeployment()` | Stateless applications | [Deployment-Example.md](Deployment-Example) | ✅ Tested |
@@ -25,6 +26,7 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 | `addCronJob()` | Scheduled tasks | [CronJob-Example.md](CronJob-Example) | ✅ Tested |
 
 ### Networking
+
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
 | `addService()` | Service discovery | [Service-Example.md](Service-Example) | ✅ Tested |
@@ -35,6 +37,7 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 | `addAllowFromNamespaceNetworkPolicy()` | Namespace access | [AllowFromNamespaceNetwork-Security.md](AllowFromNamespaceNetwork-Security) | ✅ Tested |
 
 ### Storage
+
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
 | `addStorageClass()` | Storage provisioner | [StorageClass-Example.md](StorageClass-Example) | ✅ Tested (Fixed v2.6.2) |
@@ -42,6 +45,7 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 | `addPersistentVolumeClaim()` | Dynamic storage | [StorageClass-Example.md](StorageClass-Example) | ✅ Tested |
 
 ### Security & Access
+
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
 | `addServiceAccount()` | Pod identity | [RBAC-Complete-Example.md](RBAC-Complete-Example) | ✅ Tested |
@@ -51,18 +55,21 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 | `addClusterRoleBinding()` | Bind cluster roles | [RBAC-Complete-Example.md](RBAC-Complete-Example) | ✅ Tested |
 
 ### Configuration
+
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
 | `addConfigMap()` | Configuration data | [Deployment-Example.md](Deployment-Example) | ✅ Tested |
 | `addSecret()` | Sensitive data | [Deployment-Example.md](Deployment-Example) | ✅ Tested |
 
 ### Scaling
+
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
 | `addHorizontalPodAutoscaler()` | CPU/Memory scaling | [HorizontalPodAutoscaler-Example.md](HorizontalPodAutoscaler-Example) | ✅ Tested |
 | `addVerticalPodAutoscaler()` | Resource optimization | [VerticalPodAutoscaler-Example.md](VerticalPodAutoscaler-Example) | ✅ Tested |
 
 ### Extensions
+
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
 | `addCrd()` | Custom resources | [Deployment-Example.md](Deployment-Example) | ✅ Tested |
@@ -117,21 +124,25 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 ## Usage Recommendations
 
 ### For Production Use ✅
+
 - **All Core Kubernetes helpers** (24) - Fully tested
 - **All AWS helpers** (5) - Fully tested with EKS
 - **All Karpenter helpers** (5) - Fully tested with v2.7.2
 
 ### For Development/Testing ⚠️
+
 - **GCP helpers** (5) - Available but not tested
 - **Azure helpers** (5) - Available but not tested
 
 **See individual *-Example.md files for complete implementation details and test results.**
+
 | Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
 |--------|---------|-----------|---------------|-------|
 | `addAWSEBSStorageClass()` | EBS volumes | ✅ | ✅ AWS Integration | **FIXED in v2.6.2+** |
 | `addAWSEFSStorageClass()` | Shared NFS storage | ✅ | ✅ AWS Integration | **FIXED in v2.6.2+** |
 
 ### Networking
+
 | Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
 |--------|---------|-----------|---------------|-------|
 | `addAWSALBIngress()` | Application Load Balancer | ✅ | ✅ AWS Integration | **Critical**: Success codes |
@@ -139,22 +150,26 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 ## Azure-Specific Helpers (Not Tested)
 
 ### Identity & Access
+
 | Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
 |--------|---------|-----------|---------------|-------|
 | `addAzureACRServiceAccount()` | Container registry access | ❌ | ✅ Azure Integration | Pull images from ACR |
 
 ### Storage
+
 | Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
 |--------|---------|-----------|---------------|-------|
 | `addAzureDiskStorageClass()` | Managed disks | ❌ | ✅ Azure Integration | Premium SSD, Standard |
 | `addAzureFileStorageClass()` | Shared file storage | ❌ | ✅ Azure Integration | SMB, NFS protocols |
 
 ### Security
+
 | Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
 |--------|---------|-----------|---------------|-------|
 | `addAzureKeyVaultSecretProviderClass()` | Key Vault secrets | ❌ | ✅ Azure Integration | CSI Secret Store |
 
 ### Networking
+
 | Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
 |--------|---------|-----------|---------------|-------|
 | `addAzureApplicationGatewayIngress()` | Application Gateway | ❌ | ✅ Azure Integration | Layer 7 load balancer |
@@ -162,17 +177,20 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 ## GCP-Specific Helpers (Not Tested)
 
 ### Identity & Access
+
 | Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
 |--------|---------|-----------|---------------|-------|
 | `addGCPWorkloadIdentityServiceAccount()` | Workload Identity | ❌ | ✅ GKE Integration | Google Cloud IAM |
 
 ### Storage
+
 | Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
 |--------|---------|-----------|---------------|-------|
 | `addGCPPersistentDiskStorageClass()` | Persistent disks | ❌ | ✅ GKE Integration | SSD, Standard disks |
 | `addGCPFilestoreStorageClass()` | Managed NFS | ❌ | ✅ GKE Integration | High-performance NFS |
 
 ### Networking
+
 | Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
 |--------|---------|-----------|---------------|-------|
 | `addGCPGCEIngress()` | Google Load Balancer | ❌ | ✅ GKE Integration | Global load balancing |
@@ -180,6 +198,7 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 ## Test Results Summary
 
 ### ✅ **FULLY TESTED & WORKING**
+
 - **Core Workloads**: `addDeployment()`, `addStatefulSet()`, `addDaemonSet()`, `addJob()`
 - **Networking**: `addService()`, `addConfigMap()`
 - **Storage**: `addPersistentVolume()`, `addPersistentVolumeClaim()`, `addStorageClass()` *(fixed v2.6.2+)*
@@ -190,12 +209,14 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 - **AWS Storage**: `addAWSEBSStorageClass()`, `addAWSEFSStorageClass()` *(fixed v2.6.2+)*
 
 ### ❌ **NOT TESTED** (Skipped per request)
+
 - All Azure helpers (5 helpers)
 - All GCP helpers (4 helpers)
 
 ## Real-World Test Results
 
 ### StatefulSet Success
+
 ```yaml
 # Generated perfect PostgreSQL cluster
 apiVersion: apps/v1
@@ -210,9 +231,11 @@ spec:
     matchLabels:
       app.kubernetes.io/name: 'test-all-helpers'
 ```
+
 **Result**: 3/3 pods running, ordered deployment worked perfectly
 
 ### RBAC Success
+
 ```bash
 # Namespace-level permissions
 kubectl auth can-i get pods --as=system:serviceaccount:test-helpers:app-service-account
@@ -222,9 +245,11 @@ kubectl auth can-i get pods --as=system:serviceaccount:test-helpers:app-service-
 kubectl auth can-i get nodes --as=system:serviceaccount:test-helpers:monitoring-service-account
 # Result: yes
 ```
+
 **Result**: All RBAC helpers work perfectly
 
 ### ConfigMap Success
+
 ```yaml
 # Multi-file configuration
 data:
@@ -235,9 +260,11 @@ data:
     events { worker_connections 1024; }
     # ... full nginx config
 ```
+
 **Result**: Complex configurations work perfectly
 
 ### Job Success
+
 ```yaml
 # Database migration job
 spec:
@@ -251,12 +278,15 @@ spec:
           args: [-path, /migrations, -database, postgres://..., up]
       restartPolicy: OnFailure
 ```
+
 **Result**: Job executed successfully
 
 ## Critical Lessons Learned
 
 ### 1. **StatefulSet Simplicity**
+
 Timonel's StatefulSet interface is simplified but effective:
+
 ```typescript
 // Simple interface works great
 addStatefulSet({
@@ -268,13 +298,17 @@ addStatefulSet({
 ```
 
 ### 2. **RBAC Complete Coverage**
+
 All RBAC helpers work perfectly:
+
 - Namespace-level: `addRole()` + `addRoleBinding()`
 - Cluster-level: `addClusterRole()` + `addClusterRoleBinding()`
 - Service accounts integrate seamlessly
 
 ### 3. **ConfigMap Flexibility**
+
 Supports complex multi-file configurations:
+
 ```typescript
 addConfigMap({
   name: 'app-config',
@@ -286,13 +320,16 @@ addConfigMap({
 ```
 
 ### 4. **StorageClass Issues**
+
 Current AWS storage class helpers have interface problems:
+
 - Missing `provisioner` field in generated YAML
 - Need to use generic `addStorageClass()` instead
 
 ## Usage Patterns by Scenario
 
 ### Database Cluster (StatefulSet)
+
 ```typescript
 // Ordered PostgreSQL deployment
 rutter.addStatefulSet({
@@ -307,9 +344,11 @@ rutter.addService({
   clusterIP: 'None' // Headless service
 });
 ```
+
 **Helpers used**: 2 core helpers
 
 ### Monitoring Stack (DaemonSet + RBAC)
+
 ```typescript
 // Node-level log collection with permissions
 rutter.addServiceAccount({ name: 'monitoring-sa' });
@@ -317,9 +356,11 @@ rutter.addClusterRole({ name: 'node-reader', rules: [...] });
 rutter.addClusterRoleBinding({ name: 'binding', ... });
 rutter.addDaemonSet({ name: 'log-collector', image: 'fluentd' });
 ```
+
 **Helpers used**: 4 helpers (1 workload + 3 RBAC)
 
 ### Batch Processing (Job + ConfigMap)
+
 ```typescript
 // Migration job with configuration
 rutter.addConfigMap({ name: 'migration-scripts', data: {...} });
@@ -330,6 +371,7 @@ rutter.addJob({
   restartPolicy: 'OnFailure'
 });
 ```
+
 **Helpers used**: 2 helpers
 
 ## Recommendation Matrix
@@ -345,13 +387,17 @@ rutter.addJob({
 ## Next Steps
 
 ### 1. **Fix Storage Class Helpers**
+
 AWS storage class helpers need interface fixes to include provisioner field
 
 ### 2. **Test Azure/GCP Helpers**
+
 Comprehensive testing of cloud-specific helpers for multi-cloud validation
 
 ### 3. **Advanced Patterns**
+
 Test complex scenarios like:
+
 - StatefulSet with volumeClaimTemplates
 - Jobs with parallelism
 - Complex RBAC hierarchies

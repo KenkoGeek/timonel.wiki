@@ -79,6 +79,7 @@ rutter.write('./charts/my-app');
 ```
 
 Then run:
+
 ```bash
 pnpm exec tsx chart.ts
 helm install my-app ./charts/my-app
@@ -102,6 +103,7 @@ const rutter = new Rutter({
 ```
 
 This generates:
+
 - `values.yaml` (default values)
 - `values-dev.yaml` (development overrides)
 - `values-staging.yaml` (staging overrides)
@@ -287,6 +289,7 @@ my-project/
 ### What should I include in values files?
 
 **Do include**:
+
 - Image repositories and tags
 - Replica counts
 - Resource limits
@@ -294,6 +297,7 @@ my-project/
 - Feature flags
 
 **Don't include**:
+
 - Hardcoded secrets
 - Environment-specific hostnames in default values
 - Absolute file paths

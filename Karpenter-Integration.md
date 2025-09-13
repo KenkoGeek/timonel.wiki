@@ -7,6 +7,7 @@
 Timonel provides 5 Karpenter helpers for AWS EKS:
 
 ### Core Helpers
+
 - **`addKarpenterNodePool`** - Basic NodePool creation
 - **`addKarpenterNodePoolWithDisruption`** - NodePool with disruption policies  
 - **`addKarpenterNodePoolWithScheduling`** - NodePool with advanced scheduling
@@ -14,11 +15,13 @@ Timonel provides 5 Karpenter helpers for AWS EKS:
 - **`addKarpenterNodeClaim`** - Individual node provisioning
 
 ### Prerequisites
+
 - EKS cluster with Karpenter installed
 - Proper IAM roles and policies
 - Node instance profile configured
 
 ### Basic Usage
+
 ```typescript
 import { Rutter } from 'timonel';
 

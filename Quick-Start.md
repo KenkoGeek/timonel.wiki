@@ -180,6 +180,7 @@ kubectl get services
 ## Key Features
 
 ### Values Integration
+
 Use Helm values in your resources:
 
 ```typescript
@@ -192,6 +193,7 @@ rutter.addDeployment({
 ```
 
 ### Environment-Specific Values
+
 Define different configurations per environment:
 
 ```typescript
@@ -206,6 +208,7 @@ const rutter = new Rutter({
 ```
 
 ### Type Safety
+
 Full TypeScript support with IntelliSense:
 
 ```typescript

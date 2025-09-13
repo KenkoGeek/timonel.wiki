@@ -132,6 +132,7 @@ spec:
 ## Common Patterns
 
 ### Multi-Container Pod
+
 ```typescript
 rutter.addDeployment({
   name: 'app-with-sidecar',
@@ -156,6 +157,7 @@ rutter.addDeployment({
 ```
 
 ### Init Containers
+
 ```typescript
 rutter.addDeployment({
   name: 'app-with-init',

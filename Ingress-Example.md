@@ -4,7 +4,9 @@ Create Kubernetes Ingress resources for HTTP/HTTPS traffic routing.
 
 ## addIngress
 
-Creates an Ingress resource for external access to services.
+Creates an Ingress resource for external access to services. Supports both simple and advanced configurations.
+
+### Simple Usage (New in 2.8.1)
 
 ```typescript
 import { Rutter } from 'timonel';
@@ -16,78 +18,72 @@ const rutter = new Rutter({
     app: { name: 'web-app' },
     ingress: {
       host: 'myapp.example.com',
-      className: 'nginx',
-      tls: true
+      className: 'nginx'
     }
   }
 });
 
-// Basic HTTP Ingress
-rutter.addIngress({
-  name: `${valuesRef('app.name')}-ingress`,
-  ingressClassName: valuesRef('ingress.className'),
-  rules: [
-    {
-      host: valuesRef('ingress.host'),
-      http: {
-        paths: [
-          {
-            path: '/',
-            pathType: 'Prefix',
-            backend: {
-              service: {
-                name: valuesRef('app.name'),
-                port: {
-                  number: 80
-                }
-              }
-            }
-          }
-        ]
-      }
-    }
-  ]
-});
+// Simple HTTPS with cert-manager
+rutter.addIngress(
+  'web-ingress',
+  valuesRef('ingress.host'),
+  valuesRef('app.name'),
+  80,
+  {
+    tls: true,
+    className: valuesRef('ingress.className'),
+    certManager: 'letsencrypt-prod'
+  }
+);
 
-// HTTPS Ingress with TLS
-rutter.addIngress({
-  name: 'secure-ingress',
-  ingressClassName: 'nginx',
-  annotations: {
-    'nginx.ingress.kubernetes.io/ssl-redirect': 'true',
-    'nginx.ingress.kubernetes.io/force-ssl-redirect': 'true',
-    'cert-manager.io/cluster-issuer': 'letsencrypt-prod'
-  },
-  tls: [
-    {
-      hosts: [valuesRef('ingress.host')],
-      secretName: `${valuesRef('app.name')}-tls`
-    }
-  ],
-  rules: [
-    {
-      host: valuesRef('ingress.host'),
-      http: {
-        paths: [
-          {
-            path: '/',
-            pathType: 'Prefix',
-            backend: {
-              service: {
-                name: valuesRef('app.name'),
-                port: {
-                  number: 80
-                }
-              }
-            }
-          }
-        ]
-      }
-    }
-  ]
-});
+// API with CORS and custom limits
+rutter.addIngress(
+  'api-ingress',
+  'api.example.com',
+  'api-service',
+  8080,
+  {
+    tls: true,
+    className: 'nginx',
+    cors: true,
+    bodySize: '10m',
+    timeout: 300,
+    path: '/api',
+    pathType: 'Prefix'
+  }
+);
 
-// Multi-service Ingress with path-based routing
+// GRPC service
+rutter.addIngress(
+  'grpc-ingress',
+  'grpc.example.com',
+  'grpc-service',
+  9090,
+  {
+    className: 'nginx',
+    backendProtocol: 'GRPC'
+  }
+);
+
+// URL rewriting for microservices
+rutter.addIngress(
+  'rewrite-ingress',
+  'app.example.com',
+  'backend-service',
+  80,
+  {
+    path: '/api/v1(/|$)(.*)',
+    pathType: 'ImplementationSpecific',
+    className: 'nginx',
+    rewriteTarget: '/$2'
+  }
+);
+```
+
+### Advanced Usage (Original)
+
+```typescript
+// Complex multi-service Ingress with path-based routing
 rutter.addIngress({
   name: 'multi-service-ingress',
   ingressClassName: 'nginx',
@@ -119,48 +115,6 @@ rutter.addIngress({
                 port: { number: 8080 }
               }
             }
-          },
-          {
-            path: '/health',
-            pathType: 'Exact',
-            backend: {
-              service: {
-                name: 'health-service',
-                port: { number: 3000 }
-              }
-            }
-          }
-        ]
-      }
-    }
-  ]
-});
-
-// AWS ALB Ingress
-rutter.addIngress({
-  name: 'alb-ingress',
-  ingressClassName: 'alb',
-  annotations: {
-    'alb.ingress.kubernetes.io/scheme': 'internet-facing',
-    'alb.ingress.kubernetes.io/target-type': 'ip',
-    'alb.ingress.kubernetes.io/certificate-arn': 'arn:aws:acm:us-west-2:123456789012:certificate/12345678-1234-1234-1234-123456789012',
-    'alb.ingress.kubernetes.io/listen-ports': '[{"HTTP": 80}, {"HTTPS": 443}]',
-    'alb.ingress.kubernetes.io/ssl-redirect': '443'
-  },
-  rules: [
-    {
-      host: 'app.example.com',
-      http: {
-        paths: [
-          {
-            path: '/',
-            pathType: 'Prefix',
-            backend: {
-              service: {
-                name: 'web-service',
-                port: { number: 80 }
-              }
-            }
           }
         ]
       }
@@ -169,34 +123,90 @@ rutter.addIngress({
 });
 ```
 
+## Simple Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `name` | string | ✅ | Resource name |
+| `host` | string | ✅ | Domain host |
+| `serviceName` | string | ✅ | Backend service name |
+| `servicePort` | number | ✅ | Backend service port |
+| `options` | object | ❌ | Configuration options |
+
+### Options
+
+| Option | Type | Description |
+|--------|------|-------------|
+| `tls` | boolean \| string | Enable TLS (true) or custom secret name |
+| `className` | string | Ingress class name |
+| `annotations` | Record<string, string> | Custom annotations |
+| `path` | string | Path pattern (default: '/') |
+| `pathType` | 'Exact' \| 'Prefix' \| 'ImplementationSpecific' | Path matching type |
+| `sslRedirect` | boolean | Enable SSL redirect (auto-detected) |
+| `certManager` | string | cert-manager cluster issuer |
+| `cors` | boolean | Enable CORS (NGINX only) |
+| `bodySize` | string | Max body size (NGINX only) |
+| `timeout` | number | Read timeout in seconds (NGINX only) |
+| `backendProtocol` | 'HTTP' \| 'HTTPS' \| 'GRPC' | Backend protocol (NGINX only) |
+| `rewriteTarget` | string | URL rewrite target (NGINX only) |
+
 ## Generated YAML
 
+### Simple HTTPS Ingress
+
 ```yaml
+# Do not modify - Generated by Timonel
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: "{{ .Values.app.name }}-ingress"
+  name: web-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
 spec:
-  ingressClassName: "{{ .Values.ingress.className }}"
+  ingressClassName: nginx
   rules:
-    - host: "{{ .Values.ingress.host }}"
+    - host: myapp.example.com
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: "{{ .Values.app.name }}"
+                name: web-app
                 port:
                   number: 80
+  tls:
+    - hosts:
+        - myapp.example.com
+      secretName: web-ingress-tls
 ```
+
+## Smart Annotations
+
+The enhanced `addIngress` automatically applies appropriate annotations based on the ingress class:
+
+### NGINX Ingress Controller
+
+- `tls: true` → `nginx.ingress.kubernetes.io/ssl-redirect: "true"`
+- `cors: true` → `nginx.ingress.kubernetes.io/enable-cors: "true"`
+- `bodySize: '10m'` → `nginx.ingress.kubernetes.io/proxy-body-size: 10m`
+- `timeout: 300` → `nginx.ingress.kubernetes.io/proxy-read-timeout: "300"`
+- `backendProtocol: 'HTTPS'` → `nginx.ingress.kubernetes.io/backend-protocol: HTTPS`
+
+### AWS Load Balancer Controller
+
+- `tls: true` → `alb.ingress.kubernetes.io/ssl-redirect: "443"`
+
+### cert-manager Integration
+
+- `certManager: 'letsencrypt-prod'` → `cert-manager.io/cluster-issuer: letsencrypt-prod`
 
 ## Path Types
 
 ### Exact
-- Matches the URL path exactly
-- Case-sensitive matching
-- Use for specific endpoints
+
+Matches the URL path exactly and is case-sensitive.
 
 ```typescript
 {
@@ -206,9 +216,8 @@ spec:
 ```
 
 ### Prefix
-- Matches based on URL path prefix
-- Most common path type
-- Matches `/api` and `/api/anything`
+
+Matches based on URL path prefix. Most common path type.
 
 ```typescript
 {
@@ -218,9 +227,8 @@ spec:
 ```
 
 ### ImplementationSpecific
-- Depends on ingress controller
-- Allows regex and advanced patterns
-- Controller-specific behavior
+
+Depends on ingress controller. Allows regex and advanced patterns.
 
 ```typescript
 {
@@ -229,129 +237,26 @@ spec:
 }
 ```
 
-## Common Annotations
-
-### NGINX Ingress Controller
-```typescript
-annotations: {
-  // SSL/TLS
-  'nginx.ingress.kubernetes.io/ssl-redirect': 'true',
-  'nginx.ingress.kubernetes.io/force-ssl-redirect': 'true',
-  
-  // URL Rewriting
-  'nginx.ingress.kubernetes.io/rewrite-target': '/$2',
-  'nginx.ingress.kubernetes.io/use-regex': 'true',
-  
-  // Rate Limiting
-  'nginx.ingress.kubernetes.io/rate-limit': '100',
-  'nginx.ingress.kubernetes.io/rate-limit-window': '1m',
-  
-  // CORS
-  'nginx.ingress.kubernetes.io/enable-cors': 'true',
-  'nginx.ingress.kubernetes.io/cors-allow-origin': '*',
-  
-  // Authentication
-  'nginx.ingress.kubernetes.io/auth-type': 'basic',
-  'nginx.ingress.kubernetes.io/auth-secret': 'basic-auth',
-  
-  // Backend Protocol
-  'nginx.ingress.kubernetes.io/backend-protocol': 'HTTPS',
-  
-  // Custom Headers
-  'nginx.ingress.kubernetes.io/configuration-snippet': `
-    more_set_headers "X-Frame-Options: DENY";
-    more_set_headers "X-Content-Type-Options: nosniff";
-  `
-}
-```
-
-### AWS Load Balancer Controller
-```typescript
-annotations: {
-  // ALB Configuration
-  'alb.ingress.kubernetes.io/scheme': 'internet-facing',
-  'alb.ingress.kubernetes.io/target-type': 'ip',
-  'alb.ingress.kubernetes.io/load-balancer-name': 'my-alb',
-  
-  // SSL/TLS
-  'alb.ingress.kubernetes.io/certificate-arn': 'arn:aws:acm:region:account:certificate/cert-id',
-  'alb.ingress.kubernetes.io/listen-ports': '[{"HTTP": 80}, {"HTTPS": 443}]',
-  'alb.ingress.kubernetes.io/ssl-redirect': '443',
-  
-  // Health Checks
-  'alb.ingress.kubernetes.io/healthcheck-path': '/health',
-  'alb.ingress.kubernetes.io/healthcheck-interval-seconds': '30',
-  'alb.ingress.kubernetes.io/healthcheck-timeout-seconds': '5',
-  
-  // Subnets and Security Groups
-  'alb.ingress.kubernetes.io/subnets': 'subnet-12345,subnet-67890',
-  'alb.ingress.kubernetes.io/security-groups': 'sg-12345',
-  
-  // WAF
-  'alb.ingress.kubernetes.io/wafv2-acl-arn': 'arn:aws:wafv2:region:account:regional/webacl/name/id'
-}
-```
-
-### Cert-Manager
-```typescript
-annotations: {
-  'cert-manager.io/cluster-issuer': 'letsencrypt-prod',
-  'cert-manager.io/issuer': 'ca-issuer',
-  'cert-manager.io/common-name': 'example.com',
-  'cert-manager.io/subject-organizations': 'My Company',
-  'cert-manager.io/duration': '2160h',  // 90 days
-  'cert-manager.io/renew-before': '360h'  // 15 days
-}
-```
-
-## TLS Configuration
-
-```typescript
-tls: [
-  {
-    hosts: ['example.com', 'www.example.com'],
-    secretName: 'example-tls'
-  },
-  {
-    hosts: ['api.example.com'],
-    secretName: 'api-tls'
-  }
-]
-```
-
-## Parameters
-
-- `name`: Ingress name
-- `ingressClassName`: Ingress controller class (optional)
-- `rules`: Routing rules array
-- `tls`: TLS configuration (optional)
-- `defaultBackend`: Default backend service (optional)
-- `labels`: Resource labels (optional)
-- `annotations`: Controller-specific annotations (optional)
-
 ## Best Practices
 
-1. Use specific ingress classes for multi-controller setups
-2. Always configure TLS for production
-3. Use path-based routing for microservices
-4. Set appropriate timeouts and limits
-5. Configure health checks properly
-6. Use cert-manager for automatic certificate management
-7. Monitor ingress controller metrics
-8. Test routing rules thoroughly
+1. **Use simple syntax for common cases**: Single host, single service scenarios
+2. **Use advanced syntax for complex routing**: Multiple paths, hosts, or services
+3. **Always configure TLS for production**: Set `tls: true` and `certManager`
+4. **Set appropriate timeouts and limits**: Use `timeout` and `bodySize` for APIs
+5. **Use path-based routing for microservices**: Combine with `rewriteTarget`
+6. **Test routing rules thoroughly**: Verify path matching works as expected
 
-## Troubleshooting
+## Migration from addIngressTLS
 
-```bash
-# Check ingress status
-kubectl get ingress
+If you were using a custom `addIngressTLS` method, migrate to the enhanced `addIngress`:
 
-# Describe ingress for events
-kubectl describe ingress my-ingress
+```typescript
+// Old (if you had custom addIngressTLS)
+rutter.addIngressTLS('app', 'example.com', 'service', 80, 'app-tls', 'nginx');
 
-# Check ingress controller logs
-kubectl logs -n ingress-nginx deployment/ingress-nginx-controller
-
-# Test connectivity
-curl -H "Host: example.com" http://INGRESS_IP/
+// New
+rutter.addIngress('app', 'example.com', 'service', 80, {
+  tls: 'app-tls',
+  className: 'nginx'
+});
 ```

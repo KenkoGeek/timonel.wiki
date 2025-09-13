@@ -51,6 +51,7 @@ volumeBindingMode: WaitForFirstConsumer
 ## Test Results ✅
 
 **Successfully tested with Timonel v2.6.2+:**
+
 ```bash
 # StorageClass created successfully
 kubectl get storageclass database-gp3
@@ -66,6 +67,7 @@ kubectl get pvc mysql-pvc
 ## Prerequisites
 
 ### EBS CSI Driver
+
 ```bash
 # Install EBS CSI Driver addon
 eksctl create addon --name aws-ebs-csi-driver --cluster my-cluster
@@ -78,7 +80,9 @@ aws eks create-addon \
 ```
 
 ### IAM Permissions
+
 The EBS CSI driver needs permissions to manage EBS volumes:
+
 ```json
 {
   "Version": "2012-10-17",
@@ -108,6 +112,7 @@ The EBS CSI driver needs permissions to manage EBS volumes:
 ## Volume Types & Use Cases
 
 ### GP3 (General Purpose SSD) - Recommended
+
 ```typescript
 // Balanced performance and cost
 rutter.addAWSEBSStorageClass({
@@ -121,6 +126,7 @@ rutter.addAWSEBSStorageClass({
 ```
 
 ### GP2 (General Purpose SSD) - Legacy
+
 ```typescript
 // Older generation, IOPS tied to volume size
 rutter.addAWSEBSStorageClass({
@@ -132,6 +138,7 @@ rutter.addAWSEBSStorageClass({
 ```
 
 ### IO1/IO2 (Provisioned IOPS SSD)
+
 ```typescript
 // High-performance for critical workloads
 rutter.addAWSEBSStorageClass({
@@ -144,6 +151,7 @@ rutter.addAWSEBSStorageClass({
 ```
 
 ### ST1 (Throughput Optimized HDD)
+
 ```typescript
 // Big data, data warehouses
 rutter.addAWSEBSStorageClass({
@@ -155,6 +163,7 @@ rutter.addAWSEBSStorageClass({
 ```
 
 ### SC1 (Cold HDD)
+
 ```typescript
 // Infrequent access, lowest cost
 rutter.addAWSEBSStorageClass({
@@ -168,6 +177,7 @@ rutter.addAWSEBSStorageClass({
 ## Performance Optimization
 
 ### Database Workloads
+
 ```typescript
 rutter.addAWSEBSStorageClass({
   name: 'database-optimized',
@@ -181,6 +191,7 @@ rutter.addAWSEBSStorageClass({
 ```
 
 ### Log Storage
+
 ```typescript
 rutter.addAWSEBSStorageClass({
   name: 'log-storage',
@@ -193,6 +204,7 @@ rutter.addAWSEBSStorageClass({
 ```
 
 ### Development Environment
+
 ```typescript
 rutter.addAWSEBSStorageClass({
   name: 'dev-storage',
@@ -208,6 +220,7 @@ rutter.addAWSEBSStorageClass({
 ## Encryption Options
 
 ### Default EBS Encryption
+
 ```typescript
 rutter.addAWSEBSStorageClass({
   name: 'encrypted-default',
@@ -218,6 +231,7 @@ rutter.addAWSEBSStorageClass({
 ```
 
 ### Custom KMS Key
+
 ```typescript
 rutter.addAWSEBSStorageClass({
   name: 'encrypted-custom',
@@ -231,6 +245,7 @@ rutter.addAWSEBSStorageClass({
 ## Cost Optimization
 
 ### Tiered Storage Strategy
+
 ```typescript
 // Hot data - high performance
 rutter.addAWSEBSStorageClass({
@@ -297,6 +312,7 @@ rutter.addDeployment({
 ## Monitoring & Troubleshooting
 
 ### Check Volume Performance
+
 ```bash
 # Check EBS volume details
 aws ec2 describe-volumes --volume-ids vol-1234567890abcdef0
@@ -313,6 +329,7 @@ aws cloudwatch get-metric-statistics \
 ```
 
 ### Debug PVC Issues
+
 ```bash
 # Check StorageClass
 kubectl describe storageclass database-gp3

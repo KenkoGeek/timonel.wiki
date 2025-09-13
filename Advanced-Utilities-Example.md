@@ -5,6 +5,7 @@ Advanced classes and utility functions in Timonel for specialized use cases.
 ## ✅ Verified Functionality (v2.7.2)
 
 **All advanced utilities tested and working:**
+
 ```bash
 🧪 TESTING ADVANCED UTILITIES - Timonel v2.7.2
 ===============================================
@@ -230,16 +231,19 @@ rutter.write('./charts/advanced-production-app');
 ## Use Cases
 
 ### Production Applications
+
 - **Name validation and sanitization** for user input
 - **Karpenter version compatibility** checks
 - **Advanced chart writing** with HelmChartWriter
 
 ### Development Tools
+
 - **Resource validation** before deployment
 - **Manifest naming** for consistent file organization
 - **Helper templates** for cloud-specific configurations
 
 ### CI/CD Pipelines
+
 - **Automated validation** of Kubernetes resources
 - **Version compatibility** checks for Karpenter
 - **Standardized naming** across environments

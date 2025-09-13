@@ -37,12 +37,14 @@ Timonel uses a modular architecture with specialized resource providers that han
 Foundation class providing common functionality:
 
 ### Features
+
 - **Kubernetes Naming Validation**: RFC 1123 compliance
 - **Label Validation**: Format and length validation
 - **Security Validation**: Input sanitization
 - **Error Handling**: Consistent error messages
 
 ### Usage
+
 ```typescript
 // All resource providers extend BaseResourceProvider
 class CustomResourceProvider extends BaseResourceProvider {
@@ -57,6 +59,7 @@ class CustomResourceProvider extends BaseResourceProvider {
 Handles fundamental Kubernetes resources.
 
 ### Supported Resources
+
 - **Workloads**: Deployment, DaemonSet, StatefulSet, Job
 - **Networking**: Service
 - **Configuration**: ConfigMap, Secret
@@ -139,6 +142,7 @@ coreResources.addRoleBinding({
 Manages persistent storage resources.
 
 ### Supported Resources
+
 - **PersistentVolume**: Cluster-wide storage
 - **PersistentVolumeClaim**: Namespace storage requests
 - **StorageClass**: Dynamic provisioning
@@ -188,6 +192,7 @@ storageResources.addPersistentVolumeClaim({
 Handles autoscaling and pod disruption resources.
 
 ### Supported Resources
+
 - **HorizontalPodAutoscaler**: CPU/Memory based scaling
 - **VerticalPodAutoscaler**: Resource recommendation and auto-adjustment
 - **PodDisruptionBudget**: Availability during disruptions
@@ -251,6 +256,7 @@ autoscalingResources.addPodDisruptionBudget({
 Provides resource validation and security policies.
 
 ### Supported Resources
+
 - **NetworkPolicy**: Network segmentation
 - **PodSecurityPolicy**: Pod security standards
 - **ValidatingAdmissionWebhook**: Custom validation

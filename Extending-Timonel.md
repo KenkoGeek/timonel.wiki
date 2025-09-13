@@ -2,7 +2,7 @@
 
 ## What if Timonel doesn't have a helper, class, or resource I need?
 
-**The beauty of Timonel is its extensibility!** 🚀 
+**The beauty of Timonel is its extensibility!** 🚀
 
 While Timonel provides comprehensive coverage for common Kubernetes resources and cloud integrations, it's designed to be infinitely extensible. You're never blocked when you need something that isn't built-in.
 

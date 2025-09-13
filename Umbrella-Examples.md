@@ -228,6 +228,7 @@ charts/wordpress-stack/
     ├── pvc-wordpress-pvc.yaml
     └── ingress-wordpress-ingress.yaml
 ```
+
 ```
 
 ## Complex Umbrella Example
@@ -342,6 +343,7 @@ charts/ecommerce-platform/
     ├── service-products-service.yaml
     └── service-users-service.yaml
 ```
+
 ```
 
 ## Complete Examples
@@ -367,6 +369,7 @@ An umbrella chart combines multiple related services into a single deployable un
 ## Umbrella Chart Structure
 
 ```
+
 wordpress-umbrella/
 ├── Chart.yaml                    # Umbrella chart metadata
 ├── values.yaml                   # Default values
@@ -380,6 +383,7 @@ wordpress-umbrella/
     ├── ingress-wordpress.yaml
     ├── secret-mysql.yaml
     └── pvc-*.yaml
+
 ```
 
 ## Benefits of Timonel Umbrella Charts
@@ -397,6 +401,7 @@ const rutter = new Rutter({
 ```
 
 ### 2. **Environment Management**
+
 ```typescript
 envValues: {
   development: {
@@ -409,6 +414,7 @@ envValues: {
 ```
 
 ### 3. **AWS Integration**
+
 ```typescript
 // Native AWS resource support
 rutter.addAWSALBIngress({ certificateArn: '...' });
@@ -416,7 +422,9 @@ rutter.addAWSIRSAServiceAccount({ roleArn: '...' });
 ```
 
 ### 4. **Consistent Labeling**
+
 All resources get consistent labels automatically:
+
 ```yaml
 labels:
   app.kubernetes.io/name: '{{ include "chart.name" . }}'
@@ -427,6 +435,7 @@ labels:
 ## Common Patterns
 
 ### Web Application Stack
+
 - **Frontend**: React/Angular app
 - **Backend**: API service  
 - **Database**: PostgreSQL/MySQL
@@ -434,6 +443,7 @@ labels:
 - **Ingress**: ALB with SSL
 
 ### Microservices Platform
+
 - **API Gateway**: Kong/Ambassador
 - **Services**: Multiple microservices
 - **Database**: Shared or per-service
@@ -441,6 +451,7 @@ labels:
 - **Logging**: ELK stack
 
 ### Data Processing Pipeline
+
 - **Ingestion**: Kafka/Kinesis
 - **Processing**: Spark/Flink
 - **Storage**: S3/EFS

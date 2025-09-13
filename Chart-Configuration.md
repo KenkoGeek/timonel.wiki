@@ -5,6 +5,7 @@ Configure chart metadata, values, and advanced features based on the Rutter clas
 ## Basic Configuration
 
 ### Chart Metadata
+
 ```typescript
 import { Rutter } from 'timonel';
 
@@ -35,6 +36,7 @@ const rutter = new Rutter({
 ```
 
 ### Default Values
+
 Define base configuration that applies to all environments:
 
 ```typescript
@@ -102,6 +104,7 @@ const rutter = new Rutter({
 ## Multi-Environment Configuration
 
 ### Environment-Specific Values
+
 Override defaults for different environments:
 
 ```typescript
@@ -163,6 +166,7 @@ const rutter = new Rutter({
 ```
 
 **Generated Files:**
+
 - `values.yaml` - Default values
 - `values-dev.yaml` - Development overrides
 - `values-staging.yaml` - Staging overrides  
@@ -171,6 +175,7 @@ const rutter = new Rutter({
 ## Advanced Configuration
 
 ### Custom Helm Helpers
+
 Add reusable template functions:
 
 ```typescript
@@ -203,6 +208,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}`
 ```
 
 ### Custom NOTES.txt
+
 Provide installation instructions:
 
 ```typescript
@@ -234,6 +240,7 @@ const rutter = new Rutter({
 ```
 
 ### Values Schema Validation
+
 Define JSON schema for values validation:
 
 ```typescript
@@ -292,6 +299,7 @@ const rutter = new Rutter({
 ## Manifest File Organization
 
 ### Single Manifest File
+
 Combine all resources into one file:
 
 ```typescript
@@ -305,6 +313,7 @@ const rutter = new Rutter({
 ```
 
 ### Separate Files with Custom Names
+
 Each resource in its own file with custom prefix:
 
 ```typescript
@@ -321,6 +330,7 @@ const rutter = new Rutter({
 ```
 
 ### Default Behavior
+
 Standard Kubernetes resource names:
 
 ```typescript
@@ -338,6 +348,7 @@ const rutter = new Rutter({
 ## Dynamic Value Overrides
 
 ### Runtime Value Setting
+
 Override values programmatically:
 
 ```typescript
@@ -358,6 +369,7 @@ rutter.setValues({
 ```
 
 **Value Parsing:**
+
 - JSON objects: `'{"debug":true}'` → `{debug: true}`
 - Arrays: `'["prod","web"]'` → `["prod", "web"]`
 - Booleans: `'true'` → `true`
@@ -367,6 +379,7 @@ rutter.setValues({
 ## Best Practices
 
 ### 1. Environment Separation
+
 ```typescript
 // ✅ Good: Clear environment separation
 envValues: {
@@ -381,6 +394,7 @@ envValues: {
 ```
 
 ### 2. Resource Limits
+
 ```typescript
 // ✅ Good: Always set resource limits
 defaultValues: {
@@ -397,6 +411,7 @@ defaultValues: {
 ```
 
 ### 3. Security Defaults
+
 ```typescript
 // ✅ Good: Secure defaults
 defaultValues: {
@@ -412,6 +427,7 @@ defaultValues: {
 ```
 
 ### 4. Validation
+
 ```typescript
 // ✅ Good: Include schema validation
 valuesSchema: {

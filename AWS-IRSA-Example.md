@@ -43,6 +43,7 @@ metadata:
 ## Test Results ✅
 
 **Successfully tested with WordPress umbrella example:**
+
 ```bash
 # ServiceAccount created with IRSA annotation
 kubectl get serviceaccount aws-s3-access -o yaml
@@ -53,6 +54,7 @@ kubectl get serviceaccount aws-s3-access -o yaml
 ## Prerequisites
 
 ### 1. EKS Cluster with OIDC Provider
+
 ```bash
 # Check if OIDC provider exists
 aws eks describe-cluster --name my-cluster --query "cluster.identity.oidc.issuer" --output text
@@ -62,6 +64,7 @@ eksctl utils associate-iam-oidc-provider --cluster my-cluster --approve
 ```
 
 ### 2. IAM Role with Trust Policy
+
 ```json
 {
   "Version": "2012-10-17",
@@ -86,6 +89,7 @@ eksctl utils associate-iam-oidc-provider --cluster my-cluster --approve
 ## Common Use Cases
 
 ### S3 Access
+
 ```typescript
 // ServiceAccount for S3 operations
 rutter.addAWSIRSAServiceAccount({
@@ -109,6 +113,7 @@ rutter.addDeployment({
 ```
 
 ### Secrets Manager Access
+
 ```typescript
 rutter.addAWSIRSAServiceAccount({
   name: 'secrets-access',
@@ -120,6 +125,7 @@ rutter.addAWSIRSAServiceAccount({
 ```
 
 ### CloudWatch Logs Access
+
 ```typescript
 rutter.addAWSIRSAServiceAccount({
   name: 'logging-access',
@@ -131,6 +137,7 @@ rutter.addAWSIRSAServiceAccount({
 ```
 
 ### Multi-Service Access
+
 ```typescript
 rutter.addAWSIRSAServiceAccount({
   name: 'multi-service-access',
@@ -148,6 +155,7 @@ rutter.addAWSIRSAServiceAccount({
 ## IAM Policy Examples
 
 ### S3 Access Policy
+
 ```json
 {
   "Version": "2012-10-17",
@@ -173,6 +181,7 @@ rutter.addAWSIRSAServiceAccount({
 ```
 
 ### Secrets Manager Policy
+
 ```json
 {
   "Version": "2012-10-17",
@@ -209,6 +218,7 @@ kubectl exec -it deployment/my-app -- aws s3 ls s3://my-bucket/
 ### Common Issues
 
 #### 1. Role Not Assumable
+
 ```bash
 # Error: An error occurred (AccessDenied) when calling the AssumeRoleWithWebIdentity operation
 # Check trust policy conditions match exactly:
@@ -218,12 +228,14 @@ kubectl exec -it deployment/my-app -- aws s3 ls s3://my-bucket/
 ```
 
 #### 2. Wrong OIDC Provider
+
 ```bash
 # Verify OIDC provider URL in trust policy matches cluster
 aws eks describe-cluster --name my-cluster --query "cluster.identity.oidc.issuer"
 ```
 
 #### 3. Missing Permissions
+
 ```bash
 # Check IAM role has required policies attached
 aws iam list-attached-role-policies --role-name EKS-S3-Access-Role
@@ -240,6 +252,7 @@ aws iam list-attached-role-policies --role-name EKS-S3-Access-Role
 ## Security Considerations
 
 ### Secure Trust Policy
+
 ```json
 {
   "Condition": {
@@ -255,6 +268,7 @@ aws iam list-attached-role-policies --role-name EKS-S3-Access-Role
 ```
 
 ### Environment-Specific Roles
+
 ```typescript
 // Development environment
 rutter.addAWSIRSAServiceAccount({

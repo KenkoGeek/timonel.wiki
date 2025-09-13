@@ -66,6 +66,7 @@ spec:
 ## Test Results ✅
 
 **Successfully deployed on kind cluster:**
+
 ```bash
 # DaemonSet created and running on all nodes
 kubectl get daemonset log-collector
@@ -89,6 +90,7 @@ kubectl get pods -l app.kubernetes.io/name=test-all-helpers
 ## Common Use Cases
 
 ### 1. Log Collection
+
 ```typescript
 rutter.addDaemonSet({
   name: 'fluentd-logger',
@@ -114,6 +116,7 @@ rutter.addDaemonSet({
 ```
 
 ### 2. Node Monitoring
+
 ```typescript
 rutter.addDaemonSet({
   name: 'node-exporter',
@@ -140,6 +143,7 @@ rutter.addDaemonSet({
 ```
 
 ### 3. Network Plugin
+
 ```typescript
 rutter.addDaemonSet({
   name: 'network-plugin',
@@ -178,6 +182,7 @@ rutter.addDaemonSet({
 ```
 
 ### 4. Security Agent
+
 ```typescript
 rutter.addDaemonSet({
   name: 'security-agent',
@@ -206,6 +211,7 @@ rutter.addDaemonSet({
 ## Node Selection & Tolerations
 
 ### Target Specific Node Types
+
 ```typescript
 rutter.addDaemonSet({
   name: 'gpu-monitor',
@@ -220,6 +226,7 @@ rutter.addDaemonSet({
 ```
 
 ### Run on Control Plane Nodes
+
 ```typescript
 rutter.addDaemonSet({
   name: 'system-monitor',
@@ -232,6 +239,7 @@ rutter.addDaemonSet({
 ```
 
 ### Exclude Specific Nodes
+
 ```typescript
 rutter.addDaemonSet({
   name: 'worker-agent',
@@ -269,6 +277,7 @@ interface DaemonSetSpec {
 ```
 
 **For advanced features, you need to extend manually:**
+
 - Multiple containers
 - Volume mounts
 - Security contexts
@@ -350,6 +359,7 @@ kubectl logs -l app.kubernetes.io/name=my-daemon --all-containers=true
 ### Common Issues
 
 #### Pods Not Scheduling
+
 ```bash
 # Check node taints
 kubectl describe nodes | grep -A 5 Taints
@@ -359,6 +369,7 @@ kubectl describe daemonset my-daemon | grep -A 10 Tolerations
 ```
 
 #### Permission Denied
+
 ```bash
 # Check security context
 kubectl describe pod my-daemon-xyz | grep -A 5 "Security Context"
@@ -367,6 +378,7 @@ kubectl describe pod my-daemon-xyz | grep -A 5 "Security Context"
 ```
 
 #### Image Pull Errors
+
 ```bash
 # Check image exists and is accessible
 kubectl describe pod my-daemon-xyz | grep -A 5 Events

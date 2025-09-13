@@ -35,6 +35,7 @@ Ready for more? Check out the **[Quick Start](Quick-Start)** guide!
 ## 📚 Documentation Structure
 
 ### Getting Started
+
 - **[Installation](Installation)** - Setup and CLI installation
 - **[Quick Start](Quick-Start)** - Your first chart with `tl` CLI in 5 minutes
 - **[CLI Commands](CLI-Commands)** - Complete `tl` command reference with benefits
@@ -42,6 +43,7 @@ Ready for more? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Umbrella Examples](Umbrella-Examples)** - Multi-chart deployments
 
 ### Core Features
+
 - **[Architecture](Architecture)** - Modular design and resource providers
 - **[API Reference](API-Reference)** - Complete reference for all classes, methods, and functions
 - **[Chart Configuration](Chart-Configuration)** - Metadata, values, and environments
@@ -56,6 +58,7 @@ Ready for more? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Resource Naming](Resource-Naming)** - Kubernetes-compatible naming and file generation
 
 ### Advanced Features
+
 - **[Extending Timonel](Extending-Timonel)** - What if Timonel doesn't have what you need? (Spoiler: it's extensible!)
 
 - **[AWS Integration](AWS-Integration)** - Complete EKS deployment guide with IRSA, ALB, and Secrets Manager
@@ -66,25 +69,32 @@ Ready for more? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Auto-scaling](Auto-scaling)** - HPA, VPA, and PodDisruptionBudgets
 
 ### CLI Reference
+
 - **[CLI Commands](CLI-Commands)** - Complete `tl` command reference with examples
 - **[Scaffolding](Scaffolding)** - Project templates and generators via CLI
 
 ### Examples & Patterns
+
 - **[Examples](Examples)** - Complete *-Example.md files with tested implementations
 - **[Best Practices](Best-Practices)** - Security, performance, and maintainability
 
 ### Development & Contributing
+
 - **[Developer Guide](Developer-Guide)** - Complete development setup and strict quality standards
+
 ### Cloud Integrations
+
 - **[AWS Integration](AWS-Integration)** - EKS, IRSA, EBS, EFS, ALB, Secrets Manager
 - **[Azure Integration](Azure-Integration)** - AKS, Workload Identity, Azure Disk/Files, AGIC, Key Vault
 - **[GKE Integration](GKE-Integration)** - GKE, Workload Identity, Persistent Disk, Filestore, GCE Ingress
 
 ### Community & Support
+
 - **[Contributing](Contributing)** - Quick guide for contributors
 - **[Support](Support)** - Get help, report issues, and community resources
 
 ### Troubleshooting
+
 - **[Common Issues](Common-Issues)** - Solutions to frequent problems
 - **[FAQ](FAQ)** - Frequently asked questions
 

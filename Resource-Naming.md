@@ -41,6 +41,7 @@ console.log(getResourceName({})); // → "resource"
 ```
 
 **Naming Pattern:**
+
 - Format: `{kind-lowercase}-{name}`
 - Falls back to `kind` only if no name
 - Falls back to `name` only if no kind
@@ -164,6 +165,7 @@ console.log(sanitizeKubernetesName('a'.repeat(100))); // → "aaa...aaa" (63 cha
 ```
 
 **Sanitization Rules:**
+
 - Converts to lowercase
 - Replaces non-alphanumeric characters with hyphens
 - Removes leading/trailing hyphens
@@ -216,6 +218,7 @@ console.log(isValidKubernetesName('a'.repeat(64))); // → false (too long)
 ```
 
 **Validation Rules:**
+
 - Must start and end with alphanumeric character
 - Can contain hyphens in the middle
 - Only lowercase letters, numbers, and hyphens

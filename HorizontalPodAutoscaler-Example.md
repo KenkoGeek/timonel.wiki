@@ -152,6 +152,7 @@ spec:
 ## Metric Types
 
 ### Resource Metrics
+
 ```typescript
 {
   type: 'Resource',
@@ -177,6 +178,7 @@ spec:
 ```
 
 ### Pod Metrics
+
 ```typescript
 {
   type: 'Pods',
@@ -196,6 +198,7 @@ spec:
 ```
 
 ### Object Metrics
+
 ```typescript
 {
   type: 'Object',
@@ -217,6 +220,7 @@ spec:
 ```
 
 ### External Metrics
+
 ```typescript
 {
   type: 'External',

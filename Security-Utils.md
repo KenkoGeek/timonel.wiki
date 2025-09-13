@@ -41,12 +41,14 @@ const env2 = SecurityUtils.sanitizeEnvVar('app.name', 'secure-demo');
 ```
 
 **Security Features**:
+
 - **Command Injection Prevention**: Blocks `$()`, backticks, `${}` patterns
 - **Control Character Filtering**: Removes dangerous control characters
 - **RFC 1123 Compliance**: Ensures Kubernetes-compatible naming
 - **Length Validation**: Prevents DoS through oversized values (32KB limit)
 
 **Injection Prevention** ✅ Verified:
+
 ```typescript
 // This throws an error
 SecurityUtils.sanitizeEnvVar('cmd', '$(rm -rf /)');
@@ -102,6 +104,7 @@ const sanitized = SecurityUtils.generateSecretName('My App Config!', 'v2');
 ```
 
 **Features**:
+
 - Converts to lowercase
 - Replaces invalid characters with hyphens
 - Ensures RFC 1123 compliance
@@ -124,6 +127,7 @@ const safePath = SecurityUtils.validatePath('./charts/app', process.cwd());
 ```
 
 **Security Features:**
+
 - Detects `../` and `..\\` sequences
 - Prevents URL-encoded traversal (`%2e%2e%2f`)
 - Ensures paths stay within allowed base directory

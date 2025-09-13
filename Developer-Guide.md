@@ -5,6 +5,7 @@ Complete guide for contributing to Timonel with strict quality standards and dev
 ## 🚀 Getting Started
 
 ### Prerequisites
+
 - **Node.js 20+** (Corepack enabled)
 - **Git** with proper configuration
 - **Helm** (for validation and packaging)
@@ -35,6 +36,7 @@ pnpm ci:check
 **Format:** `type(scope): description`
 
 **Valid Types:**
+
 - `feat` - New features
 - `fix` - Bug fixes  
 - `docs` - Documentation changes
@@ -48,6 +50,7 @@ pnpm ci:check
 - `revert` - Revert previous commits
 
 **Valid Scopes (MANDATORY):**
+
 - `core` - Core library functionality
 - `cli` - Command-line interface
 - `helm` - Helm chart generation
@@ -61,6 +64,7 @@ pnpm ci:check
 - `release` - Release process
 
 **Examples:**
+
 ```bash
 ✅ feat(core): add Job and CronJob helpers for batch workloads
 ✅ fix(cli): enable TypeScript execution with ts-node
@@ -75,12 +79,14 @@ pnpm ci:check
 ### 2. Code Quality Standards
 
 #### ESLint Rules (ENFORCED)
+
 - **Security**: ESLint security plugin with vulnerability detection
 - **TypeScript**: Strict TypeScript rules
 - **Code Style**: Consistent formatting with Prettier
 - **Best Practices**: Industry-standard coding practices
 
 #### Security Requirements
+
 - **No hardcoded secrets** or credentials
 - **Input validation** for all user inputs
 - **Path traversal prevention** (CWE-22)
@@ -88,6 +94,7 @@ pnpm ci:check
 - **Dependency scanning** with automated audits
 
 #### TypeScript Standards
+
 ```typescript
 // ✅ Good: Strict typing with interfaces
 interface DeploymentSpec {
@@ -115,6 +122,7 @@ function setReplicas(count: number) {
 ### 3. Testing Requirements
 
 #### Mandatory Checks
+
 ```bash
 # All must pass before PR submission
 pnpm run typecheck     # TypeScript compilation
@@ -126,6 +134,7 @@ pnpm run security:audit # Dependency audit
 ```
 
 #### Test Coverage
+
 - **Unit tests** for new functionality
 - **Integration tests** for CLI commands
 - **Example validation** with real Helm charts
@@ -134,6 +143,7 @@ pnpm run security:audit # Dependency audit
 ### 4. Documentation Standards
 
 #### Code Documentation
+
 ```typescript
 /**
  * Add Azure Application Gateway Ingress Controller (AGIC) Ingress.
@@ -169,6 +179,7 @@ addAzureAGICIngress(spec: AzureAGICIngressSpec) {
 Timonel follows comprehensive JSDoc conventions for all public APIs. **All functions, classes, and interfaces MUST be documented.**
 
 **Required JSDoc Tags:**
+
 - `@param` - For all function parameters
 - `@returns` - For all return values
 - `@throws` - For potential errors
@@ -178,6 +189,7 @@ Timonel follows comprehensive JSDoc conventions for all public APIs. **All funct
 - `@class` - For class declarations
 
 **Function Documentation:**
+
 ```typescript
 /**
  * Generate Helm values reference for template interpolation
@@ -196,6 +208,7 @@ export function valuesRef(path: string): string
 ```
 
 **Interface Documentation:**
+
 ```typescript
 /**
  * Kubernetes Deployment specification
@@ -225,6 +238,7 @@ export interface DeploymentSpec {
 ```
 
 **Class Documentation:**
+
 ```typescript
 /**
  * Main class for building Kubernetes manifests and Helm charts
@@ -249,18 +263,21 @@ export class Rutter
 ```
 
 **Documentation Coverage:**
+
 - ✅ **helm.ts** - All 10 helper functions documented
 - ✅ **HelmChartWriter.ts** - Class + 9 methods + 5 interfaces documented
 - ✅ **rutter.ts** - Class + 50+ interfaces + 15+ methods documented
 - ✅ **Complete API surface** - No undocumented public members
 
 **IDE Integration Benefits:**
+
 - **IntelliSense** - Rich auto-completion with examples
 - **Hover tooltips** - Instant documentation on hover
 - **Parameter hints** - Clear parameter and return types
 - **Error prevention** - Understanding expected inputs/outputs
 
 **TypeDoc Generation:**
+
 ```bash
 # Install TypeDoc globally
 npm install -g typedoc
@@ -270,6 +287,7 @@ typedoc src/index.ts --out docs
 ```
 
 #### Required Documentation Updates
+
 - **CHANGELOG.md** - Following [Keep a Changelog](https://keepachangelog.com/) format
 - **JSDoc comments** - For all public APIs (see standards above)
 - **README updates** - For breaking changes or major features
@@ -300,6 +318,7 @@ git push origin feat/core/add-new-helper
 ### 2. Pull Request Process
 
 #### PR Requirements (ALL MANDATORY)
+
 - [ ] **Conventional commit** messages
 - [ ] **All CI checks** pass (Node.js 20 & 22)
 - [ ] **Security audit** passes
@@ -311,7 +330,9 @@ git push origin feat/core/add-new-helper
 - [ ] **Breaking changes** documented
 
 #### PR Template Compliance
+
 Use the provided PR template and fill ALL sections:
+
 - Description of changes
 - Type of change selection
 - Testing checklist
@@ -320,6 +341,7 @@ Use the provided PR template and fill ALL sections:
 - Breaking changes (if any)
 
 #### Review Requirements
+
 - **Minimum 1 approval** required
 - **All conversations resolved** before merge
 - **No unresolved comments** allowed
@@ -328,6 +350,7 @@ Use the provided PR template and fill ALL sections:
 ### 3. CI/CD Pipeline
 
 #### Automated Checks (MUST PASS)
+
 ```yaml
 # Node.js Matrix Testing
 - Node.js 20.x
@@ -343,6 +366,7 @@ Use the provided PR template and fill ALL sections:
 ```
 
 #### Security Pipeline
+
 - **Dependency scanning** with Dependabot
 - **CodeQL analysis** for code security
 - **Security audit** in CI/CD
@@ -351,18 +375,21 @@ Use the provided PR template and fill ALL sections:
 ### 4. Release Process
 
 #### Semantic Release Automation
+
 - **Automatic versioning** based on conventional commits
 - **CHANGELOG generation** from commit messages
 - **npm publishing** with provenance
 - **GitHub releases** with release notes
 
 #### Release Triggers
+
 - `feat:` commits → **MINOR** version bump
 - `fix:` commits → **PATCH** version bump
 - `feat!:` or `BREAKING CHANGE:` → **MAJOR** version bump
 - `chore:`, `docs:`, `ci:` → **No release**
 
 #### Manual Release Steps
+
 ```bash
 # 1. Ensure main branch is up to date
 git checkout main
@@ -378,6 +405,7 @@ pnpm ci:check
 ## 🛡️ Security Guidelines
 
 ### 1. Input Validation
+
 ```typescript
 // ✅ Good: Comprehensive validation
 private validateJobSpec(spec: JobSpec): void {
@@ -398,6 +426,7 @@ private sanitizeEnvVar(name: string, value: string): { name: string; value: stri
 ```
 
 ### 2. Path Security
+
 ```typescript
 // ✅ Good: Path traversal prevention
 const resolvedPath = path.resolve(chartTs);
@@ -410,6 +439,7 @@ if (!resolvedPath.startsWith(cwd + path.sep) && resolvedPath !== cwd) {
 ```
 
 ### 3. Dependency Security
+
 - **Regular audits** with `pnpm audit`
 - **Dependabot** for automated updates
 - **Security advisories** monitoring
@@ -420,6 +450,7 @@ if (!resolvedPath.startsWith(cwd + path.sep) && resolvedPath !== cwd) {
 ### 1. Test Suite Overview
 
 Timonel has a comprehensive test suite with **156 total tests**:
+
 - **144 unit tests** with 90% coverage thresholds
 - **12 integration tests** for end-to-end validation
 
@@ -456,6 +487,7 @@ tests/unit/
 ```
 
 **Test Categories:**
+
 - **API validation** - All public methods tested
 - **Edge cases** - Zero values, null values, special characters
 - **Error handling** - Invalid inputs, filesystem errors
@@ -476,6 +508,7 @@ tests/integration/
 ```
 
 **Integration Test Coverage:**
+
 - **Chart generation** - Complete Helm chart structure
 - **Helm validation** - `helm lint` and `helm template`
 - **Kubernetes validation** - `kubectl dry-run` (when cluster available)
@@ -501,6 +534,7 @@ jobs:
 ```
 
 **Pipeline Features:**
+
 - **Parallel execution** - Unit tests run on Node 20 & 22
 - **Tool installation** - Helm, kubectl, kubeconform
 - **Artifact upload** - Test charts on failure
@@ -510,6 +544,7 @@ jobs:
 ### 5. Test Configuration
 
 **Unit Tests:** `vitest.config.ts`
+
 ```typescript
 export default defineConfig({
   test: {
@@ -529,6 +564,7 @@ export default defineConfig({
 ```
 
 **Integration Tests:** `vitest.integration.config.ts`
+
 ```typescript
 export default defineConfig({
   test: {
@@ -541,6 +577,7 @@ export default defineConfig({
 ### 6. Writing Tests
 
 **Unit Test Example:**
+
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
 import { Rutter } from '@/lib/rutter.js';
@@ -577,6 +614,7 @@ describe('Rutter', () => {
 ```
 
 **Integration Test Example:**
+
 ```typescript
 import { execSync } from 'child_process';
 
@@ -614,6 +652,7 @@ describe('Chart Generation Integration', () => {
 ### 7. Test Quality Standards
 
 **Required Test Coverage:**
+
 - ✅ **All public methods** must have unit tests
 - ✅ **Error conditions** must be tested
 - ✅ **Edge cases** (zero values, null, empty strings)
@@ -621,6 +660,7 @@ describe('Chart Generation Integration', () => {
 - ✅ **Template validation** for Helm syntax
 
 **Test Naming Conventions:**
+
 ```typescript
 // ✅ Good: Descriptive test names
 it('should create deployment with resource limits and health checks', () => {});
@@ -634,6 +674,7 @@ it('should handle errors', () => {});
 ```
 
 **Mock Usage:**
+
 ```typescript
 // ✅ Good: Proper mocking with cleanup
 import { vi } from 'vitest';
@@ -654,6 +695,7 @@ mockFs.writeFileSync.mockImplementation((path: string) => {
 ## 📝 Code Style Guidelines
 
 ### 1. TypeScript Best Practices
+
 ```typescript
 // ✅ Good: Explicit interfaces
 interface NetworkPolicySpec {
@@ -678,6 +720,7 @@ addDenyAllNetworkPolicy(name = 'deny-all'): ApiObject {
 ```
 
 ### 2. Comment Standards
+
 ```typescript
 /**
  * Create a deny-all NetworkPolicy for both ingress and egress traffic.
@@ -697,6 +740,7 @@ addDenyAllNetworkPolicy(name = 'deny-all') {
 ```
 
 ### 3. File Organization
+
 ```
 src/
 ├── lib/
@@ -710,6 +754,7 @@ src/
 ## 🚨 Common Pitfalls
 
 ### 1. Import Errors in Examples
+
 ```typescript
 // ❌ Bad: Development import
 import { Rutter } from '../../src';
@@ -719,6 +764,7 @@ import { Rutter } from 'timonel';
 ```
 
 ### 2. Missing Validation
+
 ```typescript
 // ❌ Bad: No validation
 addJob(spec: JobSpec) {
@@ -733,6 +779,7 @@ addJob(spec: JobSpec) {
 ```
 
 ### 3. Security Oversights
+
 ```typescript
 // ❌ Bad: No sanitization
 env: spec.env ? Object.entries(spec.env) : undefined
@@ -746,6 +793,7 @@ env: spec.env
 ## 🎯 Quality Metrics
 
 ### Code Quality Targets
+
 - **TypeScript strict mode**: 100% compliance
 - **ESLint**: Zero warnings/errors
 - **Security audit**: Zero vulnerabilities
@@ -753,6 +801,7 @@ env: spec.env
 - **Documentation**: All public APIs documented
 
 ### Performance Standards
+
 - **CLI startup**: < 2 seconds
 - **Chart generation**: < 5 seconds for typical charts
 - **Memory usage**: < 100MB for standard operations
@@ -761,12 +810,14 @@ env: spec.env
 ## 🤝 Getting Help
 
 ### Resources
+
 - **GitHub Issues**: Bug reports and feature requests
 - **GitHub Discussions**: Questions and community support
 - **Wiki**: Comprehensive documentation
 - **Examples**: Real-world usage patterns
 
 ### Review Process
+
 1. **Self-review** your code thoroughly
 2. **Test locally** with `pnpm ci:check`
 3. **Update documentation** as needed

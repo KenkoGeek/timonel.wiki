@@ -128,6 +128,7 @@ kubectl auth can-i get secrets --as=system:serviceaccount:rbac-test:monitoring-s
 ## Generated YAML
 
 ### ServiceAccount
+
 ```yaml
 apiVersion: v1
 kind: ServiceAccount
@@ -138,6 +139,7 @@ metadata:
 ```
 
 ### Role (Namespace-scoped)
+
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -153,6 +155,7 @@ rules:
 ```
 
 ### RoleBinding
+
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -169,6 +172,7 @@ subjects:
 ```
 
 ### ClusterRole (Cluster-scoped)
+
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -184,6 +188,7 @@ rules:
 ```
 
 ### ClusterRoleBinding
+
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -202,6 +207,7 @@ subjects:
 ## Common RBAC Patterns
 
 ### Read-Only Application Access
+
 ```typescript
 rutter.addRole({
   name: 'app-reader',
@@ -221,6 +227,7 @@ rutter.addRole({
 ```
 
 ### Monitoring Access
+
 ```typescript
 rutter.addClusterRole({
   name: 'monitoring-reader',
@@ -245,6 +252,7 @@ rutter.addClusterRole({
 ```
 
 ### CI/CD Deployment Access
+
 ```typescript
 rutter.addRole({
   name: 'deployer',
@@ -266,6 +274,7 @@ rutter.addRole({
 ## Security Best Practices
 
 ### Principle of Least Privilege
+
 ```typescript
 // ✅ Good - specific resources and verbs
 rutter.addRole({
@@ -294,6 +303,7 @@ rutter.addRole({
 ```
 
 ### Namespace Isolation
+
 ```typescript
 // Use RoleBinding for namespace-scoped permissions
 rutter.addRoleBinding({
@@ -312,6 +322,7 @@ rutter.addRoleBinding({
 ## Troubleshooting RBAC
 
 ### Check Permissions
+
 ```bash
 # Test specific permission
 kubectl auth can-i <verb> <resource> --as=system:serviceaccount:<namespace>:<sa-name>
@@ -322,6 +333,7 @@ kubectl auth can-i create deployments --as=system:serviceaccount:default:my-sa -
 ```
 
 ### Debug Permission Denials
+
 ```bash
 # Check role bindings for a service account
 kubectl get rolebindings,clusterrolebindings --all-namespaces -o wide | grep my-sa
@@ -335,6 +347,7 @@ kubectl get serviceaccount my-sa -n my-namespace
 ```
 
 ### Common Issues
+
 1. **Wrong namespace** - RoleBinding must be in same namespace as ServiceAccount
 2. **Missing apiGroups** - Core resources use `apiGroups: ['']`
 3. **Incorrect resource names** - Use plural forms (`pods`, not `pod`)

@@ -122,21 +122,25 @@ spec:
 ## Update Modes
 
 ### Auto
+
 - Automatically applies recommendations
 - Recreates pods with new resource requests
 - Best for stateless applications
 
 ### Recreation
+
 - Applies recommendations by recreating pods
 - Suitable for workloads that can handle restarts
 - More disruptive than Auto mode
 
 ### Initial
+
 - Only applies recommendations to new pods
 - Existing pods keep current resources
 - Good for testing VPA recommendations
 
 ### Off
+
 - Only provides recommendations
 - No automatic updates applied
 - Use for analysis and manual optimization

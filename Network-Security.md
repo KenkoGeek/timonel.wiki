@@ -37,6 +37,7 @@ rutter.addNetworkPolicy({
 ```
 
 **Parameters**:
+
 - `name`: NetworkPolicy name
 - `podSelector`: Pods to apply policy to
 - `policyTypes`: Array of 'Ingress' and/or 'Egress'
@@ -98,6 +99,7 @@ rutter.addAllowFromNamespaceNetworkPolicy({
 ## Multi-Tier Architecture
 
 ### Web Tier
+
 ```typescript
 rutter.addNetworkPolicy({
   name: 'web-tier-policy',
@@ -128,6 +130,7 @@ rutter.addNetworkPolicy({
 ```
 
 ### Application Tier
+
 ```typescript
 rutter.addNetworkPolicy({
   name: 'app-tier-policy',
@@ -158,6 +161,7 @@ rutter.addNetworkPolicy({
 ```
 
 ### Database Tier
+
 ```typescript
 rutter.addNetworkPolicy({
   name: 'database-tier-policy',
@@ -215,6 +219,7 @@ rutter.addNetworkPolicy({
 ## Security Best Practices
 
 ### 1. Always Include DNS
+
 ```typescript
 const dnsEgressRule = {
   to: [{ namespaceSelector: { matchLabels: { name: 'kube-system' } } }],
@@ -226,6 +231,7 @@ const dnsEgressRule = {
 ```
 
 ### 2. Restrict External Access
+
 ```typescript
 // Only allow specific external services
 rutter.addNetworkPolicy({
@@ -242,6 +248,7 @@ rutter.addNetworkPolicy({
 ```
 
 ### 3. Separate Policies by Concern
+
 ```typescript
 // Separate ingress and egress for clarity
 rutter.addNetworkPolicy({
@@ -262,6 +269,7 @@ rutter.addNetworkPolicy({
 ## Testing NetworkPolicies
 
 ### Verification Commands
+
 ```bash
 # Test connectivity between pods
 kubectl exec -it frontend-pod -- curl backend-service:8080

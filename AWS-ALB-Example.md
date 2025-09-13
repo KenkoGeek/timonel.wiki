@@ -71,6 +71,7 @@ spec:
 ## Test Results ✅
 
 **Successfully tested with WordPress umbrella example:**
+
 ```bash
 # ALB Ingress created and reconciled
 kubectl get ingress wordpress-ingress
@@ -92,6 +93,7 @@ curl -I https://wordpress-dev.kenkogeek.com
 ## Prerequisites
 
 ### 1. AWS Load Balancer Controller
+
 ```bash
 # Install AWS Load Balancer Controller
 helm repo add eks https://aws.github.io/eks-charts
@@ -103,7 +105,9 @@ helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
 ```
 
 ### 2. IAM Permissions
+
 The controller needs these permissions:
+
 ```json
 {
   "Version": "2012-10-17",
@@ -140,6 +144,7 @@ The controller needs these permissions:
 ```
 
 ### 3. ACM Certificate
+
 ```bash
 # Request certificate via ACM
 aws acm request-certificate \
@@ -152,6 +157,7 @@ aws acm request-certificate \
 ## Advanced Configuration
 
 ### Production ALB with Multiple Features
+
 ```typescript
 rutter.addAWSALBIngress({
   name: 'production-alb',
@@ -202,6 +208,7 @@ rutter.addAWSALBIngress({
 ```
 
 ### Internal ALB
+
 ```typescript
 rutter.addAWSALBIngress({
   name: 'internal-alb',
@@ -225,6 +232,7 @@ rutter.addAWSALBIngress({
 ```
 
 ### WAF Integration
+
 ```typescript
 rutter.addAWSALBIngress({
   name: 'secure-alb',
@@ -249,6 +257,7 @@ rutter.addAWSALBIngress({
 ## Health Check Configuration
 
 ### Critical: WordPress Success Codes
+
 ```typescript
 // WordPress returns 403 before initial setup
 rutter.addAWSALBIngress({
@@ -273,6 +282,7 @@ rutter.addAWSALBIngress({
 ```
 
 ### Custom Health Check Endpoint
+
 ```typescript
 rutter.addAWSALBIngress({
   name: 'api-alb',
@@ -299,6 +309,7 @@ rutter.addAWSALBIngress({
 ## Multi-Service Routing
 
 ### Path-Based Routing
+
 ```typescript
 rutter.addAWSALBIngress({
   name: 'microservices-alb',
@@ -333,6 +344,7 @@ rutter.addAWSALBIngress({
 ```
 
 ### Host-Based Routing
+
 ```typescript
 rutter.addAWSALBIngress({
   name: 'multi-domain-alb',
@@ -372,6 +384,7 @@ rutter.addAWSALBIngress({
 ### Common Issues
 
 #### 1. No Target Groups Created
+
 ```bash
 # Check service endpoints
 kubectl get endpoints my-service
@@ -385,6 +398,7 @@ kubectl describe service my-service | grep Selector
 ```
 
 #### 2. Unhealthy Targets
+
 ```bash
 # Check ALB target group health
 aws elbv2 describe-target-health --target-group-arn arn:aws:elasticloadbalancing:...
@@ -396,6 +410,7 @@ aws elbv2 describe-target-health --target-group-arn arn:aws:elasticloadbalancing
 ```
 
 #### 3. Certificate Issues
+
 ```bash
 # Verify certificate exists and is valid
 aws acm describe-certificate --certificate-arn arn:aws:acm:...
@@ -405,6 +420,7 @@ aws acm describe-certificate --certificate-arn arn:aws:acm:...
 ```
 
 ### Debug Commands
+
 ```bash
 # Check ALB controller logs
 kubectl logs -n kube-system deployment/aws-load-balancer-controller
@@ -422,6 +438,7 @@ aws elbv2 describe-target-groups --load-balancer-arn arn:aws:elasticloadbalancin
 ## Performance Optimization
 
 ### Connection Draining
+
 ```typescript
 rutter.addAWSALBIngress({
   name: 'optimized-alb',
@@ -436,6 +453,7 @@ rutter.addAWSALBIngress({
 ```
 
 ### Sticky Sessions
+
 ```typescript
 rutter.addAWSALBIngress({
   name: 'sticky-alb',

@@ -7,12 +7,14 @@
 Production-ready WordPress deployment on Amazon EKS using Timonel umbrella chart capabilities.
 
 ### Architecture
+
 - WordPress + MySQL with persistent storage
 - ALB Ingress with SSL/TLS
 - EBS/EFS storage classes
 - Service discovery and health checks
 
 ### Key Features
+
 - ✅ **Fully tested and working** with Timonel v2.7.2
 - ✅ Multi-replica WordPress deployment
 - ✅ Persistent MySQL database
@@ -24,6 +26,7 @@ Production-ready WordPress deployment on Amazon EKS using Timonel umbrella chart
 **All detailed implementation, configuration, and deployment instructions are in [WordPress-Umbrella-Example.md](WordPress-Umbrella-Example)**
 
 This includes:
+
 - Complete TypeScript implementation
 - Step-by-step deployment guide
 - Production configuration examples
@@ -338,6 +341,7 @@ if (require.main === module) {
 ## Environment-Specific Values
 
 ### Development (`values-development.yaml`)
+
 ```yaml
 mysql:
   rootPassword: dev-root-password-123
@@ -366,6 +370,7 @@ ingress:
 ```
 
 ### Production (`values-production.yaml`)
+
 ```yaml
 mysql:
   rootPassword: "{{ .Values.mysql.rootPassword }}" # Use from secrets manager
@@ -450,9 +455,11 @@ echo "🌐 Access: https://$(helm get values $RELEASE_NAME -n $NAMESPACE -o json
 ## Critical Lessons Learned
 
 ### 1. Service Selector Mismatch (The Big One!)
+
 **Problem**: Service selector `app: wordpress` didn't match pod labels `app.kubernetes.io/name: wordpress-umbrella`
 
 **Solution**: Use consistent selectors:
+
 ```typescript
 // ❌ Wrong - will cause no target groups
 selector: { app: 'wordpress' }
@@ -462,9 +469,11 @@ selector: { 'app.kubernetes.io/name': '{{ include "chart.name" . }}' }
 ```
 
 ### 2. ALB Health Check Issues
+
 **Problem**: WordPress returns 403 before initial setup, causing unhealthy targets
 
 **Solution**: Accept 403 as healthy:
+
 ```typescript
 annotations: {
   'alb.ingress.kubernetes.io/success-codes': '200,403'
@@ -472,9 +481,11 @@ annotations: {
 ```
 
 ### 3. Storage Class Configuration
+
 **Problem**: Custom storage classes not available in cluster
 
 **Solution**: Use existing storage classes:
+
 ```yaml
 persistence:
   storageClass: "gp2"  # Default AWS EBS
@@ -482,9 +493,11 @@ persistence:
 ```
 
 ### 4. PVC Immutability
+
 **Problem**: Cannot change PVC storage class after creation
 
 **Solution**: Delete and recreate deployment:
+
 ```bash
 helm uninstall wordpress-dev -n wordpress-dev
 helm install wordpress-dev charts/wordpress-umbrella -f values-development.yaml -n wordpress-dev
@@ -523,10 +536,11 @@ kubectl logs -f deployment/mysql -n wordpress-dev
 
 Once deployed, WordPress will be available at:
 
-- **Development**: https://wordpress-dev.example.com
-- **Production**: https://wordpress.example.com
+- **Development**: <https://wordpress-dev.example.com>
+- **Production**: <https://wordpress.example.com>
 
 ### Default Credentials
+
 - **WordPress Admin**: Configure during first access
 - **Database**: Automatically configured via secrets
 

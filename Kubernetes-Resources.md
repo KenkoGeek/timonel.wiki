@@ -5,6 +5,7 @@ Complete reference for all Kubernetes resources available in Timonel.
 ## Core Workloads
 
 ### Deployments
+
 Standard application deployments with replica management:
 
 ```typescript
@@ -24,6 +25,7 @@ rutter.addDeployment({
 ```
 
 ### DaemonSets
+
 Ensures pods run on all (or selected) nodes:
 
 ```typescript
@@ -47,6 +49,7 @@ rutter.addDaemonSet({
 ```
 
 ### StatefulSets
+
 Manages stateful applications with persistent storage:
 
 ```typescript
@@ -74,6 +77,7 @@ rutter.addStatefulSet({
 ```
 
 ### Jobs
+
 Runs batch workloads to completion:
 
 ```typescript
@@ -101,6 +105,7 @@ rutter.addJob({
 ```
 
 ### StatefulSets
+
 ```typescript
 rutter.addStatefulSet({
   name: 'database',
@@ -121,6 +126,7 @@ rutter.addStatefulSet({
 ```
 
 ### DaemonSets
+
 ```typescript
 rutter.addDaemonSet({
   name: 'log-collector',
@@ -138,6 +144,7 @@ rutter.addDaemonSet({
 ```
 
 ### Services
+
 ```typescript
 // ClusterIP Service
 rutter.addService({
@@ -156,6 +163,7 @@ rutter.addService({
 ```
 
 ### ConfigMaps and Secrets
+
 ```typescript
 // ConfigMap
 rutter.addConfigMap({
@@ -180,6 +188,7 @@ rutter.addSecret({
 ## Batch Workloads
 
 ### Jobs
+
 ```typescript
 // One-time Job
 rutter.addJob({
@@ -194,6 +203,7 @@ rutter.addJob({
 ```
 
 ### CronJobs ⭐ **Enhanced in v2.4.0**
+
 Creates jobs on a repeating schedule using cron syntax. Perfect for backups, cleanup tasks, and periodic processing.
 
 ```typescript
@@ -223,6 +233,7 @@ rutter.addCronJob({
 ```
 
 **Common CronJob Schedule Examples:**
+
 - `'0 2 * * *'` - Daily at 2:00 AM
 - `'*/15 * * * *'` - Every 15 minutes
 - `'0 9-17 * * 1-5'` - Every hour from 9 AM to 5 PM, Monday to Friday
@@ -232,6 +243,7 @@ rutter.addCronJob({
 - `'@monthly'` - Once a month at midnight on the first day
 
 **CronJob Concurrency Policies:**
+
 - `'Allow'` - Allow concurrent jobs (default)
 - `'Forbid'` - Skip new job if previous is still running
 - `'Replace'` - Cancel previous job and start new one
@@ -239,6 +251,7 @@ rutter.addCronJob({
 ## Auto-scaling
 
 ### Horizontal Pod Autoscaler (HPA)
+
 ```typescript
 rutter.addHorizontalPodAutoscaler({
   name: 'my-app-hpa',
@@ -254,6 +267,7 @@ rutter.addHorizontalPodAutoscaler({
 ```
 
 ### Vertical Pod Autoscaler (VPA)
+
 ```typescript
 rutter.addVerticalPodAutoscaler({
   name: 'my-app-vpa',
@@ -267,6 +281,7 @@ rutter.addVerticalPodAutoscaler({
 ```
 
 ### Pod Disruption Budget (PDB)
+
 ```typescript
 rutter.addPodDisruptionBudget({
   name: 'my-app-pdb',
@@ -278,6 +293,7 @@ rutter.addPodDisruptionBudget({
 ## Storage
 
 ### Persistent Volume Claims
+
 ```typescript
 rutter.addPersistentVolumeClaim({
   name: 'data-pvc',
@@ -290,6 +306,7 @@ rutter.addPersistentVolumeClaim({
 ## Service Accounts
 
 ### Basic ServiceAccount
+
 ```typescript
 rutter.addServiceAccount({
   name: 'my-app-sa',
@@ -300,6 +317,7 @@ rutter.addServiceAccount({
 ## Ingress
 
 ### Basic Ingress
+
 ```typescript
 rutter.addIngress({
   name: 'my-app-ingress',
@@ -340,6 +358,7 @@ rutter.addIngress({
 ### Best Practices
 
 #### Resource Management
+
 ```typescript
 // Always set resource requests and limits
 rutter.addDeployment({
@@ -353,6 +372,7 @@ rutter.addDeployment({
 ```
 
 #### Security Context
+
 ```typescript
 // Use non-root security contexts
 rutter.addDeployment({
@@ -371,6 +391,7 @@ rutter.addDeployment({
 ```
 
 #### Health Checks
+
 ```typescript
 // Add liveness and readiness probes
 rutter.addDeployment({

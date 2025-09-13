@@ -5,6 +5,7 @@ Create Karpenter resources for automatic node provisioning and scaling on AWS EK
 ## ✅ Verified Functionality (v2.7.2)
 
 **All Karpenter helpers tested and working:**
+
 ```bash
 🧪 TESTING ALL KARPENTER HELPERS - Timonel v2.7.2
 ==================================================
@@ -24,6 +25,7 @@ Create Karpenter resources for automatic node provisioning and scaling on AWS EK
 ```
 
 **Helm validation results:**
+
 ```bash
 ==> Linting charts/karpenter-test-v272
 [INFO] Chart.yaml: icon is recommended
@@ -567,6 +569,7 @@ echo 'Configuring for spot instances...'`,
 ## Generated YAML Examples
 
 ### NodePool with Disruption Budgets
+
 ```yaml
 apiVersion: karpenter.sh/v1
 kind: NodePool
@@ -615,6 +618,7 @@ spec:
 ```
 
 ### NodePool with Scheduling Constraints
+
 ```yaml
 apiVersion: karpenter.sh/v1
 kind: NodePool
@@ -651,6 +655,7 @@ spec:
 ```
 
 ### EC2NodeClass
+
 ```yaml
 apiVersion: karpenter.k8s.aws/v1beta1
 kind: EC2NodeClass

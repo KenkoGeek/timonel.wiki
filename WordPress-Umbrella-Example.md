@@ -7,6 +7,7 @@ This comprehensive example demonstrates how to create a production-ready WordPre
 **IMPORTANT**: An umbrella chart is NOT a single chart with all resources. It's a parent chart that manages subchart dependencies.
 
 ### Proper Structure
+
 ```
 wordpress-stack/                    # Umbrella chart root
 ├── Chart.yaml                      # Contains dependencies to subcharts
@@ -25,6 +26,7 @@ wordpress-stack/                    # Umbrella chart root
 ```
 
 ### Chart.yaml Dependencies
+
 ```yaml
 # wordpress-stack/Chart.yaml
 apiVersion: v2
@@ -43,6 +45,7 @@ dependencies:
 ```
 
 ### Centralized Values
+
 ```yaml
 # wordpress-stack/values.yaml
 global:
@@ -85,6 +88,7 @@ wordpress:
 ## ❌ Common Misconception vs ✅ Correct Approach
 
 ### ❌ WRONG: Single Chart with All Resources
+
 ```typescript
 // This is NOT an umbrella chart - it's a monolithic chart
 const rutter = new Rutter({ name: 'wordpress-app' });
@@ -95,6 +99,7 @@ rutter.addService({ name: 'mysql-service' }); // Wrong
 ```
 
 ### ✅ CORRECT: Umbrella Chart with Dependencies
+
 ```yaml
 # Chart.yaml - This defines the umbrella structure
 dependencies:
@@ -168,18 +173,21 @@ umbrellaRutter.write('./charts/wordpress-stack');
 ## 📋 Deployment Process
 
 ### 1. Add Helm Repositories
+
 ```bash
 helm repo add bitnami https://charts.bitnami.com/bitnami
 helm repo update
 ```
 
 ### 2. Update Dependencies  
+
 ```bash
 cd charts/wordpress-stack
 helm dependency update
 ```
 
 ### 3. Deploy Umbrella Chart
+
 ```bash
 helm install wordpress-stack ./charts/wordpress-stack \
   --namespace wordpress \
@@ -190,6 +198,7 @@ helm install wordpress-stack ./charts/wordpress-stack \
 ## 🔧 Environment-Specific Configuration
 
 ### Development Values
+
 ```yaml
 # values-development.yaml
 mysql:
@@ -207,6 +216,7 @@ ingress:
 ```
 
 ### Production Values  
+
 ```yaml
 # values-production.yaml
 mysql:
@@ -234,16 +244,19 @@ ingress:
 ## 🎯 Key Benefits of Proper Umbrella Structure
 
 ### Centralized Management
+
 - **Single deployment**: `helm install umbrella-chart`
 - **Unified configuration**: All values in parent values.yaml
 - **Dependency management**: Automatic subchart updates
 
 ### Reusability
+
 - **Subchart independence**: MySQL can be used in other stacks
 - **Version control**: Each subchart has independent versioning
 - **Modular updates**: Update MySQL without touching WordPress
 
 ### Production Readiness
+
 - **Proven subcharts**: Use battle-tested Bitnami charts
 - **Security updates**: Automatic security patches via subchart updates
 - **Scalability**: Independent scaling of components
@@ -267,6 +280,7 @@ ingress:
 ## ✨ Key Features
 
 ### Security Best Practices
+
 - **Non-root containers**: Both MySQL and WordPress run as non-root users
 - **Secrets management**: Database credentials stored in Kubernetes secrets
 - **Minimal permissions**: Service accounts with no token auto-mounting
@@ -274,16 +288,19 @@ ingress:
 - **Network isolation**: Internal services use ClusterIP
 
 ### Persistence & Storage
+
 - **MySQL data persistence**: Dedicated PVC for database files
 - **WordPress uploads**: Shared storage for media files across replicas
 - **Storage class flexibility**: Configurable storage classes per environment
 
 ### Scalability & Resources
+
 - **Horizontal scaling**: WordPress supports multiple replicas
 - **Resource management**: CPU and memory limits for all components
 - **Environment-specific sizing**: Different resource allocations per environment
 
 ### Multi-Environment Support
+
 - **Development**: Single replica, smaller storage, HTTP access
 - **Staging**: Standard configuration with TLS
 - **Production**: Multiple replicas, larger storage, enhanced resources
@@ -390,6 +407,7 @@ dist/wordpress-stack/
 The example includes three pre-configured environments:
 
 #### Development Environment
+
 ```yaml
 global:
   domain: wordpress.dev.local
@@ -402,6 +420,7 @@ wordpress:
 ```
 
 #### Production Environment
+
 ```yaml
 global:
   domain: wordpress.example.com
@@ -482,21 +501,25 @@ securityContext: {
 ### Using kind (Kubernetes in Docker)
 
 1. **Create cluster:**
+
 ```bash
 kind create cluster --name wordpress-test
 ```
 
 2. **Install NGINX Ingress:**
+
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
 ```
 
 3. **Deploy WordPress:**
+
 ```bash
 npm run deploy:dev
 ```
 
 4. **Access application:**
+
 ```bash
 # Add to /etc/hosts
 echo "127.0.0.1 wordpress.dev.local" | sudo tee -a /etc/hosts
@@ -508,12 +531,14 @@ open http://wordpress.dev.local
 ### Using minikube
 
 1. **Start minikube:**
+
 ```bash
 minikube start
 minikube addons enable ingress
 ```
 
 2. **Deploy and access:**
+
 ```bash
 npm run deploy:dev
 echo "$(minikube ip) wordpress.dev.local" | sudo tee -a /etc/hosts
@@ -606,6 +631,7 @@ This example demonstrates:
 5. **Umbrella chart benefits** for managing complex multi-service applications
 
 The pattern shown here can be adapted for other multi-service applications like:
+
 - **E-commerce stacks** (frontend + backend + database + cache)
 - **Microservices architectures** (API gateway + services + databases)
 - **Data platforms** (ingestion + processing + storage + visualization)

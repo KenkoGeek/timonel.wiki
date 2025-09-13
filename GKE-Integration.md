@@ -279,22 +279,26 @@ export default function run(outDir: string): void {
 ## Best Practices
 
 ### Security
+
 - Always use Workload Identity instead of service account keys
 - Enable SSL redirect for production ingresses
 - Use managed SSL certificates for automatic renewal
 - Apply least-privilege IAM permissions
 
 ### Performance
+
 - Choose appropriate Filestore tiers based on performance requirements
 - Use regional persistent disks for high availability
 - Configure backend services for optimal load balancing
 
 ### Cost Optimization
+
 - Use standard tier Filestore for development environments
 - Reserve static IP addresses to avoid ephemeral IP charges
 - Monitor Filestore usage and resize as needed
 
 ### Monitoring
+
 - Enable GKE monitoring and logging
 - Set up alerts for Filestore capacity and performance
 - Monitor ingress traffic and SSL certificate expiration
@@ -306,16 +310,19 @@ export default function run(outDir: string): void {
 ### Common Issues
 
 **Workload Identity not working:**
+
 - Verify cluster has Workload Identity enabled
 - Check IAM bindings between KSA and GSA
 - Ensure correct annotations on ServiceAccount
 
 **Ingress not accessible:**
+
 - Verify static IP is reserved and global
 - Check DNS configuration
 - Ensure managed certificate is provisioned
 
 **Filestore mount failures:**
+
 - Verify network connectivity to Filestore instance
 - Check Filestore instance is in same region/zone
 - Ensure sufficient capacity available

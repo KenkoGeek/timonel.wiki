@@ -81,6 +81,7 @@ spec:
 ## Test Results ✅
 
 **Deployed successfully on kind cluster:**
+
 ```bash
 kubectl get statefulset database
 # NAME       READY   AGE
@@ -122,6 +123,7 @@ Timonel's StatefulSet interface is simplified but effective:
 ## Common Patterns
 
 ### Database Cluster with Persistent Storage
+
 ```typescript
 // Note: Current interface doesn't support volumeClaimTemplates
 // Use this pattern for simple stateful apps
@@ -138,6 +140,7 @@ rutter.addStatefulSet({
 ```
 
 ### Message Queue
+
 ```typescript
 rutter.addStatefulSet({
   name: 'rabbitmq',

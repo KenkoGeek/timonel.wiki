@@ -117,6 +117,7 @@ rutter.addDeployment({
 ```
 
 **Generated YAML:**
+
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -195,6 +196,7 @@ rutter.addService({
 ```
 
 **Generated YAML:**
+
 ```yaml
 apiVersion: v1
 kind: Service
@@ -235,6 +237,7 @@ rutter.addSecret({
 ```
 
 **Generated YAML:**
+
 ```yaml
 apiVersion: v1
 kind: Secret
@@ -269,6 +272,7 @@ rutter.addPersistentVolumeClaim({
 ```
 
 **Generated YAML:**
+
 ```yaml
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -303,6 +307,7 @@ rutter.addServiceAccount({
 ```
 
 **Generated YAML:**
+
 ```yaml
 apiVersion: v1
 kind: ServiceAccount
@@ -371,6 +376,7 @@ rutter.addCrd({
 ```
 
 **Generated YAML:**
+
 ```yaml
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
@@ -445,6 +451,7 @@ rutter.addAWSALBIngress({
 ```
 
 **Generated YAML:**
+
 ```yaml
 apiVersion: networking.k8s.io/v1
 kind: Ingress

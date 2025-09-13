@@ -66,6 +66,7 @@ const secureTemplate = createSecurePodTemplate({
 ## Test Results ✅
 
 **Successfully tested all pod template helpers:**
+
 ```bash
 # All helpers executed successfully
 Testing createSecurePodTemplate...
@@ -86,6 +87,7 @@ pod/test-deployment-695bdb8648-6hfdg   1/1     Running   0   4s
 ## Available Helpers
 
 ### 1. `createSecurePodTemplate()`
+
 Creates pods with security profiles based on Kubernetes Pod Security Standards.
 
 ```typescript
@@ -122,6 +124,7 @@ const privilegedTemplate = createSecurePodTemplate({
 ```
 
 ### 2. `createWorkloadPodTemplate()`
+
 Creates workload-optimized templates for specific application types.
 
 ```typescript
@@ -166,6 +169,7 @@ const webTemplate = createWorkloadPodTemplate({
 ```
 
 **Supported Workload Types:**
+
 - `web` - Frontend applications
 - `api` - Backend API services  
 - `worker` - Background job processors
@@ -174,6 +178,7 @@ const webTemplate = createWorkloadPodTemplate({
 - `batch` - Batch processing jobs
 
 ### 3. `createSidecarPodTemplate()`
+
 Creates multi-container pods with sidecar patterns.
 
 ```typescript
@@ -218,6 +223,7 @@ const sidecarTemplate = createSidecarPodTemplate(
 ```
 
 ### 4. `createHealthyPodTemplate()`
+
 Creates pods with automatic health check configuration.
 
 ```typescript
@@ -245,6 +251,7 @@ const healthyTemplate = createHealthyPodTemplate({
 ```
 
 **Generated Health Checks:**
+
 ```json
 {
   "livenessProbe": {
@@ -267,6 +274,7 @@ const healthyTemplate = createHealthyPodTemplate({
 ## Security Profiles
 
 ### Restricted Profile (Recommended)
+
 Most secure profile following Pod Security Standards:
 
 ```json
@@ -282,12 +290,14 @@ Most secure profile following Pod Security Standards:
 ```
 
 **Pod-level security:**
+
 - `runAsUser: 65534` (nobody user)
 - `runAsGroup: 65534`
 - `fsGroup: 65534`
 - `runAsNonRoot: true`
 
 ### Baseline Profile (Default)
+
 Balanced security preventing privilege escalation:
 
 ```json
@@ -301,12 +311,15 @@ Balanced security preventing privilege escalation:
 ```
 
 **Pod-level security:**
+
 - `runAsUser: 1000`
 - `runAsGroup: 1000`
 - `fsGroup: 1000`
 
 ### Privileged Profile
+
 No security restrictions (system workloads only):
+
 - No security context applied
 - Full host access capabilities
 - Use only for trusted system components
@@ -394,6 +407,7 @@ export default function run(outDir: string) {
 ## TypeScript Interfaces
 
 ### ContainerSpec
+
 ```typescript
 interface ContainerSpec {
   name: string;
@@ -414,6 +428,7 @@ interface ContainerSpec {
 ```
 
 ### PodTemplateSpec
+
 ```typescript
 interface PodTemplateSpec {
   name: string;
@@ -432,6 +447,7 @@ interface PodTemplateSpec {
 ```
 
 ### Security and Workload Types
+
 ```typescript
 type SecurityProfile = 'baseline' | 'restricted' | 'privileged';
 type WorkloadType = 'web' | 'api' | 'worker' | 'database' | 'cache' | 'batch';
@@ -464,6 +480,7 @@ rutter.addDeployment({
 ## Best Practices
 
 ### Security
+
 - **Always use `restricted` profile** for production workloads
 - **Use `baseline` profile** for development and testing
 - **Reserve `privileged` profile** for system components only
@@ -471,18 +488,21 @@ rutter.addDeployment({
 - **Use read-only root filesystems** when possible
 
 ### Health Checks
+
 - **Always include liveness and readiness probes** for production
 - **Use startup probes** for slow-starting applications
 - **Configure appropriate timeouts** and failure thresholds
 - **Test health endpoints** before deployment
 
 ### Performance
+
 - **Set appropriate resource requests and limits**
 - **Use init containers** for setup tasks
 - **Consider node affinity** and anti-affinity rules
 - **Monitor resource usage** and adjust accordingly
 
 ### Sidecar Patterns
+
 - **Keep sidecar containers lightweight**
 - **Share volumes** between main and sidecar containers
 - **Use proper resource allocation** for sidecars
@@ -491,6 +511,7 @@ rutter.addDeployment({
 ## Common Use Cases
 
 ### Secure Web Application
+
 ```typescript
 const webTemplate = createSecurePodTemplate({
   name: 'secure-web',
@@ -511,6 +532,7 @@ const webTemplate = createSecurePodTemplate({
 ```
 
 ### API with Health Monitoring
+
 ```typescript
 const apiTemplate = createHealthyPodTemplate({
   name: 'monitored-api',
@@ -531,6 +553,7 @@ const apiTemplate = createHealthyPodTemplate({
 ```
 
 ### Service Mesh Integration
+
 ```typescript
 const meshTemplate = createSidecarPodTemplate(
   {

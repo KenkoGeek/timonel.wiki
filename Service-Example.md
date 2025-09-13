@@ -63,6 +63,7 @@ rutter.addService({
 ## Service Types
 
 ### ClusterIP (Default)
+
 ```typescript
 rutter.addService({
   name: 'internal-api',
@@ -74,6 +75,7 @@ rutter.addService({
 ```
 
 ### NodePort
+
 ```typescript
 rutter.addService({
   name: 'external-api',
@@ -85,6 +87,7 @@ rutter.addService({
 ```
 
 ### Headless Service
+
 ```typescript
 rutter.addService({
   name: 'database-headless',
@@ -96,6 +99,7 @@ rutter.addService({
 ```
 
 ### LoadBalancer
+
 ```typescript
 rutter.addService({
   name: 'public-api',
@@ -123,6 +127,7 @@ rutter.addService({
 ## Troubleshooting
 
 ### Check Service Endpoints
+
 ```bash
 # Verify service has endpoints
 kubectl get endpoints wordpress-service -n my-namespace
@@ -133,6 +138,7 @@ kubectl get endpoints wordpress-service -n my-namespace
 ```
 
 ### Verify Selector Matching
+
 ```bash
 # Check pod labels
 kubectl get pods -n my-namespace --show-labels
@@ -144,6 +150,7 @@ kubectl get service wordpress-service -n my-namespace -o yaml | grep -A 5 select
 ```
 
 ### Debug Empty Endpoints
+
 ```bash
 # If endpoints are empty, check:
 # 1. Pod labels match service selector
@@ -159,6 +166,7 @@ kubectl describe pod <pod-name> -n my-namespace | grep -A 5 Ports
 ## Test Results ✅
 
 **Service selector matching verified:**
+
 ```bash
 # Deployed with correct selector
 kubectl get endpoints app-service -n test-helpers
@@ -182,6 +190,7 @@ kubectl get endpoints database-headless -n test-helpers
 ## Common Patterns
 
 ### API Service with Health Check Port
+
 ```typescript
 rutter.addService({
   name: 'api-service',
@@ -194,6 +203,7 @@ rutter.addService({
 ```
 
 ### Database Service
+
 ```typescript
 rutter.addService({
   name: 'mysql-service',

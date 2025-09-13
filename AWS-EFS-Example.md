@@ -45,6 +45,7 @@ volumeBindingMode: Immediate
 ## Test Results ✅
 
 **Successfully tested with Timonel v2.6.2+:**
+
 ```bash
 # StorageClass created successfully
 kubectl get storageclass shared-efs
@@ -60,6 +61,7 @@ kubectl get pvc | grep efs
 ## Prerequisites
 
 ### 1. EFS File System
+
 ```bash
 # Create EFS file system
 aws efs create-file-system \
@@ -74,6 +76,7 @@ aws efs describe-file-systems --query 'FileSystems[0].FileSystemId' --output tex
 ```
 
 ### 2. EFS Mount Targets
+
 ```bash
 # Create mount targets in each subnet
 aws efs create-mount-target \
@@ -85,6 +88,7 @@ aws efs create-mount-target \
 ```
 
 ### 3. EFS CSI Driver
+
 ```bash
 # Install EFS CSI Driver addon
 eksctl create addon --name aws-efs-csi-driver --cluster my-cluster
@@ -99,6 +103,7 @@ aws eks create-addon \
 ## EFS Configuration Options
 
 ### Basic Shared Storage
+
 ```typescript
 rutter.addAWSEFSStorageClass({
   name: 'basic-efs',
@@ -109,6 +114,7 @@ rutter.addAWSEFSStorageClass({
 ```
 
 ### Application-Specific Directory
+
 ```typescript
 rutter.addAWSEFSStorageClass({
   name: 'app-uploads',
@@ -120,6 +126,7 @@ rutter.addAWSEFSStorageClass({
 ```
 
 ### Development Environment
+
 ```typescript
 rutter.addAWSEFSStorageClass({
   name: 'dev-shared',
@@ -132,6 +139,7 @@ rutter.addAWSEFSStorageClass({
 ```
 
 ### High-Performance EFS
+
 ```typescript
 rutter.addAWSEFSStorageClass({
   name: 'high-perf-efs',
@@ -146,6 +154,7 @@ rutter.addAWSEFSStorageClass({
 ## Use Cases
 
 ### 1. Shared Web Content
+
 ```typescript
 // StorageClass for shared web assets
 rutter.addAWSEFSStorageClass({
@@ -184,6 +193,7 @@ rutter.addDeployment({
 ```
 
 ### 2. Log Aggregation
+
 ```typescript
 // Shared log storage
 rutter.addAWSEFSStorageClass({
@@ -203,6 +213,7 @@ rutter.addPersistentVolumeClaim({
 ```
 
 ### 3. Data Processing Pipeline
+
 ```typescript
 // Shared data processing workspace
 rutter.addAWSEFSStorageClass({
@@ -250,6 +261,7 @@ rutter.addDeployment({
 ```
 
 ### 4. Configuration Sharing
+
 ```typescript
 // Shared configuration files
 rutter.addAWSEFSStorageClass({
@@ -265,6 +277,7 @@ rutter.addAWSEFSStorageClass({
 ### EFS Performance Modes
 
 #### General Purpose (Default)
+
 ```typescript
 rutter.addAWSEFSStorageClass({
   name: 'general-purpose-efs',
@@ -275,6 +288,7 @@ rutter.addAWSEFSStorageClass({
 ```
 
 #### Max I/O
+
 ```typescript
 rutter.addAWSEFSStorageClass({
   name: 'high-iops-efs',
@@ -287,6 +301,7 @@ rutter.addAWSEFSStorageClass({
 ### Throughput Modes
 
 #### Bursting (Default)
+
 ```typescript
 rutter.addAWSEFSStorageClass({
   name: 'bursting-efs',
@@ -297,6 +312,7 @@ rutter.addAWSEFSStorageClass({
 ```
 
 #### Provisioned
+
 ```typescript
 rutter.addAWSEFSStorageClass({
   name: 'provisioned-efs',
@@ -310,7 +326,9 @@ rutter.addAWSEFSStorageClass({
 ## Security Configuration
 
 ### IAM Permissions
+
 The EFS CSI driver needs these permissions:
+
 ```json
 {
   "Version": "2012-10-17",
@@ -331,6 +349,7 @@ The EFS CSI driver needs these permissions:
 ```
 
 ### EFS Security Groups
+
 ```bash
 # Allow NFS traffic from EKS nodes
 aws ec2 authorize-security-group-ingress \
@@ -341,6 +360,7 @@ aws ec2 authorize-security-group-ingress \
 ```
 
 ### Encryption at Rest
+
 ```typescript
 // EFS with encryption (set during EFS creation)
 rutter.addAWSEFSStorageClass({
@@ -353,6 +373,7 @@ rutter.addAWSEFSStorageClass({
 ## Monitoring & Troubleshooting
 
 ### Check EFS Mount Status
+
 ```bash
 # Check if EFS is mounted in pods
 kubectl exec -it pod-name -- df -h | grep efs
@@ -365,6 +386,7 @@ aws efs describe-mount-targets --file-system-id fs-0123456789abcdef0
 ```
 
 ### Performance Monitoring
+
 ```bash
 # Monitor EFS metrics
 aws cloudwatch get-metric-statistics \
@@ -380,6 +402,7 @@ aws cloudwatch get-metric-statistics \
 ## Cost Optimization
 
 ### EFS Storage Classes
+
 ```bash
 # Set lifecycle policy to move files to IA storage
 aws efs put-lifecycle-configuration \
@@ -389,6 +412,7 @@ aws efs put-lifecycle-configuration \
 ```
 
 ### Right-Size Provisioned Throughput
+
 ```typescript
 // Start with lower throughput, monitor and adjust
 rutter.addAWSEFSStorageClass({

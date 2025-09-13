@@ -64,6 +64,7 @@ spec:
 ## Test Results ✅
 
 **Successfully deployed on kind cluster:**
+
 ```bash
 # Job created and executed
 kubectl get job database-migration
@@ -87,6 +88,7 @@ kubectl get pods -l app.kubernetes.io/name=test-all-helpers
 ## Job Types & Patterns
 
 ### 1. Database Migration
+
 ```typescript
 rutter.addJob({
   name: 'db-migration',
@@ -108,6 +110,7 @@ rutter.addJob({
 ```
 
 ### 2. Data Processing
+
 ```typescript
 rutter.addJob({
   name: 'data-processor',
@@ -128,6 +131,7 @@ rutter.addJob({
 ```
 
 ### 3. Parallel Batch Processing
+
 ```typescript
 rutter.addJob({
   name: 'parallel-processor',
@@ -147,6 +151,7 @@ rutter.addJob({
 ```
 
 ### 4. Backup Job
+
 ```typescript
 rutter.addJob({
   name: 'database-backup',
@@ -170,6 +175,7 @@ rutter.addJob({
 ```
 
 ### 5. Cleanup Job
+
 ```typescript
 rutter.addJob({
   name: 'cleanup-old-files',
@@ -187,6 +193,7 @@ rutter.addJob({
 ## Job Configuration Options
 
 ### Restart Policies
+
 ```typescript
 // Never restart on failure
 restartPolicy: 'Never'
@@ -196,6 +203,7 @@ restartPolicy: 'OnFailure'
 ```
 
 ### Completion Modes
+
 ```typescript
 // Standard completion (default)
 completionMode: 'NonIndexed'
@@ -205,6 +213,7 @@ completionMode: 'Indexed'
 ```
 
 ### Parallelism Strategies
+
 ```typescript
 // Sequential execution
 completions: 5,
@@ -222,6 +231,7 @@ parallelism: 3  // Max 3 pods running at once
 ## Advanced Job Patterns
 
 ### Job with Init Container
+
 ```typescript
 rutter.addJob({
   name: 'job-with-init',
@@ -240,6 +250,7 @@ rutter.addJob({
 ```
 
 ### Job with Volumes
+
 ```typescript
 rutter.addJob({
   name: 'file-processor',
@@ -260,6 +271,7 @@ rutter.addJob({
 ```
 
 ### Job with Resource Limits
+
 ```typescript
 rutter.addJob({
   name: 'resource-intensive-job',
@@ -277,6 +289,7 @@ rutter.addJob({
 ## Monitoring Jobs
 
 ### Check Job Status
+
 ```bash
 # List all jobs
 kubectl get jobs
@@ -292,6 +305,7 @@ kubectl logs -l job-name=my-job
 ```
 
 ### Job Conditions
+
 ```bash
 # Check job completion status
 kubectl get job my-job -o jsonpath='{.status.conditions[*].type}'
@@ -307,6 +321,7 @@ kubectl get job my-job -o jsonpath='{.status.conditions[*].type}'
 ### Common Issues
 
 #### Job Never Completes
+
 ```bash
 # Check pod status
 kubectl get pods -l job-name=my-job
@@ -319,6 +334,7 @@ kubectl describe pod pod-name | grep -A 5 "Limits\|Requests"
 ```
 
 #### Job Fails Repeatedly
+
 ```bash
 # Check backoff limit
 kubectl describe job my-job | grep "Backoff Limit"
@@ -334,6 +350,7 @@ kubectl describe job my-job | grep -A 10 "Events"
 ```
 
 #### Job Pods Stuck Pending
+
 ```bash
 # Check resource availability
 kubectl describe pod pod-name | grep -A 5 "Events"
@@ -356,13 +373,15 @@ kubectl describe resourcequota -n namespace
 
 ## Job vs CronJob
 
-### Use Job When:
+### Use Job When
+
 - One-time execution needed
 - Triggered by events or deployments
 - Part of a deployment pipeline
 - Manual execution required
 
-### Use CronJob When:
+### Use CronJob When
+
 - Scheduled execution needed
 - Recurring tasks (backups, cleanup)
 - Time-based triggers

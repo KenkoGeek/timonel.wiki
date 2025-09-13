@@ -36,8 +36,9 @@ const rutter = new Rutter({
 ```
 
 Generates `_helpers.tpl` with:
+
 - `chart.name`
-- `chart.fullname` 
+- `chart.fullname`
 - `chart.labels`
 - `chart.selectorLabels`
 
@@ -96,6 +97,7 @@ const rutter = new Rutter({
 ```
 
 Generates:
+
 ```
 templates/
 ├── _helpers.tpl
@@ -115,6 +117,7 @@ const rutter = new Rutter({
 ```
 
 Generates:
+
 ```
 templates/
 ├── _helpers.tpl
@@ -134,6 +137,7 @@ const rutter = new Rutter({
 ```
 
 Generates:
+
 ```
 templates/
 ├── _helpers.tpl
@@ -152,6 +156,7 @@ const rutter = new Rutter({
 ```
 
 Adds AWS-specific helpers for:
+
 - IRSA annotations
 - ALB ingress annotations
 - EBS/EFS storage classes
@@ -166,6 +171,7 @@ const rutter = new Rutter({
 ```
 
 Adds Azure-specific helpers for:
+
 - Workload Identity annotations
 - AGIC ingress annotations
 - Azure Disk/Files storage classes
@@ -180,6 +186,7 @@ const rutter = new Rutter({
 ```
 
 Adds GCP-specific helpers for:
+
 - Workload Identity annotations
 - GCE ingress annotations
 - Persistent Disk/Filestore storage classes

@@ -7,12 +7,14 @@ Solutions to frequently encountered problems when using Timonel.
 ### 1. CLI Not Found After Installation
 
 **Problem:**
+
 ```bash
 $ tl --version
 command not found: tl
 ```
 
 **Solution:**
+
 ```bash
 # Install globally
 npm install -g timonel
@@ -31,12 +33,14 @@ export PATH="$(npm config get prefix)/bin:$PATH"
 ### 2. Permission Denied on Global Install
 
 **Problem:**
+
 ```bash
 $ npm install -g timonel
 EACCES: permission denied
 ```
 
 **Solution:**
+
 ```bash
 # Option 1: Use npx (no global install needed)
 tl --version
@@ -54,12 +58,14 @@ sudo npm install -g timonel
 ### 3. Node.js Version Compatibility
 
 **Problem:**
+
 ```bash
 $ tl init my-app
 Error: Requires Node.js 20 or higher
 ```
 
 **Solution:**
+
 ```bash
 # Check current version
 node --version
@@ -83,12 +89,14 @@ sudo apt-get install -y nodejs
 ### 1. TypeScript Compilation Errors
 
 **Problem:**
+
 ```bash
 $ tl synth . ./dist
 Error: Cannot find module 'timonel'
 ```
 
 **Solution:**
+
 ```bash
 # Ensure timonel is installed in project
 npm install timonel
@@ -106,12 +114,14 @@ npm install timonel --save-dev
 ### 2. Import Path Issues
 
 **Problem:**
+
 ```typescript
 // ❌ Wrong import in examples
 import { Rutter } from '../../src';
 ```
 
 **Solution:**
+
 ```typescript
 // ✅ Correct import
 import { Rutter } from 'timonel';
@@ -121,12 +131,14 @@ import { valuesRef } from 'timonel';
 ### 3. Values Reference Errors
 
 **Problem:**
+
 ```bash
 $ helm template test ./dist
 Error: template: deployment.yaml:15: undefined variable "Values.nonexistent"
 ```
 
 **Solution:**
+
 ```typescript
 // ❌ Wrong: referencing undefined value
 replicas: Number(valuesRef('nonexistent.replicas'))
@@ -152,12 +164,14 @@ replicas: Number(valuesRef('app.replicas'))
 ### 1. Helm Not Found
 
 **Problem:**
+
 ```bash
 $ tl validate .
 Error: helm not found in PATH
 ```
 
 **Solution:**
+
 ```bash
 # Install Helm
 # macOS
@@ -176,12 +190,14 @@ helm version
 ### 2. Invalid Helm Templates
 
 **Problem:**
+
 ```bash
 $ helm lint ./dist
 Error: template: deployment.yaml:10: bad character U+0022 '"'
 ```
 
 **Solution:**
+
 ```typescript
 // ❌ Wrong: Double quotes in YAML
 env: [
@@ -204,12 +220,14 @@ defaultValues: {
 ### 3. Template Syntax Errors
 
 **Problem:**
+
 ```bash
 $ helm template test ./dist
 Error: template: service.yaml:8: function "include" not defined
 ```
 
 **Solution:**
+
 ```typescript
 // ❌ Wrong: Using undefined template function
 selector: include('myapp.selectorLabels')
@@ -237,6 +255,7 @@ selector: { app: 'myapp', instance: '{{ .Release.Name }}' }
 ### 1. ImagePullBackOff
 
 **Problem:**
+
 ```bash
 $ kubectl get pods
 NAME                     READY   STATUS             RESTARTS   AGE
@@ -244,6 +263,7 @@ myapp-7d4b8c8f9d-xyz12   0/1     ImagePullBackOff   0          2m
 ```
 
 **Solution:**
+
 ```typescript
 // ✅ Ensure correct image configuration
 const rutter = new Rutter({
@@ -275,6 +295,7 @@ rutter.addDeployment({
 ### 2. CrashLoopBackOff
 
 **Problem:**
+
 ```bash
 $ kubectl get pods
 NAME                     READY   STATUS             RESTARTS   AGE
@@ -282,6 +303,7 @@ myapp-7d4b8c8f9d-xyz12   0/1     CrashLoopBackOff   5          5m
 ```
 
 **Solution:**
+
 ```bash
 # Check pod logs
 kubectl logs myapp-7d4b8c8f9d-xyz12
@@ -325,12 +347,14 @@ env: [
 ### 3. Service Not Accessible
 
 **Problem:**
+
 ```bash
 $ curl http://myapp.example.com
 curl: (7) Failed to connect
 ```
 
 **Solution:**
+
 ```bash
 # Check service
 kubectl get svc myapp
@@ -377,12 +401,14 @@ rutter.addIngress({
 ### 1. Slow Chart Generation
 
 **Problem:**
+
 ```bash
 $ tl synth . ./dist
 # Takes very long time
 ```
 
 **Solution:**
+
 ```bash
 # Check for large files in project
 find . -size +10M -type f
@@ -399,12 +425,14 @@ tl synth ./chart.ts ./dist
 ### 2. Large Generated Charts
 
 **Problem:**
+
 ```bash
 $ ls -la dist/templates/
 # Very large template files
 ```
 
 **Solution:**
+
 ```typescript
 // ✅ Use custom manifest naming to organize files
 const rutter = new Rutter({
@@ -422,12 +450,14 @@ const rutter = new Rutter({
 ### 3. Memory Issues During Generation
 
 **Problem:**
+
 ```bash
 $ tl synth . ./dist
 FATAL ERROR: Ineffective mark-compacts near heap limit
 ```
 
 **Solution:**
+
 ```bash
 # Increase Node.js memory limit
 export NODE_OPTIONS="--max-old-space-size=4096"
@@ -442,12 +472,14 @@ node --max-old-space-size=4096 $(which tl) synth . ./dist
 ### 1. Subchart Not Found
 
 **Problem:**
+
 ```bash
 $ tl umbrella synth ./dist
 Error: Cannot find subchart at ./charts/database/chart.ts
 ```
 
 **Solution:**
+
 ```bash
 # Ensure subchart exists
 ls -la charts/database/chart.ts
@@ -469,12 +501,14 @@ import { rutter as database } from './database/chart';
 ### 2. Dependency Issues
 
 **Problem:**
+
 ```bash
 $ helm install myapp ./dist
 Error: found in Chart.yaml, but missing in charts/ directory
 ```
 
 **Solution:**
+
 ```bash
 # Check generated Chart.yaml
 cat dist/Chart.yaml
@@ -492,6 +526,7 @@ tl umbrella synth ./dist
 Values defined in umbrella chart not reaching subcharts.
 
 **Solution:**
+
 ```typescript
 // ✅ Correct values structure in umbrella
 const umbrella = new Rutter({

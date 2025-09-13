@@ -390,6 +390,7 @@ tl init my-app --template=my-template
 ### Template Variables
 
 Available template variables:
+
 - `{{CHART_NAME}}` - Chart name from command
 - `{{DESCRIPTION}}` - Chart description
 - `{{DEFAULT_VALUES}}` - Default values block
