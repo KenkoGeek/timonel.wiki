@@ -2,6 +2,39 @@
 
 Create Karpenter resources for automatic node provisioning and scaling on AWS EKS.
 
+## ✅ Verified Functionality (v2.7.2)
+
+**All Karpenter helpers tested and working:**
+```bash
+🧪 TESTING ALL KARPENTER HELPERS - Timonel v2.7.2
+==================================================
+1. Testing addKarpenterNodePool...
+   ✅ addKarpenterNodePool - SUCCESS
+2. Testing addKarpenterNodePoolWithDisruption...
+   ✅ addKarpenterNodePoolWithDisruption - SUCCESS
+3. Testing addKarpenterNodePoolWithScheduling...
+   ✅ addKarpenterNodePoolWithScheduling - SUCCESS
+4. Testing addKarpenterEC2NodeClass...
+   ✅ addKarpenterEC2NodeClass - SUCCESS
+5. Testing addKarpenterNodeClaim...
+   ✅ addKarpenterNodeClaim - SUCCESS
+
+📦 Generating Helm chart...
+   ✅ Chart generation - SUCCESS
+```
+
+**Helm validation results:**
+```bash
+==> Linting charts/karpenter-test-v272
+[INFO] Chart.yaml: icon is recommended
+1 chart(s) linted, 0 chart(s) failed
+
+# Generated 5 Karpenter resources successfully:
+# - 3 NodePools (basic, disruption, scheduling)
+# - 1 EC2NodeClass  
+# - 1 NodeClaim
+```
+
 ## Version Compatibility (v2.7.1+)
 
 Timonel automatically handles Karpenter API version compatibility:
