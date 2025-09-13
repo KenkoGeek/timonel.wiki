@@ -1,7 +1,5 @@
 # Timonel Examples
 
-> **📖 Source of Truth: All *-Example.md files contain the complete, tested implementations**
-
 ## Core Kubernetes Resources
 
 ### Workloads
@@ -60,6 +58,3 @@
 ## Complete Applications
 - **[WordPress Umbrella](WordPress-Umbrella-Example.md)** - Production WordPress on EKS
 
-## Testing Status
-
-All examples have been **fully tested and verified working** with Timonel.

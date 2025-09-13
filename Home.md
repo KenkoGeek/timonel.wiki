@@ -71,4 +71,3 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 - [npm Package](https://www.npmjs.com/package/timonel)
 - [Examples Directory](https://github.com/KenkoGeek/timonel/tree/main/examples)
 - [Issue Tracker](https://github.com/KenkoGeek/timonel/issues)
-
