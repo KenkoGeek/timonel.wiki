@@ -37,8 +37,17 @@
 - **[AWS ECR ServiceAccount](AWSECRServiceAccount-Example.md)** - ECR access
 - **[Karpenter](Karpenter-Example.md)** - ✅ **5 Karpenter helpers (v2.7.2)**
 
+### Azure (Azure AKS)
+- **Azure Container Registry ServiceAccount** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
+- **Azure Load Balancer** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
+- **Azure Managed Identity** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
+- **Azure Files StorageClass** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
+
 ### GCP (Google GKE)
 - **[GCP Artifact Registry ServiceAccount](GCPArtifactRegistryServiceAccount-Example.md)** - Artifact Registry access
+- **GCP Load Balancer** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
+- **GCP Workload Identity** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
+- **GCP Persistent Disk StorageClass** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
 
 ## Network Policies
 - **[DenyAllNetworkPolicy](DenyAllNetworkPolicy-Example.md)** - Default deny
@@ -54,14 +63,3 @@
 ## Testing Status
 
 All examples marked with ✅ have been **fully tested and verified working** with Timonel v2.7.2.
-
-## Usage Pattern
-
-Each *-Example.md file contains:
-- ✅ **Working code examples**
-- ✅ **Real test results** 
-- ✅ **Generated YAML output**
-- ✅ **Deployment instructions**
-- ✅ **Troubleshooting guides**
-
-**These files are the authoritative source of truth for Timonel functionality.**
