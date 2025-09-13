@@ -6,6 +6,7 @@ Welcome to the comprehensive documentation for Timonel - a TypeScript library fo
 
 Timonel (Spanish for "helmsman") enables you to:
 
+- **🚀 CLI-First Experience** - Use `tl` commands for instant chart scaffolding and generation
 - **Type-safe Helm charts** with strict TypeScript and cdk8s constructs
 - **Multi-environment support** with automatic values files generation
 - **Cloud-native integrations** for AWS, Azure, and GCP
@@ -13,13 +14,30 @@ Timonel (Spanish for "helmsman") enables you to:
 - **Umbrella chart management** for complex multi-service deployments
 - **🆕 v2.5.0+**: Reusable pod templates with security profiles and health checks
 
-Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
+## ⚡ Get Started in 30 seconds
+
+```bash
+# Install globally
+npm install -g timonel
+
+# Create your first chart
+tl init my-app
+
+# Generate Helm chart
+tl synth charts/my-app charts/my-app-dist
+
+# Deploy with Helm
+helm install my-app charts/my-app-dist
+```
+
+Ready for more? Check out the **[Quick Start](Quick-Start)** guide!
 
 ## 📚 Documentation Structure
 
 ### Getting Started
-- **[Installation](Installation)** - Setup and requirements
-- **[Quick Start](Quick-Start)** - Your first Helm chart in 5 minutes
+- **[Installation](Installation)** - Setup and CLI installation
+- **[Quick Start](Quick-Start)** - Your first chart with `tl` CLI in 5 minutes
+- **[CLI Commands](CLI-Commands)** - Complete `tl` command reference with benefits
 - **[Basic Examples](Basic-Examples)** - WordPress deployment, Services, Storage, AWS ALB
 - **[Umbrella Examples](Umbrella-Examples)** - Multi-chart deployments
 
@@ -48,8 +66,8 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Auto-scaling](Auto-scaling)** - HPA, VPA, and PodDisruptionBudgets
 
 ### CLI Reference
-- **[CLI Commands](CLI-Commands)** - Complete command reference
-- **[Scaffolding](Scaffolding)** - Project templates and generators
+- **[CLI Commands](CLI-Commands)** - Complete `tl` command reference with examples
+- **[Scaffolding](Scaffolding)** - Project templates and generators via CLI
 
 ### Examples & Patterns
 - **[Examples](Examples)** - Complete *-Example.md files with tested implementations

@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/name: '{{ include "chart.name" . }}'
+    helm.sh/chart: "{{ .Chart.Name }}-{{ .Chart.Version }}"
+    app.kubernetes.io/instance: "{{ .Release.Name }}"
+    app.kubernetes.io/version: "{{ .Chart.Version }}"
+    app.kubernetes.io/managed-by: "{{ .Release.Service }}"
+    app.kubernetes.io/part-of: "{{ .Chart.Name }}"
+  name: my-app-deployment
+spec:
+  replicas: "{{ .Values.replicas }}"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: '{{ include "chart.name" . }}'
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: '{{ include "chart.name" . }}'
+    spec:
+      containers:
+        - env:
+            APP_NAME: my-app
+            RELEASE: "{{ .Release.Name }}"
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          name: my-app-deployment
+          ports:
+            - containerPort: 80

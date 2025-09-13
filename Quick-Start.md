@@ -1,8 +1,64 @@
 # Quick Start
 
-Get up and running with Timonel in 5 minutes.
+Get up and running with Timonel CLI in 5 minutes.
 
-## 1. Installation
+## 🚀 The Modern Way: Using CLI
+
+### 1. Install Timonel CLI
+
+```bash
+# Install globally for CLI access
+npm install -g timonel
+
+# Verify installation
+tl --version
+```
+
+### 2. Create Your First Chart
+
+```bash
+# Scaffold a new chart with working example
+tl init my-app
+
+# This creates: charts/my-app/chart.ts
+```
+
+### 3. Generate Helm Chart
+
+```bash
+# Generate complete Helm chart
+tl synth charts/my-app charts/my-app-dist
+
+# Validate the chart
+tl validate charts/my-app
+
+# Test with Helm
+helm template my-app charts/my-app-dist
+```
+
+### 4. Deploy
+
+```bash
+# Deploy to Kubernetes
+helm install my-app charts/my-app-dist
+
+# Or use CLI deploy (generates + deploys)
+tl deploy charts/my-app my-app
+```
+
+### 5. Multi-Environment Support
+
+```bash
+# Generate for production (3 replicas)
+tl synth charts/my-app charts/my-app-prod --env prod
+
+# Deploy with custom values
+tl deploy charts/my-app my-app --env prod --set replicas=5
+```
+
+## 📦 Alternative: Library Installation
+
+If you prefer to use Timonel as a library:
 
 ```bash
 # Install Timonel in your project (works with npm, yarn, or pnpm)
@@ -15,7 +71,7 @@ pnpm add -D typescript @types/node
 pnpm add cdk8s constructs
 ```
 
-## 2. Setup package.json
+## Setup package.json
 
 ```json
 {
@@ -41,7 +97,7 @@ pnpm add cdk8s constructs
 }
 ```
 
-## 3. Create Your First Chart
+## Create Chart Manually
 
 ```typescript
 // chart.ts
@@ -80,7 +136,7 @@ rutter.addService({
 rutter.write('./charts/my-app');
 ```
 
-## 4. Generate the Helm Chart
+## Generate Chart Manually
 
 ```bash
 # Run your TypeScript file
@@ -98,7 +154,7 @@ pnpm exec tsx chart.ts
 #     └── service-web-service.yaml
 ```
 
-## 5. Deploy with Helm
+## Deploy Manually
 
 ```bash
 # Install the chart
@@ -108,6 +164,18 @@ helm install my-app ./charts/my-app
 kubectl get pods
 kubectl get services
 ```
+
+## ⚡ CLI vs Manual Comparison
+
+| Task | CLI Command | Manual Approach |
+|------|-------------|-----------------|
+| **Create Chart** | `tl init my-app` | Write TypeScript + package.json |
+| **Generate** | `tl synth charts/my-app dist` | `pnpm run build:my-app` |
+| **Validate** | `tl validate charts/my-app` | `helm lint ./dist` |
+| **Deploy** | `tl deploy charts/my-app my-app` | `helm install my-app ./dist` |
+| **Multi-env** | `tl synth --env prod` | Edit values files manually |
+
+**💡 Recommendation: Use the CLI for faster development and better DX!**
 
 ## Key Features
 
@@ -154,6 +222,6 @@ rutter.addDeployment({
 
 ## Next Steps
 
+- **[CLI Commands](CLI-Commands)** - Master all `tl` commands
 - **[Basic Examples](Basic-Examples)** - More deployment patterns
 - **[Chart Configuration](Chart-Configuration)** - Advanced chart setup
-- **[CLI Commands](CLI-Commands)** - Complete CLI reference

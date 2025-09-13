@@ -1,15 +1,39 @@
 # Timonel Examples
 
-## Core Kubernetes Resources
+## 🚀 Quick CLI Examples
 
-### Workloads
-- **[Deployment](Deployment-Example)** - Application deployments
-- **[StatefulSet](StatefulSet-Example)** - Stateful applications  
-- **[DaemonSet](DaemonSet-Example)** - Node-level services
-- **[Job](Job-Example)** - Batch processing
-- **[CronJob](CronJob-Example)** - Scheduled tasks
+Get started instantly with these CLI commands:
 
-### Networking
+```bash
+# Install CLI
+npm install -g timonel
+
+# Create different types of charts
+tl init my-webapp          # Basic web application
+tl init my-api --template api    # REST API service  
+tl init my-worker --template job # Background worker
+
+# Generate for different environments
+tl synth charts/my-webapp dist --env dev   # Development
+tl synth charts/my-webapp dist --env prod  # Production
+
+# Deploy with custom values
+tl deploy charts/my-webapp webapp --set replicas=3 --set image.tag=v2.0.0
+```
+
+## 📚 Detailed Examples by Category
+
+### Core Kubernetes Resources
+
+**💡 Tip: Use `tl init <name>` to scaffold any of these patterns instantly!**
+#### Workloads
+- **[Deployment](Deployment-Example)** - Application deployments (`tl init my-app`)
+- **[StatefulSet](StatefulSet-Example)** - Stateful applications (`tl init my-db --template stateful`)
+- **[DaemonSet](DaemonSet-Example)** - Node-level services (`tl init my-daemon --template daemon`)
+- **[Job](Job-Example)** - Batch processing (`tl init my-job --template job`)
+- **[CronJob](CronJob-Example)** - Scheduled tasks (`tl init my-cron --template cronjob`)
+
+#### Networking
 - **[Service](Service-Example)** - Service discovery
 - **[Ingress](Ingress-Example)** - HTTP routing
 - **[Network Security](Network-Security)** - NetworkPolicy examples and Zero Trust patterns

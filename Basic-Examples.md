@@ -1,8 +1,26 @@
 # Basic Examples
 
-This page demonstrates the core Timonel helpers with practical examples. Each example shows the TypeScript code and the resulting Kubernetes YAML.
+This page demonstrates the core Timonel helpers with practical examples. Each example shows both CLI and library approaches.
 
-## Project Setup
+## 🚀 Quick Start with CLI
+
+```bash
+# Install CLI globally
+npm install -g timonel
+
+# Create example chart
+tl init webapp
+
+# Generate chart
+tl synth charts/webapp charts/webapp-dist
+
+# Deploy
+tl deploy charts/webapp webapp
+```
+
+## 📚 Library Setup (Alternative)
+
+If you prefer the library approach:
 
 ### package.json
 

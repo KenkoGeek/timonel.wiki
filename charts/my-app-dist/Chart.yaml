@@ -1,0 +1,6 @@
+apiVersion: v2
+name: my-app
+version: 0.1.0
+description: Example Helm chart generated with timonel + cdk8s
+type: application
+appVersion: 1.0.0
