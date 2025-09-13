@@ -20,7 +20,7 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 ### Getting Started
 - **[Installation](Installation)** - Setup and requirements
 - **[Quick Start](Quick-Start)** - Your first Helm chart in 5 minutes
-- **[Basic Examples](Basic-Examples)** - AWS 2048 Game, WordPress with MySQL
+- **[Basic Examples](Basic-Examples)** - WordPress deployment, Services, Storage, AWS ALB
 - **[Umbrella Examples](Umbrella-Examples)** - Multi-chart deployments
 
 ### Core Features
@@ -53,7 +53,7 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Scaffolding](Scaffolding)** - Project templates and generators
 
 ### Examples & Patterns
-- **[Real-world Examples](Examples)** - Production-ready deployments
+- **[Examples](Examples)** - Complete *-Example.md files with tested implementations
 - **[Container Registry Examples](Container-Registry-Examples)** - AWS ECR, Azure ACR, GCP Artifact Registry access patterns
 - **[Best Practices](Best-Practices)** - Security, performance, and maintainability
 - **[Migration Guides](Migration-Guides)** - Upgrading and transitioning
