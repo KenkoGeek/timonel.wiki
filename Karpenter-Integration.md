@@ -1,6 +1,6 @@
 # Karpenter Integration
 
-> **📖 For complete examples and source of truth, see [Karpenter-Example.md](Karpenter-Example.md)**
+> **📖 For complete examples and source of truth, see [Karpenter-Example.md](Karpenter-Example)**
 
 ## Quick Reference
 
@@ -47,4 +47,4 @@ rutter.addKarpenterNodePool({
 
 ## Complete Documentation
 
-**All detailed examples, configurations, and test results are in [Karpenter-Example.md](Karpenter-Example.md)**
+**All detailed examples, configurations, and test results are in [Karpenter-Example.md](Karpenter-Example)**

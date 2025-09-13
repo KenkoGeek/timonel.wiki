@@ -24,7 +24,7 @@ pnpm ci:check
 ### Before You Start
 - [ ] Check existing [issues](https://github.com/KenkoGeek/timonel/issues) and [discussions](https://github.com/KenkoGeek/timonel/discussions)
 - [ ] Read the **[Developer Guide](Developer-Guide)** for detailed rules
-- [ ] Understand our [Code of Conduct](https://github.com/KenkoGeek/timonel/blob/main/CODE_OF_CONDUCT.md)
+- [ ] Understand our [Code of Conduct](https://github.com/KenkoGeek/timonel/blob/main/CODE_OF_CONDUCT)
 
 ### Development Process
 - [ ] Create feature branch: `feat/scope/description`

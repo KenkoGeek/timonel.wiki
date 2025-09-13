@@ -7,21 +7,21 @@
 Timonel provides AWS-specific helpers for seamless EKS integration:
 
 ### Storage
-- **[AWS-EBS-Example.md](AWS-EBS-Example.md)** - EBS StorageClass configuration
-- **[AWS-EFS-Example.md](AWS-EFS-Example.md)** - EFS StorageClass and CSI setup
+- **[AWS-EBS-Example.md](AWS-EBS-Example)** - EBS StorageClass configuration
+- **[AWS-EFS-Example.md](AWS-EFS-Example)** - EFS StorageClass and CSI setup
 
 ### Networking  
-- **[AWS-ALB-Example.md](AWS-ALB-Example.md)** - Application Load Balancer Ingress
+- **[AWS-ALB-Example.md](AWS-ALB-Example)** - Application Load Balancer Ingress
 
 ### Identity & Access
-- **[AWS-IRSA-Example.md](AWS-IRSA-Example.md)** - IAM Roles for Service Accounts
-- **[AWSECRServiceAccount-Example.md](AWSECRServiceAccount-Example.md)** - ECR access configuration
+- **[AWS-IRSA-Example.md](AWS-IRSA-Example)** - IAM Roles for Service Accounts
+- **[AWSECRServiceAccount-Example.md](AWSECRServiceAccount-Example)** - ECR access configuration
 
 ### Node Management
-- **[Karpenter-Example.md](Karpenter-Example.md)** - Karpenter node provisioning (5 helpers)
+- **[Karpenter-Example.md](Karpenter-Example)** - Karpenter node provisioning (5 helpers)
 
 ### Complete Applications
-- **[WordPress-Umbrella-Example.md](WordPress-Umbrella-Example.md)** - Production WordPress on EKS
+- **[WordPress-Umbrella-Example.md](WordPress-Umbrella-Example)** - Production WordPress on EKS
 
 ## Quick Reference
 

@@ -252,7 +252,7 @@ ingress:
 
 - **[Helm Dependencies](https://helm.sh/docs/helm/helm_dependency/)** - Official Helm dependency management
 - **[Bitnami Charts](https://github.com/bitnami/charts)** - Production-ready subchart library
-- **[AWS-ALB-Example.md](AWS-ALB-Example.md)** - ALB Ingress configuration
+- **[AWS-ALB-Example.md](AWS-ALB-Example)** - ALB Ingress configuration
 
 ## 💡 Key Takeaways
 

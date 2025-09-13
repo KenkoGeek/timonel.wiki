@@ -191,7 +191,7 @@ Currently, Timonel is an open-source project with community support. For enterpr
 ### Learning Resources
 - **[Examples Directory](https://github.com/KenkoGeek/timonel/tree/main/examples)** - Production-ready examples
 - **[Wiki](https://github.com/KenkoGeek/timonel/wiki)** - Comprehensive guides
-- **[CHANGELOG](https://github.com/KenkoGeek/timonel/blob/main/CHANGELOG.md)** - Recent changes and features
+- **[CHANGELOG](https://github.com/KenkoGeek/timonel/blob/main/CHANGELOG)** - Recent changes and features
 
 ## 🌟 Community Guidelines
 

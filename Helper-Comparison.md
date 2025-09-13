@@ -18,74 +18,74 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 ### Workloads
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
-| `addDeployment()` | Stateless applications | [Deployment-Example.md](Deployment-Example.md) | ✅ Tested |
-| `addStatefulSet()` | Stateful applications | [StatefulSet-Example.md](StatefulSet-Example.md) | ✅ Tested |
-| `addDaemonSet()` | Node-level services | [DaemonSet-Example.md](DaemonSet-Example.md) | ✅ Tested |
-| `addJob()` | One-time tasks | [Job-Example.md](Job-Example.md) | ✅ Tested |
-| `addCronJob()` | Scheduled tasks | [CronJob-Example.md](CronJob-Example.md) | ✅ Tested |
+| `addDeployment()` | Stateless applications | [Deployment-Example.md](Deployment-Example) | ✅ Tested |
+| `addStatefulSet()` | Stateful applications | [StatefulSet-Example.md](StatefulSet-Example) | ✅ Tested |
+| `addDaemonSet()` | Node-level services | [DaemonSet-Example.md](DaemonSet-Example) | ✅ Tested |
+| `addJob()` | One-time tasks | [Job-Example.md](Job-Example) | ✅ Tested |
+| `addCronJob()` | Scheduled tasks | [CronJob-Example.md](CronJob-Example) | ✅ Tested |
 
 ### Networking
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
-| `addService()` | Service discovery | [Service-Example.md](Service-Example.md) | ✅ Tested |
-| `addIngress()` | HTTP routing | [Ingress-Example.md](Ingress-Example.md) | ✅ Tested |
-| `addNetworkPolicy()` | Network security | [Network-Security.md](Network-Security.md) | ✅ Tested |
-| `addDenyAllNetworkPolicy()` | Default deny | [DenyAllNetwork-Security.md](DenyAllNetwork-Security.md) | ✅ Tested |
-| `addAllowFromPodsNetworkPolicy()` | Pod-to-pod access | [AllowFromPodsNetwork-Security.md](AllowFromPodsNetwork-Security.md) | ✅ Tested |
-| `addAllowFromNamespaceNetworkPolicy()` | Namespace access | [AllowFromNamespaceNetwork-Security.md](AllowFromNamespaceNetwork-Security.md) | ✅ Tested |
+| `addService()` | Service discovery | [Service-Example.md](Service-Example) | ✅ Tested |
+| `addIngress()` | HTTP routing | [Ingress-Example.md](Ingress-Example) | ✅ Tested |
+| `addNetworkPolicy()` | Network security | [Network-Security.md](Network-Security) | ✅ Tested |
+| `addDenyAllNetworkPolicy()` | Default deny | [DenyAllNetwork-Security.md](DenyAllNetwork-Security) | ✅ Tested |
+| `addAllowFromPodsNetworkPolicy()` | Pod-to-pod access | [AllowFromPodsNetwork-Security.md](AllowFromPodsNetwork-Security) | ✅ Tested |
+| `addAllowFromNamespaceNetworkPolicy()` | Namespace access | [AllowFromNamespaceNetwork-Security.md](AllowFromNamespaceNetwork-Security) | ✅ Tested |
 
 ### Storage
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
-| `addStorageClass()` | Storage provisioner | [StorageClass-Example.md](StorageClass-Example.md) | ✅ Tested (Fixed v2.6.2) |
-| `addPersistentVolume()` | Static storage | [StorageClass-Example.md](StorageClass-Example.md) | ✅ Tested |
-| `addPersistentVolumeClaim()` | Dynamic storage | [StorageClass-Example.md](StorageClass-Example.md) | ✅ Tested |
+| `addStorageClass()` | Storage provisioner | [StorageClass-Example.md](StorageClass-Example) | ✅ Tested (Fixed v2.6.2) |
+| `addPersistentVolume()` | Static storage | [StorageClass-Example.md](StorageClass-Example) | ✅ Tested |
+| `addPersistentVolumeClaim()` | Dynamic storage | [StorageClass-Example.md](StorageClass-Example) | ✅ Tested |
 
 ### Security & Access
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
-| `addServiceAccount()` | Pod identity | [RBAC-Complete-Example.md](RBAC-Complete-Example.md) | ✅ Tested |
-| `addRole()` | Namespace permissions | [RBAC-Complete-Example.md](RBAC-Complete-Example.md) | ✅ Tested |
-| `addRoleBinding()` | Bind roles to subjects | [RBAC-Complete-Example.md](RBAC-Complete-Example.md) | ✅ Tested |
-| `addClusterRole()` | Cluster-wide permissions | [RBAC-Complete-Example.md](RBAC-Complete-Example.md) | ✅ Tested |
-| `addClusterRoleBinding()` | Bind cluster roles | [RBAC-Complete-Example.md](RBAC-Complete-Example.md) | ✅ Tested |
+| `addServiceAccount()` | Pod identity | [RBAC-Complete-Example.md](RBAC-Complete-Example) | ✅ Tested |
+| `addRole()` | Namespace permissions | [RBAC-Complete-Example.md](RBAC-Complete-Example) | ✅ Tested |
+| `addRoleBinding()` | Bind roles to subjects | [RBAC-Complete-Example.md](RBAC-Complete-Example) | ✅ Tested |
+| `addClusterRole()` | Cluster-wide permissions | [RBAC-Complete-Example.md](RBAC-Complete-Example) | ✅ Tested |
+| `addClusterRoleBinding()` | Bind cluster roles | [RBAC-Complete-Example.md](RBAC-Complete-Example) | ✅ Tested |
 
 ### Configuration
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
-| `addConfigMap()` | Configuration data | [Deployment-Example.md](Deployment-Example.md) | ✅ Tested |
-| `addSecret()` | Sensitive data | [Deployment-Example.md](Deployment-Example.md) | ✅ Tested |
+| `addConfigMap()` | Configuration data | [Deployment-Example.md](Deployment-Example) | ✅ Tested |
+| `addSecret()` | Sensitive data | [Deployment-Example.md](Deployment-Example) | ✅ Tested |
 
 ### Scaling
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
-| `addHorizontalPodAutoscaler()` | CPU/Memory scaling | [HorizontalPodAutoscaler-Example.md](HorizontalPodAutoscaler-Example.md) | ✅ Tested |
-| `addVerticalPodAutoscaler()` | Resource optimization | [VerticalPodAutoscaler-Example.md](VerticalPodAutoscaler-Example.md) | ✅ Tested |
+| `addHorizontalPodAutoscaler()` | CPU/Memory scaling | [HorizontalPodAutoscaler-Example.md](HorizontalPodAutoscaler-Example) | ✅ Tested |
+| `addVerticalPodAutoscaler()` | Resource optimization | [VerticalPodAutoscaler-Example.md](VerticalPodAutoscaler-Example) | ✅ Tested |
 
 ### Extensions
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
-| `addCrd()` | Custom resources | [Deployment-Example.md](Deployment-Example.md) | ✅ Tested |
+| `addCrd()` | Custom resources | [Deployment-Example.md](Deployment-Example) | ✅ Tested |
 
 ## AWS Helpers (5) - All Tested ✅
 
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
-| `addAWSEBSStorageClass()` | EBS storage | [AWS-EBS-Example.md](AWS-EBS-Example.md) | ✅ Tested |
-| `addAWSEFSStorageClass()` | EFS shared storage | [AWS-EFS-Example.md](AWS-EFS-Example.md) | ✅ Tested |
-| `addAWSALBIngress()` | Application Load Balancer | [AWS-ALB-Example.md](AWS-ALB-Example.md) | ✅ Tested |
-| `addAWSIRSAServiceAccount()` | IAM Roles for Service Accounts | [AWS-IRSA-Example.md](AWS-IRSA-Example.md) | ✅ Tested |
-| `addAWSECRServiceAccount()` | ECR access | [AWSECRServiceAccount-Example.md](AWSECRServiceAccount-Example.md) | ✅ Tested |
+| `addAWSEBSStorageClass()` | EBS storage | [AWS-EBS-Example.md](AWS-EBS-Example) | ✅ Tested |
+| `addAWSEFSStorageClass()` | EFS shared storage | [AWS-EFS-Example.md](AWS-EFS-Example) | ✅ Tested |
+| `addAWSALBIngress()` | Application Load Balancer | [AWS-ALB-Example.md](AWS-ALB-Example) | ✅ Tested |
+| `addAWSIRSAServiceAccount()` | IAM Roles for Service Accounts | [AWS-IRSA-Example.md](AWS-IRSA-Example) | ✅ Tested |
+| `addAWSECRServiceAccount()` | ECR access | [AWSECRServiceAccount-Example.md](AWSECRServiceAccount-Example) | ✅ Tested |
 
 ## Karpenter Helpers (5) - All Tested ✅ NEW in v2.7.2
 
 | Helper | Purpose | Example File | Status |
 |--------|---------|--------------|--------|
-| `addKarpenterNodePool()` | Basic node provisioning | [Karpenter-Example.md](Karpenter-Example.md) | ✅ Tested |
-| `addKarpenterNodePoolWithDisruption()` | Cost-optimized provisioning | [Karpenter-Example.md](Karpenter-Example.md) | ✅ Tested |
-| `addKarpenterNodePoolWithScheduling()` | Advanced scheduling | [Karpenter-Example.md](Karpenter-Example.md) | ✅ Tested |
-| `addKarpenterEC2NodeClass()` | AWS EC2 node configuration | [Karpenter-Example.md](Karpenter-Example.md) | ✅ Tested |
-| `addKarpenterNodeClaim()` | Individual node requests | [Karpenter-Example.md](Karpenter-Example.md) | ✅ Tested |
+| `addKarpenterNodePool()` | Basic node provisioning | [Karpenter-Example.md](Karpenter-Example) | ✅ Tested |
+| `addKarpenterNodePoolWithDisruption()` | Cost-optimized provisioning | [Karpenter-Example.md](Karpenter-Example) | ✅ Tested |
+| `addKarpenterNodePoolWithScheduling()` | Advanced scheduling | [Karpenter-Example.md](Karpenter-Example) | ✅ Tested |
+| `addKarpenterEC2NodeClass()` | AWS EC2 node configuration | [Karpenter-Example.md](Karpenter-Example) | ✅ Tested |
+| `addKarpenterNodeClaim()` | Individual node requests | [Karpenter-Example.md](Karpenter-Example) | ✅ Tested |
 
 ## GCP Helpers (5) - Not Tested ⚠️
 

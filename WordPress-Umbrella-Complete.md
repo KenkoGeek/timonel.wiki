@@ -1,6 +1,6 @@
 # WordPress on EKS - Complete Example
 
-> **📖 For complete source of truth, see [WordPress-Umbrella-Example.md](WordPress-Umbrella-Example.md)**
+> **📖 For complete source of truth, see [WordPress-Umbrella-Example.md](WordPress-Umbrella-Example)**
 
 ## Quick Reference
 
@@ -21,7 +21,7 @@ Production-ready WordPress deployment on Amazon EKS using Timonel umbrella chart
 
 ## Complete Documentation
 
-**All detailed implementation, configuration, and deployment instructions are in [WordPress-Umbrella-Example.md](WordPress-Umbrella-Example.md)**
+**All detailed implementation, configuration, and deployment instructions are in [WordPress-Umbrella-Example.md](WordPress-Umbrella-Example)**
 
 This includes:
 - Complete TypeScript implementation
