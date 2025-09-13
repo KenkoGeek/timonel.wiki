@@ -1,271 +1,502 @@
 # Basic Examples
 
-This page provides practical examples of using Timonel to create Helm charts for common deployment scenarios.
+This page demonstrates the core Timonel helpers with practical examples. Each example shows the TypeScript code and the resulting Kubernetes YAML.
 
-## AWS 2048 Game
+## Core Resource Helpers
 
-A production-ready example demonstrating AWS EKS deployment with Application Load Balancer.
+### addDeployment()
 
-### Features
-
-- **Deployment**: 5 replicas with resource requests
-- **AWS ALB Ingress**: Internet-facing load balancer with health checks
-- **HorizontalPodAutoscaler**: CPU-based auto-scaling (70% utilization)
-- **PodDisruptionBudget**: High availability during updates
-- **Custom Manifest Naming**: Descriptive file organization
-
-### Quick Start
-
-```bash
-# Generate chart
-tl synth examples/aws-game-2048 dist/game-2048
-
-# Deploy to EKS
-helm install game-2048 dist/game-2048 -f dist/game-2048/values-prod.yaml
-
-# Access the game
-kubectl get ingress ingress-2048
-```
-
-### Code Structure
+Creates Kubernetes Deployments with containers, volumes, and configuration.
 
 ```typescript
-import { Rutter } from 'timonel';
-import { valuesRef } from 'timonel';
+import { Rutter, valuesRef } from 'timonel';
 
 const rutter = new Rutter({
-  meta: { name: 'game-2048', version: '0.1.0' },
-  manifestName: 'game-2048',
-  singleManifestFile: false,
-  defaultValues: {
-    image: { repository: 'public.ecr.aws/l6m2t8p7/docker-2048', tag: 'latest' },
-    replicas: 5,
-    service: { port: 80 },
-    ingress: { enabled: true },
-  },
-  envValues: {
-    dev: { replicas: 2 },
-    staging: { replicas: 3 },
-    prod: { replicas: 5 },
-  },
+  meta: { name: 'my-app', version: '1.0.0' }
 });
 
-// Add Kubernetes resources
+// Basic deployment
 rutter.addDeployment({
-  name: 'app-2048',
-  image: `${valuesRef('image.repository')}:${valuesRef('image.tag')}`,
-  replicas: Number(valuesRef('replicas')),
-  containerPort: 80,
-  resources: {
-    requests: { cpu: '500m', memory: '512Mi' },
-  },
-});
-
-rutter.addService({
-  name: 'service-2048',
-  ports: [{ port: Number(valuesRef('service.port')), targetPort: 80 }],
-  selector: { app: 'app-2048' },
-});
-
-rutter.addAWSALBIngress({
-  name: 'ingress-2048',
-  serviceName: 'service-2048',
-  servicePort: 80,
-  scheme: 'internet-facing',
-  targetType: 'ip',
-});
-
-rutter.addHorizontalPodAutoscaler({
-  name: 'hpa-2048',
-  targetRef: { name: 'app-2048', kind: 'Deployment' },
-  minReplicas: 2,
-  maxReplicas: 10,
-  metrics: [
-    { type: 'Resource', resource: { name: 'cpu', target: { type: 'Utilization', averageUtilization: 70 } } },
+  name: 'wordpress',
+  replicas: valuesRef('wordpress.replicaCount'),
+  containers: [
+    {
+      name: 'wordpress',
+      image: 'wordpress:6.3-apache',
+      ports: [{ containerPort: 80 }],
+      env: [
+        {
+          name: 'WORDPRESS_DB_HOST',
+          value: 'mysql-service:3306'
+        },
+        {
+          name: 'WORDPRESS_DB_PASSWORD',
+          valueFrom: { 
+            secretKeyRef: { 
+              name: 'wordpress-secret', 
+              key: 'db-password' 
+            } 
+          }
+        }
+      ],
+      volumeMounts: [
+        { name: 'wordpress-storage', mountPath: '/var/www/html' }
+      ],
+      resources: valuesRef('wordpress.resources'),
+      livenessProbe: {
+        httpGet: { path: '/', port: 80 },
+        initialDelaySeconds: 60,
+        periodSeconds: 30
+      },
+      readinessProbe: {
+        httpGet: { path: '/', port: 80 },
+        initialDelaySeconds: 30,
+        periodSeconds: 10
+      }
+    }
   ],
-});
-
-rutter.addPodDisruptionBudget({
-  name: 'pdb-2048',
-  selector: { app: 'app-2048' },
-  minAvailable: '50%',
+  volumes: [
+    {
+      name: 'wordpress-storage',
+      persistentVolumeClaim: { claimName: 'wordpress-pvc' }
+    }
+  ],
+  securityContext: {
+    fsGroup: 33,
+    runAsUser: 33,
+    runAsNonRoot: true
+  }
 });
 ```
 
-**[View complete example →](https://github.com/KenkoGeek/timonel/tree/main/examples/aws-game-2048)**
-
-## WordPress with MySQL
-
-A complete web application stack with database and persistent storage.
-
-### Features
-
-- **WordPress 6.4**: With Apache web server
-- **MySQL 8.0**: Database with persistent storage
-- **Secrets Management**: Database credentials
-- **Multi-environment**: Different replica counts and storage sizes
-- **Custom Manifest Naming**: Single file organization
-
-### Quick Start
-
-```bash
-# Generate chart
-tl synth examples/wordpress wordpress-chart
-
-# Deploy to production
-helm install wordpress wordpress-chart -f wordpress-chart/values-prod.yaml
-
-# Access WordPress
-kubectl get services wordpress-service
+**Generated YAML:**
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wordpress
+spec:
+  replicas: {{ .Values.wordpress.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: '{{ include "chart.name" . }}'
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: '{{ include "chart.name" . }}'
+    spec:
+      securityContext:
+        fsGroup: 33
+        runAsUser: 33
+        runAsNonRoot: true
+      containers:
+        - name: wordpress
+          image: wordpress:6.3-apache
+          ports:
+            - containerPort: 80
+          env:
+            - name: WORDPRESS_DB_HOST
+              value: mysql-service:3306
+            - name: WORDPRESS_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: wordpress-secret
+                  key: db-password
+          volumeMounts:
+            - name: wordpress-storage
+              mountPath: /var/www/html
+          resources: {{ .Values.wordpress.resources | toYaml | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 30
+            periodSeconds: 10
+      volumes:
+        - name: wordpress-storage
+          persistentVolumeClaim:
+            claimName: wordpress-pvc
 ```
 
-### Code Structure
+### addService()
+
+Creates Kubernetes Services for pod connectivity. **Critical**: Ensure selectors match your deployment labels.
 
 ```typescript
-import { Rutter } from 'timonel';
-import { valuesRef } from 'timonel';
-
-const rutter = new Rutter({
-  meta: { name: 'wordpress', version: '0.1.0' },
-  manifestName: 'wordpress-app',
-  singleManifestFile: true,
-  defaultValues: {
-    wordpress: {
-      image: { repository: 'wordpress', tag: '6.4.0-apache' },
-      replicas: 1,
-    },
-    mysql: {
-      image: { repository: 'mysql', tag: '8.0' },
-      rootPassword: 'rootpassword123',
-      database: 'wordpress',
-      user: 'wpuser',
-      password: 'wppassword123',
-      storage: '10Gi',
-    },
-    service: { type: 'LoadBalancer', port: 80 },
-  },
-  envValues: {
-    dev: { wordpress: { replicas: 1 }, mysql: { storage: '5Gi' } },
-    staging: { wordpress: { replicas: 2 }, mysql: { storage: '8Gi' } },
-    prod: { wordpress: { replicas: 3 }, mysql: { storage: '20Gi' } },
-  },
+// ✅ Correct - matches Timonel's default deployment labels
+rutter.addService({
+  name: 'wordpress-service',
+  port: 80,
+  targetPort: 80,
+  type: 'NodePort',
+  selector: { 'app.kubernetes.io/name': '{{ include "chart.name" . }}' }
 });
 
-// MySQL Database
+// ❌ Wrong - will cause empty endpoints and no ALB target groups
+rutter.addService({
+  name: 'wordpress-service',
+  port: 80,
+  targetPort: 80,
+  selector: { app: 'wordpress' } // This won't match!
+});
+```
+
+**Generated YAML:**
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: wordpress-service
+spec:
+  ports:
+    - name: wordpress-service
+      port: 80
+      targetPort: 80
+  selector:
+    app.kubernetes.io/name: "{{ include "chart.name" . }}"
+  type: NodePort
+```
+
+### addSecret()
+
+Creates Kubernetes Secrets for sensitive data like passwords and API keys.
+
+```typescript
+// Basic secret with static values
 rutter.addSecret({
   name: 'mysql-secret',
   data: {
     'mysql-root-password': valuesRef('mysql.rootPassword'),
-    'mysql-password': valuesRef('mysql.password'),
-  },
+    'mysql-password': valuesRef('mysql.password')
+  }
 });
 
+// Secret with base64 encoded values
+rutter.addSecret({
+  name: 'api-secret',
+  data: {
+    'api-key': 'bXktc2VjcmV0LWFwaS1rZXk=', // base64 encoded
+    'token': valuesRef('api.token')
+  }
+});
+```
+
+**Generated YAML:**
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-secret
+type: Opaque
+data:
+  mysql-root-password: "{{ .Values.mysql.rootPassword | b64enc }}"
+  mysql-password: "{{ .Values.mysql.password | b64enc }}"
+```
+
+### addPersistentVolumeClaim()
+
+Creates PVCs for persistent storage. **Important**: PVCs cannot be modified after creation.
+
+```typescript
+// MySQL storage
 rutter.addPersistentVolumeClaim({
   name: 'mysql-pvc',
   accessModes: ['ReadWriteOnce'],
-  resources: { requests: { storage: valuesRef('mysql.storage') } },
+  size: valuesRef('mysql.persistence.size'),
+  storageClass: valuesRef('mysql.persistence.storageClass')
 });
 
-rutter.addDeployment({
-  name: 'mysql-db',
-  image: `${valuesRef('mysql.image.repository')}:${valuesRef('mysql.image.tag')}`,
-  replicas: 1,
-  containerPort: 3306,
-  env: [
-    { name: 'MYSQL_ROOT_PASSWORD', valueFrom: { secretKeyRef: { name: 'mysql-secret', key: 'mysql-root-password' } } },
-    { name: 'MYSQL_DATABASE', value: valuesRef('mysql.database') },
-    { name: 'MYSQL_USER', value: valuesRef('mysql.user') },
-    { name: 'MYSQL_PASSWORD', valueFrom: { secretKeyRef: { name: 'mysql-secret', key: 'mysql-password' } } },
-  ],
-  volumeMounts: [{ name: 'mysql-storage', mountPath: '/var/lib/mysql' }],
-  volumes: [{ name: 'mysql-storage', persistentVolumeClaim: { claimName: 'mysql-pvc' } }],
-});
-
-// WordPress Application
-rutter.addDeployment({
-  name: 'wordpress-app',
-  image: `${valuesRef('wordpress.image.repository')}:${valuesRef('wordpress.image.tag')}`,
-  replicas: Number(valuesRef('wordpress.replicas')),
-  containerPort: 80,
-  env: [
-    { name: 'WORDPRESS_DB_HOST', value: 'mysql-db:3306' },
-    { name: 'WORDPRESS_DB_NAME', value: valuesRef('mysql.database') },
-    { name: 'WORDPRESS_DB_USER', value: valuesRef('mysql.user') },
-    { name: 'WORDPRESS_DB_PASSWORD', valueFrom: { secretKeyRef: { name: 'mysql-secret', key: 'mysql-password' } } },
-  ],
-});
-
-rutter.addService({
-  name: 'wordpress-service',
-  type: valuesRef('service.type'),
-  ports: [{ port: Number(valuesRef('service.port')), targetPort: 80 }],
-  selector: { app: 'wordpress-app' },
+// WordPress storage with specific storage class
+rutter.addPersistentVolumeClaim({
+  name: 'wordpress-pvc',
+  accessModes: ['ReadWriteOnce'],
+  size: '10Gi',
+  storageClass: 'gp3' // AWS EBS GP3
 });
 ```
 
-**[View complete example →](https://github.com/KenkoGeek/timonel/tree/main/examples/wordpress)**
-
-## Key Concepts Demonstrated
-
-### Values References
-Use `valuesRef()` to create Helm template placeholders:
-
-```typescript
-// Becomes: {{ .Values.image.repository }}:{{ .Values.image.tag }}
-image: `${valuesRef('image.repository')}:${valuesRef('image.tag')}`
+**Generated YAML:**
+```yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: "{{ .Values.mysql.persistence.size }}"
+  storageClassName: "{{ .Values.mysql.persistence.storageClass }}"
 ```
 
-### Multi-Environment Configuration
-Define environment-specific overrides:
+### addServiceAccount()
+
+Creates ServiceAccounts for pod identity and RBAC. Essential for AWS IRSA integration.
 
 ```typescript
-envValues: {
-  dev: { replicas: 1, resources: { requests: { memory: '128Mi' } } },
-  prod: { replicas: 5, resources: { requests: { memory: '512Mi' } } },
+// Basic service account
+rutter.addServiceAccount({
+  name: 'my-app-sa'
+});
+
+// IRSA service account for AWS permissions
+rutter.addServiceAccount({
+  name: 'wordpress-irsa-sa',
+  annotations: {
+    'eks.amazonaws.com/role-arn': 'arn:aws:iam::123456789012:role/WordPressEKSRole'
+  }
+});
+```
+
+**Generated YAML:**
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: wordpress-irsa-sa
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/WordPressEKSRole"
+```
+
+### addCrd()
+
+Creates Custom Resource Definitions for extending Kubernetes API.
+
+```typescript
+// Simple CRD for a WebApp resource
+rutter.addCrd({
+  apiVersion: 'apiextensions.k8s.io/v1',
+  kind: 'CustomResourceDefinition',
+  metadata: {
+    name: 'webapps.example.com'
+  },
+  spec: {
+    group: 'example.com',
+    versions: [
+      {
+        name: 'v1',
+        served: true,
+        storage: true,
+        schema: {
+          openAPIV3Schema: {
+            type: 'object',
+            properties: {
+              spec: {
+                type: 'object',
+                properties: {
+                  replicas: {
+                    type: 'integer',
+                    minimum: 1,
+                    maximum: 10
+                  },
+                  image: {
+                    type: 'string'
+                  },
+                  port: {
+                    type: 'integer',
+                    minimum: 1,
+                    maximum: 65535
+                  }
+                },
+                required: ['image']
+              }
+            }
+          }
+        }
+      }
+    ],
+    scope: 'Namespaced',
+    names: {
+      plural: 'webapps',
+      singular: 'webapp',
+      kind: 'WebApp',
+      shortNames: ['wa']
+    }
+  }
+});
+```
+
+**Generated YAML:**
+```yaml
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: webapps.example.com
+spec:
+  group: example.com
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                replicas:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                image:
+                  type: string
+                port:
+                  type: integer
+                  minimum: 1
+                  maximum: 65535
+              required:
+                - image
+  scope: Namespaced
+  names:
+    plural: webapps
+    singular: webapp
+    kind: WebApp
+    shortNames:
+      - wa
+```
+
+## AWS-Specific Helpers
+
+### addAWSALBIngress()
+
+Creates ALB Ingress with SSL termination and health checks. **Critical**: Configure success codes for applications that return non-200 status during startup.
+
+```typescript
+rutter.addAWSALBIngress({
+  name: 'wordpress-ingress',
+  certificateArn: valuesRef('ingress.certificateArn'),
+  healthCheckPath: '/',
+  annotations: {
+    'alb.ingress.kubernetes.io/scheme': 'internet-facing',
+    'alb.ingress.kubernetes.io/target-type': 'ip',
+    'alb.ingress.kubernetes.io/success-codes': '200,403' // WordPress returns 403 before setup
+  },
+  rules: [
+    {
+      host: valuesRef('ingress.hostname'),
+      paths: [
+        {
+          path: '/',
+          pathType: 'Prefix',
+          service: {
+            name: 'wordpress-service',
+            port: 80
+          }
+        }
+      ]
+    }
+  ]
+});
+```
+
+**Generated YAML:**
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  annotations:
+    alb.ingress.kubernetes.io/certificate-arn: "{{ .Values.ingress.certificateArn }}"
+    alb.ingress.kubernetes.io/healthcheck-path: /
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/success-codes: 200,403
+    alb.ingress.kubernetes.io/target-type: ip
+  name: wordpress-ingress
+spec:
+  ingressClassName: alb
+  rules:
+    - host: "{{ .Values.ingress.hostname }}"
+      http:
+        paths:
+          - backend:
+              service:
+                name: wordpress-service
+                port:
+                  number: 80
+            path: /
+            pathType: Prefix
+```
+
+## Common Patterns
+
+### Environment-Specific Values
+
+Use `valuesRef()` to reference values that change between environments:
+
+```typescript
+const rutter = new Rutter({
+  meta: { name: 'my-app', version: '1.0.0' },
+  defaultValues: {
+    replicaCount: 2,
+    image: { tag: 'latest' }
+  },
+  envValues: {
+    development: {
+      replicaCount: 1,
+      image: { tag: 'dev' }
+    },
+    production: {
+      replicaCount: 5,
+      image: { tag: 'v1.2.3' }
+    }
+  }
+});
+```
+
+### Resource References
+
+Link resources together using consistent naming:
+
+```typescript
+// Create PVC
+rutter.addPersistentVolumeClaim({
+  name: 'data-pvc',
+  accessModes: ['ReadWriteOnce'],
+  size: '10Gi'
+});
+
+// Reference PVC in deployment
+rutter.addDeployment({
+  name: 'app',
+  containers: [{ /* ... */ }],
+  volumes: [
+    {
+      name: 'data-volume',
+      persistentVolumeClaim: { claimName: 'data-pvc' } // Reference by name
+    }
+  ]
+});
+```
+
+### Chart Generation
+
+Always include the export pattern for reusable charts:
+
+```typescript
+// Export function for programmatic use
+export default function run(outDir: string) {
+  rutter.write(outDir);
+}
+
+// Auto-run when executed directly
+if (require.main === module) {
+  run('./charts/my-app');
 }
 ```
 
-### Custom Manifest Naming
-Control how Kubernetes manifests are organized:
+## Critical Gotchas
 
-```typescript
-// Single file: all resources in one YAML file
-const rutter = new Rutter({
-  manifestName: 'my-app',
-  singleManifestFile: true,
-  // ...
-});
+1. **Service Selectors**: Must match deployment labels exactly
+2. **PVC Immutability**: Cannot change storage class after creation
+3. **Health Check Codes**: Configure appropriate success codes for ALB
+4. **Resource Names**: Keep consistent naming across related resources
+5. **Values References**: Use `valuesRef()` for dynamic values, not template strings
 
-// Separate files: each resource in its own file
-const rutter = new Rutter({
-  manifestName: 'my-app',
-  singleManifestFile: false,
-  // ...
-});
-```
-
-### Resource Management
-Add comprehensive resource definitions:
-
-```typescript
-rutter.addDeployment({
-  name: 'api',
-  image: 'nginx:1.27',
-  replicas: 3,
-  resources: {
-    requests: { cpu: '100m', memory: '128Mi' },
-    limits: { cpu: '500m', memory: '512Mi' },
-  },
-  env: [
-    { name: 'NODE_ENV', value: 'production' },
-    { name: 'PORT', value: '3000' },
-  ],
-});
-```
-
-## Next Steps
-
-- **[Umbrella Examples](Umbrella-Examples)** - Multi-chart deployments
-- **[Chart Configuration](Chart-Configuration)** - Advanced chart setup
-- **[Kubernetes Resources](Kubernetes-Resources)** - All available resources
-- **[Multi-Cloud Support](Multi-Cloud-Support)** - AWS, Azure, GCP integrations
+These examples provide the foundation for building production-ready Kubernetes applications with Timonel.
