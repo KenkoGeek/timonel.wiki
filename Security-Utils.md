@@ -1,16 +1,111 @@
-# Security Utils
+# Security Utils ✅ TESTED
 
 Timonel provides comprehensive security utilities to validate inputs and prevent common security vulnerabilities in CLI tools and chart generation.
+
+**Last Tested**: September 13, 2025  
+**Timonel Version**: v2.6.2  
+**Test Results**: All security utilities working correctly
 
 ## Overview
 
 The `SecurityUtils` class provides static methods for:
 
+- **Environment Variable Security**: Sanitize env vars and prevent injection
+- **Image Tag Validation**: Prevent supply chain attacks via insecure tags
+- **Secret Name Generation**: Generate secure Kubernetes-compliant names
 - **Path Validation**: Prevent path traversal attacks
 - **Input Sanitization**: Clean log messages and user inputs
 - **File Validation**: Ensure safe file operations
 - **Helm Template Security**: Validate template paths
 - **Chart Name Validation**: Ensure RFC 1123 compliance
+
+## Environment Variable Security ✅ WORKING
+
+### sanitizeEnvVar()
+
+Sanitizes environment variable names and values for Kubernetes security.
+
+```typescript
+import { SecurityUtils } from 'timonel';
+
+// Basic sanitization
+const { name, value } = SecurityUtils.sanitizeEnvVar('app-name', 'my-app');
+// Result: { name: 'APP_NAME', value: 'my-app' }
+
+// Tested examples
+const env1 = SecurityUtils.sanitizeEnvVar('database.host', 'postgres.example.com');
+// Returns: { name: 'DATABASE_HOST', value: 'postgres.example.com' }
+
+const env2 = SecurityUtils.sanitizeEnvVar('app.name', 'secure-demo');
+// Returns: { name: 'APP_NAME', value: 'secure-demo' }
+```
+
+**Security Features**:
+- **Command Injection Prevention**: Blocks `$()`, backticks, `${}` patterns
+- **Control Character Filtering**: Removes dangerous control characters
+- **RFC 1123 Compliance**: Ensures Kubernetes-compatible naming
+- **Length Validation**: Prevents DoS through oversized values (32KB limit)
+
+**Injection Prevention** ✅ Verified:
+```typescript
+// This throws an error
+SecurityUtils.sanitizeEnvVar('cmd', '$(rm -rf /)');
+// Throws: "Environment variable value contains dangerous pattern (command substitution): $(rm -rf /)"
+```
+
+## Image Tag Validation ✅ WORKING
+
+### validateImageTag()
+
+Validates container image tags to prevent supply chain attacks.
+
+```typescript
+import { SecurityUtils } from 'timonel';
+
+// Valid tags ✅
+SecurityUtils.validateImageTag('1.27.0');    // ✅ Semantic version
+SecurityUtils.validateImageTag('v2.1.3');    // ✅ Version with prefix
+SecurityUtils.validateImageTag('abc1234');   // ✅ Git hash
+SecurityUtils.validateImageTag('2023-12-01'); // ✅ Date-based tag
+
+// Invalid tags ❌ (these throw errors)
+SecurityUtils.validateImageTag('latest');    // ❌ Insecure
+SecurityUtils.validateImageTag('dev');       // ❌ Insecure
+SecurityUtils.validateImageTag('master');    // ❌ Insecure
+SecurityUtils.validateImageTag('staging');   // ❌ Insecure
+```
+
+**Blocked Tags**: `latest`, `dev`, `master`, `main`, `staging`, `test`, `prod`, `production`
+
+## Secret Name Generation ✅ WORKING
+
+### generateSecretName()
+
+Generates secure, Kubernetes-compliant secret names.
+
+```typescript
+import { SecurityUtils } from 'timonel';
+
+// Basic usage
+const secretName = SecurityUtils.generateSecretName('My App Config!', 'tls');
+// Result: 'my-app-config-tls'
+
+// Tested examples
+const dbSecret = SecurityUtils.generateSecretName('database', 'credentials');
+// Returns: 'database-credentials'
+
+const appSecret = SecurityUtils.generateSecretName('my-app', 'config');
+// Returns: 'my-app-config'
+
+const sanitized = SecurityUtils.generateSecretName('My App Config!', 'v2');
+// Returns: 'my-app-config-v2'
+```
+
+**Features**:
+- Converts to lowercase
+- Replaces invalid characters with hyphens
+- Ensures RFC 1123 compliance
+- Handles special characters and spaces
 
 ## Path Security
 
@@ -21,28 +116,27 @@ Validates and sanitizes file paths to prevent path traversal attacks:
 ```typescript
 import { SecurityUtils } from 'timonel';
 
-try {
-  // Safe path validation
-  const safePath = SecurityUtils.validatePath(
-    './charts/my-app/chart.ts',
-    process.cwd()
-  );
-  console.log('Safe path:', safePath);
-} catch (error) {
-  console.error('Invalid path:', error.message);
-}
+const safePath = SecurityUtils.validatePath('./charts/app', process.cwd());
 
-// ❌ These will throw errors:
+// ❌ These throw errors:
 // SecurityUtils.validatePath('../../../etc/passwd', process.cwd());
 // SecurityUtils.validatePath('/etc/passwd', process.cwd());
-// SecurityUtils.validatePath('charts/../../../secrets', process.cwd());
 ```
 
 **Security Features:**
 - Detects `../` and `..\\` sequences
 - Prevents URL-encoded traversal (`%2e%2e%2f`)
 - Ensures paths stay within allowed base directory
-- Resolves and normalizes paths for comparison
+
+### sanitizeEnvironmentName()
+
+Validates environment names for safe file operations:
+
+```typescript
+SecurityUtils.sanitizeEnvironmentName('production'); // ✅ OK
+SecurityUtils.sanitizeEnvironmentName('dev-staging'); // ✅ OK
+SecurityUtils.sanitizeEnvironmentName('prod/../secrets'); // ❌ Throws
+```
 
 ## Input Sanitization
 
@@ -51,104 +145,28 @@ try {
 Removes control characters and prevents log injection:
 
 ```typescript
-import { SecurityUtils } from 'timonel';
-
-// Clean log messages
-const userInput = "Hello\r\nWorld\x00\x1F";
-const clean = SecurityUtils.sanitizeLogMessage(userInput);
-console.log(clean); // → "Hello World"
-
-// Prevent log injection
-const maliciousInput = "Normal log\r\n[ERROR] Fake error message";
-const sanitized = SecurityUtils.sanitizeLogMessage(maliciousInput);
-console.log(sanitized); // → "Normal log [ERROR] Fake error message"
+const clean = SecurityUtils.sanitizeLogMessage("Hello\r\nWorld\x00");
+// Result: "Hello World"
 ```
 
-**Removes:**
-- Control characters (ASCII 0-31 and 127)
-- Carriage returns and line feeds
-- Null bytes and other dangerous characters
-
-### sanitizeEnvironmentName()
-
-Validates environment names for safe file operations:
-
-```typescript
-import { SecurityUtils } from 'timonel';
-
-try {
-  // Valid environment names
-  const env1 = SecurityUtils.sanitizeEnvironmentName('production'); // ✅ OK
-  const env2 = SecurityUtils.sanitizeEnvironmentName('dev-staging'); // ✅ OK
-  const env3 = SecurityUtils.sanitizeEnvironmentName('test_env'); // ✅ OK
-  
-  // Invalid names throw errors
-  SecurityUtils.sanitizeEnvironmentName('prod/../secrets'); // ❌ Throws
-  SecurityUtils.sanitizeEnvironmentName('env with spaces'); // ❌ Throws
-  SecurityUtils.sanitizeEnvironmentName(''); // ❌ Throws
-} catch (error) {
-  console.error('Invalid environment name:', error.message);
-}
-```
-
-**Validation Rules:**
-- Only alphanumeric, hyphens, and underscores
-- 1-63 characters length
-- No path traversal sequences
-
-## File Validation
+## File & Template Validation
 
 ### isValidTypeScriptFile()
 
-Ensures only TypeScript files are loaded dynamically:
+Ensures only TypeScript files are loaded:
 
 ```typescript
-import { SecurityUtils } from 'timonel';
-
-// File extension validation
-console.log(SecurityUtils.isValidTypeScriptFile('chart.ts')); // → true
-console.log(SecurityUtils.isValidTypeScriptFile('chart.tsx')); // → true
-console.log(SecurityUtils.isValidTypeScriptFile('chart.js')); // → false
-console.log(SecurityUtils.isValidTypeScriptFile('malicious.exe')); // → false
-
-// Use in dynamic imports
-const filePath = './charts/my-app/chart.ts';
-if (SecurityUtils.isValidTypeScriptFile(filePath)) {
-  // Safe to import
-  const module = await import(filePath);
-} else {
-  throw new Error('Only TypeScript files allowed');
-}
+SecurityUtils.isValidTypeScriptFile('chart.ts'); // true
+SecurityUtils.isValidTypeScriptFile('chart.js'); // false
 ```
-
-## Helm Template Security
 
 ### isValidHelmTemplatePath()
 
-Validates Helm template paths to prevent template injection:
+Validates Helm template paths:
 
 ```typescript
-import { SecurityUtils } from 'timonel';
-
-// Valid Helm paths
-console.log(SecurityUtils.isValidHelmTemplatePath('image.tag')); // → true
-console.log(SecurityUtils.isValidHelmTemplatePath('database.host')); // → true
-console.log(SecurityUtils.isValidHelmTemplatePath('app.config-map')); // → true
-
-// Invalid paths
-console.log(SecurityUtils.isValidHelmTemplatePath('{{ malicious }}')); // → false
-console.log(SecurityUtils.isValidHelmTemplatePath('path with spaces')); // → false
-console.log(SecurityUtils.isValidHelmTemplatePath('')); // → false
-
-// Use with valuesRef
-import { valuesRef } from 'timonel';
-
-function safeValuesRef(path: string): string {
-  if (!SecurityUtils.isValidHelmTemplatePath(path)) {
-    throw new Error(`Invalid Helm template path: ${path}`);
-  }
-  return valuesRef(path);
-}
+SecurityUtils.isValidHelmTemplatePath('image.tag'); // true
+SecurityUtils.isValidHelmTemplatePath('{{ malicious }}'); // false
 ```
 
 ## Chart Name Validation
@@ -158,165 +176,37 @@ function safeValuesRef(path: string): string {
 Validates chart names according to Helm RFC 1123 rules:
 
 ```typescript
-import { SecurityUtils } from 'timonel';
-
-// Valid chart names
-console.log(SecurityUtils.isValidChartName('my-app')); // → true
-console.log(SecurityUtils.isValidChartName('wordpress')); // → true
-console.log(SecurityUtils.isValidChartName('app-v2')); // → true
-
-// Invalid chart names
-console.log(SecurityUtils.isValidChartName('My-App')); // → false (uppercase)
-console.log(SecurityUtils.isValidChartName('app_name')); // → false (underscore)
-console.log(SecurityUtils.isValidChartName('-app')); // → false (starts with hyphen)
-console.log(SecurityUtils.isValidChartName('app-')); // → false (ends with hyphen)
-
-// Use in chart creation
-function createChart(name: string) {
-  if (!SecurityUtils.isValidChartName(name)) {
-    throw new Error('Invalid chart name: must be RFC 1123 compliant');
-  }
-  // Proceed with chart creation
-}
+SecurityUtils.isValidChartName('my-app'); // true
+SecurityUtils.isValidKubernetesName('My-App'); // false
 ```
 
-### isValidSubchartName()
-
-Validates subchart names (same rules as chart names):
+## Complete Example
 
 ```typescript
-import { SecurityUtils } from 'timonel';
+import { Rutter, SecurityUtils } from 'timonel';
 
-// Validate subchart names
-const subchartName = 'database';
-if (SecurityUtils.isValidSubchartName(subchartName)) {
-  // Add to umbrella chart
-  umbrella.addSubchart(subchartName);
-}
+// Validate image tag
+SecurityUtils.validateImageTag('1.25.3');
+
+// Sanitize environment variables
+const env1 = SecurityUtils.sanitizeEnvVar('database.host', 'postgres.example.com');
+const env2 = SecurityUtils.sanitizeEnvVar('app.name', 'secure-demo');
+
+// Generate secret name
+const secretName = SecurityUtils.generateSecretName('my-app', 'config');
+
+// Create secure deployment
+const rutter = new Rutter({
+  meta: { name: 'secure-app', version: '1.0.0' }
+});
+
+rutter.addDeployment({
+  name: 'web-app',
+  image: 'nginx:1.25.3', // Validated tag
+  env: [env1, env2], // Sanitized env vars
+  secrets: [{ name: secretName }] // Generated secret name
+});
 ```
-
-## CLI Integration
-
-The Timonel CLI uses these security utilities internally:
-
-```typescript
-// Path validation in CLI commands
-const chartPath = SecurityUtils.validatePath(
-  path.join(projectDir, 'chart.ts'),
-  process.cwd()
-);
-
-// Chart name validation
-if (!SecurityUtils.isValidChartName(chartName)) {
-  console.error('Invalid chart name: must be RFC 1123 compliant');
-  process.exit(1);
-}
-
-// Log sanitization
-console.log(SecurityUtils.sanitizeLogMessage(`Chart created: ${chartPath}`));
-```
-
-## Best Practices
-
-### 1. Always Validate User Input
-
-```typescript
-// ✅ Good: Validate before use
-function processChart(name: string, path: string) {
-  if (!SecurityUtils.isValidChartName(name)) {
-    throw new Error('Invalid chart name');
-  }
-  
-  const safePath = SecurityUtils.validatePath(path, process.cwd());
-  // Proceed with safe inputs
-}
-
-// ❌ Bad: Use input directly
-function processChart(name: string, path: string) {
-  // Direct use without validation
-  fs.readFileSync(path); // Vulnerable to path traversal
-}
-```
-
-### 2. Sanitize All Log Output
-
-```typescript
-// ✅ Good: Sanitize log messages
-function logError(userMessage: string) {
-  const clean = SecurityUtils.sanitizeLogMessage(userMessage);
-  console.error(`Error: ${clean}`);
-}
-
-// ❌ Bad: Log user input directly
-function logError(userMessage: string) {
-  console.error(`Error: ${userMessage}`); // Vulnerable to log injection
-}
-```
-
-### 3. Validate File Extensions
-
-```typescript
-// ✅ Good: Check file types
-function loadModule(filePath: string) {
-  if (!SecurityUtils.isValidTypeScriptFile(filePath)) {
-    throw new Error('Only TypeScript files allowed');
-  }
-  return import(filePath);
-}
-
-// ❌ Bad: Load any file
-function loadModule(filePath: string) {
-  return import(filePath); // Could load malicious files
-}
-```
-
-### 4. Use Centralized Validation
-
-```typescript
-// ✅ Good: Centralized security checks
-class ChartManager {
-  createChart(name: string, path: string) {
-    // All validation in one place
-    if (!SecurityUtils.isValidChartName(name)) {
-      throw new Error('Invalid chart name');
-    }
-    
-    const safePath = SecurityUtils.validatePath(path, this.baseDir);
-    
-    if (!SecurityUtils.isValidTypeScriptFile(safePath)) {
-      throw new Error('Invalid file type');
-    }
-    
-    // Proceed with validated inputs
-  }
-}
-```
-
-## Security Considerations
-
-### Path Traversal Prevention
-
-- Always use `validatePath()` for user-provided paths
-- Never trust relative paths from user input
-- Validate against a known safe base directory
-
-### Input Sanitization
-
-- Sanitize all user input before logging
-- Remove control characters that could break terminals
-- Prevent log injection attacks
-
-### File Type Validation
-
-- Only allow expected file extensions
-- Validate before dynamic imports
-- Use allowlists, not blocklists
-
-### Template Security
-
-- Validate Helm template paths
-- Prevent template injection attacks
-- Use safe character sets for paths
 
 ## Error Handling
 
@@ -326,18 +216,12 @@ All SecurityUtils methods throw descriptive errors:
 try {
   SecurityUtils.validatePath(userPath, baseDir);
 } catch (error) {
-  if (error.message.includes('path traversal')) {
-    // Handle traversal attempt
-  } else if (error.message.includes('must be within')) {
-    // Handle out-of-bounds path
-  }
-  // Log sanitized error
   console.error(SecurityUtils.sanitizeLogMessage(error.message));
 }
 ```
 
 ## Next Steps
 
-- **[CLI Commands](CLI-Commands)** - See security in CLI usage
+- **[API Reference](API-Reference)** - Complete method signatures
 - **[Best Practices](Best-Practices)** - Security best practices
 - **[Developer Guide](Developer-Guide)** - Secure development patterns

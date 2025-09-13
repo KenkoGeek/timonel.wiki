@@ -2,22 +2,13 @@
 
 ## Requirements
 
-- **Node.js 20+** (Corepack enabled)
+- **Node.js 18+** 
 - **npm**, **yarn**, or **pnpm**
-- **Helm** (optional, for packaging and validation)
+- **TypeScript** (for development)
 
 ## Install Timonel
 
-### Global Installation (Recommended)
-```bash
-# Install globally for CLI access
-npm install -g timonel
-
-# Verify installation
-tl --version
-```
-
-### Local Installation
+### Project Installation (Recommended)
 ```bash
 # Using npm
 npm install timonel
@@ -29,30 +20,54 @@ yarn add timonel
 pnpm add timonel
 ```
 
-## Development Setup
-
-For contributing to Timonel, see the **[Developer Guide](https://github.com/KenkoGeek/timonel/wiki/Developer-Guide)** for complete setup instructions including:
-
-- Development environment setup
-- Git hooks configuration
-- Quality standards and testing
-- Contribution workflow
-
-**Quick development setup:**
+### TypeScript Setup
 ```bash
-git clone https://github.com/KenkoGeek/timonel.git
-cd timonel
-corepack enable && corepack prepare pnpm@latest --activate
-pnpm install && pnpm dlx husky init
-pnpm ci:check  # Verify setup
+# Install TypeScript if not already installed
+npm install -D typescript @types/node
+
+# Install cdk8s dependencies
+npm install cdk8s constructs
 ```
+
+## Verify Installation
+
+Create a simple test file:
+
+```typescript
+// test-chart.ts
+import { Rutter } from 'timonel';
+
+const rutter = new Rutter({
+  meta: { name: 'test-app', version: '1.0.0' }
+});
+
+rutter.addDeployment({
+  name: 'nginx',
+  image: 'nginx:1.27',
+  replicas: 1,
+  containerPort: 80
+});
+
+rutter.write('./charts/test-app');
+console.log('Chart generated successfully!');
+```
+
+Run the test:
+```bash
+npx ts-node test-chart.ts
+```
+
+You should see:
+- `charts/test-app/` directory created
+- `Chart.yaml` and `values.yaml` files
+- `templates/` directory with Kubernetes manifests
 
 ## Optional: Install Helm
 
-Helm is required for:
-- Chart packaging (`tl package`)
-- Chart validation (`tl validate`)
-- Chart deployment (`tl deploy`)
+Helm is useful for:
+- Deploying generated charts
+- Validating chart structure
+- Packaging for distribution
 
 ### Install Helm
 ```bash
@@ -66,27 +81,40 @@ choco install kubernetes-helm
 curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 ```
 
-### Verify Installation
+## Development Setup
+
+For contributing to Timonel:
+
 ```bash
-helm version
+git clone https://github.com/KenkoGeek/timonel.git
+cd timonel
+npm install
+npm run build
+npm test
 ```
 
-## Verify Timonel Installation
+## Troubleshooting
 
+### Common Issues
+
+**TypeScript errors**: Ensure you have TypeScript installed and configured
 ```bash
-# Check CLI is available
-tl --version
+npm install -D typescript
+npx tsc --init
+```
 
-# Create a test project
-tl init test-chart
-cd charts/test-chart
+**Module not found**: Verify Timonel is installed in your project
+```bash
+npm list timonel
+```
 
-# Generate chart
-tl synth . ./dist
+**cdk8s errors**: Install required cdk8s dependencies
+```bash
+npm install cdk8s constructs
 ```
 
 ## Next Steps
 
 - **[Quick Start](Quick-Start)** - Create your first chart
-- **[CLI Commands](CLI-Commands)** - Learn the CLI
-- **[Basic Examples](Basic-Examples)** - See examples
+- **[Basic Examples](Basic-Examples)** - See example patterns
+- **[Chart Configuration](Chart-Configuration)** - Learn chart setup

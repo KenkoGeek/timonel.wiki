@@ -2,6 +2,47 @@
 
 Implement Zero Trust network security with NetworkPolicies in Kubernetes.
 
+## Basic NetworkPolicy Example
+
+### addNetworkPolicy
+
+Creates a general NetworkPolicy with custom ingress/egress rules.
+
+```typescript
+import { Rutter } from 'timonel';
+
+const rutter = new Rutter({
+  meta: { name: 'network-policy-example', version: '1.0.0' }
+});
+
+rutter.addNetworkPolicy({
+  name: 'custom-policy',
+  podSelector: { 
+    matchLabels: { app: 'web' } 
+  },
+  policyTypes: ['Ingress', 'Egress'],
+  ingress: [
+    {
+      ports: [{ port: 80, protocol: 'TCP' }],
+      podSelector: { matchLabels: { tier: 'frontend' } }
+    }
+  ],
+  egress: [
+    {
+      ports: [{ port: 5432, protocol: 'TCP' }],
+      podSelector: { matchLabels: { app: 'database' } }
+    }
+  ]
+});
+```
+
+**Parameters**:
+- `name`: NetworkPolicy name
+- `podSelector`: Pods to apply policy to
+- `policyTypes`: Array of 'Ingress' and/or 'Egress'
+- `ingress`: Ingress rules (optional)
+- `egress`: Egress rules (optional)
+
 ## Zero Trust Approach
 
 Start with deny-all policies and explicitly allow required traffic:
@@ -235,5 +276,5 @@ kubectl logs -f -n kube-system -l app=calico-node
 ## Next Steps
 
 - **[Kubernetes Resources](Kubernetes-Resources)** - Basic resource types
-- **[Multi-Cloud Support](Multi-Cloud-Support)** - Cloud-specific security
+- **[Multi-Cloud Support](AWS-Integration)** - Cloud-specific security
 - **[Examples](Examples)** - Complete security implementations

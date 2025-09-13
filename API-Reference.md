@@ -1,6 +1,6 @@
 # API Reference
 
-Complete reference for all Timonel classes, methods, and functions.
+Complete technical reference for all Timonel classes, methods, and functions.
 
 ## Core Classes
 
@@ -9,164 +9,52 @@ Complete reference for all Timonel classes, methods, and functions.
 Main class for generating Helm charts with cdk8s.
 
 ```typescript
-import { Rutter } from 'timonel';
-
-const rutter = new Rutter({
-  meta: { name: 'my-app', version: '1.0.0' },
-  defaultValues: { replicas: 3 },
-  envValues: { dev: { replicas: 1 } }
-});
+constructor(options: RutterOptions)
 ```
 
 #### Core Workloads
 
 ```typescript
-// Deployment
-rutter.addDeployment({
-  name: 'web-app',
-  image: 'nginx:1.27',
-  replicas: 3,
-  containerPort: 80
-});
-
-// DaemonSet
-rutter.addDaemonSet({
-  name: 'log-collector',
-  image: 'fluentd:v1.16',
-  hostNetwork: true,
-  tolerations: [{ operator: 'Exists' }]
-});
-
-// StatefulSet
-rutter.addStatefulSet({
-  name: 'database',
-  image: 'postgres:15',
-  replicas: 3,
-  containerPort: 5432,
-  volumeClaimTemplates: [{
-    name: 'data',
-    size: '10Gi',
-    storageClass: 'fast-ssd'
-  }]
-});
-
-// Job
-rutter.addJob({
-  name: 'data-migration',
-  image: 'migrate:latest',
-  completions: 1,
-  backoffLimit: 3
-});
+addDeployment(spec: DeploymentSpec): ApiObject
+addDaemonSet(spec: DaemonSetSpec): ApiObject
+addStatefulSet(spec: StatefulSetSpec): ApiObject
+addJob(spec: JobSpec): ApiObject
+addCronJob(spec: CronJobSpec): ApiObject
 ```
 
 #### Networking & Configuration
 
 ```typescript
-// Service
-rutter.addService({
-  name: 'web-service',
-  port: 80,
-  targetPort: 8080,
-  type: 'ClusterIP'
-});
-
-// ConfigMap
-rutter.addConfigMap({
-  name: 'app-config',
-  data: {
-    'config.yaml': 'key: value',
-    'database.url': 'postgres://localhost:5432/db'
-  }
-});
-
-// Secret
-rutter.addSecret({
-  name: 'app-secrets',
-  data: {
-    'password': 'c2VjcmV0', // base64 encoded
-    'api-key': 'YWJjZGVmZ2g='
-  }
-});
+addService(spec: ServiceSpec): ApiObject
+addIngress(spec: IngressSpec): ApiObject
+addConfigMap(spec: ConfigMapSpec): ApiObject
+addSecret(spec: SecretSpec): ApiObject
+addNetworkPolicy(spec: NetworkPolicySpec): ApiObject
 ```
 
 #### RBAC
 
 ```typescript
-// ServiceAccount
-rutter.addServiceAccount({
-  name: 'app-sa',
-  annotations: {
-    'eks.amazonaws.com/role-arn': 'arn:aws:iam::123456789012:role/MyRole'
-  }
-});
-
-// Role
-rutter.addRole({
-  name: 'pod-reader',
-  rules: [{
-    apiGroups: [''],
-    resources: ['pods'],
-    verbs: ['get', 'list']
-  }]
-});
-
-// ClusterRole
-rutter.addClusterRole({
-  name: 'cluster-admin',
-  rules: [{
-    apiGroups: ['*'],
-    resources: ['*'],
-    verbs: ['*']
-  }]
-});
-
-// RoleBinding
-rutter.addRoleBinding({
-  name: 'read-pods',
-  roleRef: { name: 'pod-reader', kind: 'Role' },
-  subjects: [{ name: 'app-sa', kind: 'ServiceAccount' }]
-});
-
-// ClusterRoleBinding
-rutter.addClusterRoleBinding({
-  name: 'cluster-admin-binding',
-  roleRef: { name: 'cluster-admin', kind: 'ClusterRole' },
-  subjects: [{ name: 'admin-sa', kind: 'ServiceAccount' }]
-});
+addServiceAccount(spec: ServiceAccountSpec): ApiObject
+addRole(spec: RoleSpec): ApiObject
+addClusterRole(spec: ClusterRoleSpec): ApiObject
+addRoleBinding(spec: RoleBindingSpec): ApiObject
+addClusterRoleBinding(spec: ClusterRoleBindingSpec): ApiObject
 ```
 
 #### Storage
 
 ```typescript
-// PersistentVolume
-rutter.addPersistentVolume({
-  name: 'shared-storage',
-  capacity: '100Gi',
-  accessModes: ['ReadWriteMany'],
-  storageClass: 'nfs',
-  nfs: {
-    server: '192.168.1.100',
-    path: '/shared'
-  }
-});
+addPersistentVolume(spec: PersistentVolumeSpec): ApiObject
+addPersistentVolumeClaim(spec: PersistentVolumeClaimSpec): ApiObject
+addStorageClass(spec: StorageClassSpec): ApiObject
+```
 
-// PersistentVolumeClaim
-rutter.addPersistentVolumeClaim({
-  name: 'data-claim',
-  size: '50Gi',
-  accessModes: ['ReadWriteOnce'],
-  storageClass: 'fast-ssd'
-});
+#### Auto-scaling
 
-// StorageClass
-rutter.addStorageClass({
-  name: 'fast-ssd',
-  provisioner: 'kubernetes.io/aws-ebs',
-  parameters: {
-    type: 'gp3',
-    fsType: 'ext4'
-  }
-});
+```typescript
+addHorizontalPodAutoscaler(spec: HPASpec): ApiObject
+addVerticalPodAutoscaler(spec: VPASpec): ApiObject
 ```
 
 ### UmbrellaRutter
@@ -174,21 +62,9 @@ rutter.addStorageClass({
 Manages umbrella charts with multiple subcharts.
 
 ```typescript
-import { UmbrellaRutter } from 'timonel';
-
-const umbrella = new UmbrellaRutter({
-  meta: { name: 'my-platform', version: '1.0.0' },
-  subcharts: [
-    { name: 'frontend', chart: frontendRutter },
-    { name: 'backend', chart: backendRutter },
-    { name: 'database', chart: databaseRutter }
-  ],
-  globalValues: {
-    image: { registry: 'my-registry.com' }
-  }
-});
-
-umbrella.write('./charts/my-platform');
+constructor(options: UmbrellaRutterOptions)
+addSubchart(name: string, chart: Rutter): void
+write(outDir: string): void
 ```
 
 ### HelmChartWriter
@@ -196,24 +72,7 @@ umbrella.write('./charts/my-platform');
 Writes Helm chart files to filesystem.
 
 ```typescript
-import { HelmChartWriter } from 'timonel';
-
-HelmChartWriter.write({
-  outDir: './charts/my-app',
-  meta: {
-    name: 'my-app',
-    version: '1.0.0',
-    description: 'My application'
-  },
-  defaultValues: { replicas: 3 },
-  envValues: {
-    dev: { replicas: 1 },
-    prod: { replicas: 5 }
-  },
-  assets: [], // cdk8s generated assets
-  helpersTpl: '{{/* Custom helpers */}}',
-  notesTpl: 'Application deployed successfully!'
-});
+static write(options: HelmChartWriteOptions): void
 ```
 
 ### SecurityUtils
@@ -221,26 +80,16 @@ HelmChartWriter.write({
 Security validation and sanitization utilities.
 
 ```typescript
-import { SecurityUtils } from 'timonel';
-
-// Environment variable sanitization
-const { name, value } = SecurityUtils.sanitizeEnvVar('app-name', 'my-app');
-// Result: { name: 'APP_NAME', value: 'my-app' }
-
-// Image tag validation
-SecurityUtils.validateImageTag('1.27.0'); // ✅ Valid
-SecurityUtils.validateImageTag('latest'); // ❌ Throws error
-
-// Secret name generation
-const secretName = SecurityUtils.generateSecretName('My App Config!', 'tls');
-// Result: 'my-app-config-tls'
-
-// Path validation
-const safePath = SecurityUtils.validatePath('./charts/app', process.cwd());
-
-// Name validation
-SecurityUtils.isValidChartName('my-app'); // true
-SecurityUtils.isValidKubernetesName('My-App'); // false
+static sanitizeEnvVar(name: string, value: string): { name: string; value: string }
+static validateImageTag(tag: string): boolean
+static generateSecretName(baseName: string, suffix?: string): string
+static validatePath(path: string, baseDir: string): string
+static sanitizeLogMessage(message: string): string
+static sanitizeEnvironmentName(name: string): string
+static isValidTypeScriptFile(filePath: string): boolean
+static isValidHelmTemplatePath(path: string): boolean
+static isValidChartName(name: string): boolean
+static isValidKubernetesName(name: string): boolean
 ```
 
 ## Cloud Resources
@@ -248,112 +97,29 @@ SecurityUtils.isValidKubernetesName('My-App'); // false
 ### AWS Resources
 
 ```typescript
-// EBS StorageClass
-rutter.addAWSEBSStorageClass({
-  name: 'gp3-storage',
-  volumeType: 'gp3',
-  fsType: 'ext4',
-  encrypted: true
-});
-
-// EFS StorageClass
-rutter.addAWSEFSStorageClass({
-  name: 'efs-storage',
-  fileSystemId: 'fs-12345678',
-  accessPoints: [{ accessPointId: 'fsap-12345678' }]
-});
-
-// ALB Ingress
-rutter.addAWSALBIngress({
-  name: 'app-ingress',
-  host: 'app.example.com',
-  serviceName: 'app-service',
-  servicePort: 80,
-  certificateArn: 'arn:aws:acm:us-east-1:123456789012:certificate/12345678'
-});
-
-// IRSA ServiceAccount
-rutter.addAWSIRSAServiceAccount({
-  name: 'app-sa',
-  roleArn: 'arn:aws:iam::123456789012:role/MyAppRole'
-});
+addAWSEBSStorageClass(spec: AWSEBSStorageClassSpec): ApiObject
+addAWSEFSStorageClass(spec: AWSEFSStorageClassSpec): ApiObject
+addAWSALBIngress(spec: AWSALBIngressSpec): ApiObject
+addAWSIRSAServiceAccount(spec: AWSIRSAServiceAccountSpec): ApiObject
 ```
 
 ### Azure Resources
 
 ```typescript
-// Azure Disk StorageClass
-rutter.addAzureDiskStorageClass({
-  name: 'premium-disk',
-  skuName: 'Premium_LRS',
-  cachingMode: 'ReadOnly'
-});
-
-// Azure Files StorageClass
-rutter.addAzureFileStorageClass({
-  name: 'azure-files',
-  skuName: 'Standard_LRS',
-  protocol: 'SMB'
-});
-
-// AGIC Ingress
-rutter.addAzureApplicationGatewayIngress({
-  name: 'app-ingress',
-  host: 'app.example.com',
-  serviceName: 'app-service',
-  servicePort: 80
-});
-
-// Key Vault SecretProviderClass
-rutter.addAzureKeyVaultSecretProviderClass({
-  name: 'app-secrets',
-  keyVaultName: 'my-keyvault',
-  tenantId: '12345678-1234-1234-1234-123456789012',
-  objects: [{
-    objectName: 'database-password',
-    objectType: 'secret'
-  }]
-});
-
-// ACR ServiceAccount
-rutter.addAzureACRServiceAccount({
-  name: 'acr-sa',
-  registryName: 'myregistry',
-  resourceGroup: 'my-rg'
-});
+addAzureDiskStorageClass(spec: AzureDiskStorageClassSpec): ApiObject
+addAzureFileStorageClass(spec: AzureFileStorageClassSpec): ApiObject
+addAzureApplicationGatewayIngress(spec: AzureAGICIngressSpec): ApiObject
+addAzureKeyVaultSecretProviderClass(spec: AzureKeyVaultSpec): ApiObject
+addAzureACRServiceAccount(spec: AzureACRServiceAccountSpec): ApiObject
 ```
 
 ### GCP Resources
 
 ```typescript
-// Persistent Disk StorageClass
-rutter.addGCPPersistentDiskStorageClass({
-  name: 'ssd-storage',
-  type: 'pd-ssd',
-  replicationType: 'regional-pd'
-});
-
-// Filestore StorageClass
-rutter.addGCPFilestoreStorageClass({
-  name: 'filestore',
-  tier: 'STANDARD',
-  network: 'default'
-});
-
-// GCE Ingress
-rutter.addGCPGCEIngress({
-  name: 'app-ingress',
-  host: 'app.example.com',
-  serviceName: 'app-service',
-  servicePort: 80,
-  staticIPName: 'app-ip'
-});
-
-// Workload Identity ServiceAccount
-rutter.addGCPWorkloadIdentityServiceAccount({
-  name: 'app-sa',
-  googleServiceAccount: 'app-sa@my-project.iam.gserviceaccount.com'
-});
+addGCPPersistentDiskStorageClass(spec: GCPPDStorageClassSpec): ApiObject
+addGCPFilestoreStorageClass(spec: GCPFilestoreStorageClassSpec): ApiObject
+addGCPGCEIngress(spec: GCPGCEIngressSpec): ApiObject
+addGCPWorkloadIdentityServiceAccount(spec: GCPWorkloadIdentitySpec): ApiObject
 ```
 
 ## Utility Functions
@@ -361,91 +127,133 @@ rutter.addGCPWorkloadIdentityServiceAccount({
 ### Helm Template Functions
 
 ```typescript
-import { valuesRef, quote, indent, conditionalRef, base64Ref } from 'timonel';
-
-// Basic references
-const image = valuesRef('image.repository'); // {{ .Values.image.repository }}
-const port = requiredValuesRef('service.port', 'Service port is required');
-
-// Advanced functions (v2.6.0+)
-const secretName = conditionalRef('database.secretName', 'database.enabled');
-const dbUrl = defaultRef('database.url', 'postgres://localhost:5432/db');
-const encodedPassword = base64Ref('database.password');
-const configJson = jsonRef('app.config');
-
-// Formatting
-const quotedValue = quote(valuesRef('app.name'));
-const indentedConfig = indent(4, valuesRef('app.config'));
+valuesRef(path: string): string
+requiredValuesRef(path: string, message: string): string
+conditionalRef(path: string, condition: string): string
+defaultRef(path: string, defaultValue: string): string
+base64Ref(path: string): string
+jsonRef(path: string): string
+quote(value: string): string
+indent(spaces: number, content: string): string
 ```
 
 ### Resource Naming
 
 ```typescript
-import { getResourceName, generateManifestName, sanitizeKubernetesName } from 'timonel';
-
-// Extract resource name
-const name = getResourceName(kubernetesResource);
-
-// Generate manifest filename
-const filename = generateManifestName(resource, 'kebab-case');
-
-// Sanitize names
-const safeName = sanitizeKubernetesName('My App Name!'); // 'my-app-name'
+getResourceName(resource: ApiObject): string
+generateManifestName(resource: ApiObject, format: 'kebab-case' | 'camelCase'): string
+sanitizeKubernetesName(name: string): string
 ```
 
 ### Pod Templates
 
 ```typescript
-import { createSecurePodTemplate, createWorkloadPodTemplate } from 'timonel';
-
-// Secure pod template
-const securePod = createSecurePodTemplate({
-  name: 'secure-app',
-  image: 'nginx:1.27',
-  securityProfile: 'restricted',
-  resources: {
-    requests: { cpu: '100m', memory: '128Mi' },
-    limits: { cpu: '500m', memory: '512Mi' }
-  }
-});
-
-// Workload pod template
-const workloadPod = createWorkloadPodTemplate({
-  name: 'worker',
-  image: 'worker:latest',
-  workloadType: 'batch',
-  env: [{ name: 'WORKER_TYPE', value: 'batch' }]
-});
+createSecurePodTemplate(spec: SecurePodTemplateSpec): PodTemplateSpec
+createWorkloadPodTemplate(spec: WorkloadPodTemplateSpec): PodTemplateSpec
 ```
 
 ### Helm Helpers
 
 ```typescript
-import { formatHelpers, getDefaultHelpers, STANDARD_HELPERS } from 'timonel';
-
-// Get default helpers for cloud provider
-const awsHelpers = getDefaultHelpers('aws');
-const azureHelpers = getDefaultHelpers('azure');
-const gcpHelpers = getDefaultHelpers('gcp');
-
-// Format helpers for _helpers.tpl
-const helpersTemplate = formatHelpers(STANDARD_HELPERS);
-
-// Generate complete helpers template
-const template = generateHelpersTemplate(awsHelpers, 'aws');
+formatHelpers(helpers: HelperFunction[]): string
+getDefaultHelpers(provider: 'aws' | 'azure' | 'gcp'): HelperFunction[]
+generateHelpersTemplate(helpers: HelperFunction[], provider: string): string
 ```
 
-## Factory Functions
+## Type Definitions
+
+### Core Types
 
 ```typescript
-import { Rutter } from 'timonel';
+interface RutterOptions {
+  meta: ChartMeta;
+  defaultValues?: Record<string, any>;
+  envValues?: Record<string, Record<string, any>>;
+}
 
-// Create umbrella chart
-const umbrella = new Rutter({
-  meta: { name: 'platform', version: '1.0.0' },
-  defaultValues: {
-    frontend: { /* frontend values */ },
-    backend: { /* backend values */ }
-  }
-});
+interface ChartMeta {
+  name: string;
+  version: string;
+  description?: string;
+  keywords?: string[];
+  home?: string;
+  sources?: string[];
+  maintainers?: Maintainer[];
+}
+
+interface DeploymentSpec {
+  name: string;
+  image: string;
+  replicas?: number;
+  containerPort?: number;
+  env?: EnvVar[];
+  resources?: ResourceRequirements;
+  securityContext?: SecurityContext;
+}
+```
+
+### Cloud Provider Types
+
+```typescript
+interface AWSEBSStorageClassSpec {
+  name: string;
+  volumeType: 'gp2' | 'gp3' | 'io1' | 'io2';
+  fsType?: string;
+  encrypted?: boolean;
+  parameters?: Record<string, string>;
+}
+
+interface AzureDiskStorageClassSpec {
+  name: string;
+  skuName: 'Standard_LRS' | 'Premium_LRS' | 'StandardSSD_LRS';
+  cachingMode?: 'None' | 'ReadOnly' | 'ReadWrite';
+  parameters?: Record<string, string>;
+}
+
+interface GCPPDStorageClassSpec {
+  name: string;
+  type: 'pd-standard' | 'pd-ssd' | 'pd-balanced';
+  replicationType?: 'none' | 'regional-pd';
+  parameters?: Record<string, string>;
+}
+```
+
+### Security Types
+
+```typescript
+interface SecurityContext {
+  runAsNonRoot?: boolean;
+  runAsUser?: number;
+  runAsGroup?: number;
+  fsGroup?: number;
+  capabilities?: Capabilities;
+  readOnlyRootFilesystem?: boolean;
+  allowPrivilegeEscalation?: boolean;
+}
+
+interface SecurePodTemplateSpec {
+  name: string;
+  image: string;
+  securityProfile: 'baseline' | 'restricted';
+  resources: ResourceRequirements;
+  env?: EnvVar[];
+}
+```
+
+## Constants
+
+```typescript
+const STANDARD_HELPERS: HelperFunction[]
+const AWS_HELPERS: HelperFunction[]
+const AZURE_HELPERS: HelperFunction[]
+const GCP_HELPERS: HelperFunction[]
+```
+
+## Error Types
+
+```typescript
+class TimonelError extends Error
+class ValidationError extends TimonelError
+class SecurityError extends TimonelError
+class ChartWriteError extends TimonelError
 ```

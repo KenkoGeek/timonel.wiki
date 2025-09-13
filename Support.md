@@ -13,7 +13,7 @@ Get help with Timonel through various channels and resources.
 ### API Documentation
 - **[Chart Configuration](Chart-Configuration)** - Chart setup and values
 - **[Kubernetes Resources](Kubernetes-Resources)** - Available resource helpers
-- **[Multi-Cloud Support](Multi-Cloud-Support)** - AWS, Azure, GCP features
+- **[Multi-Cloud Support](AWS-Integration)** - AWS, Azure, GCP features
 - **[Network Security](Network-Security)** - NetworkPolicy patterns
 
 ## 🐛 Reporting Issues
@@ -87,7 +87,7 @@ Use our **[Feature Request Template](https://github.com/KenkoGeek/timonel/issues
 4. Generate with `tl synth charts/my-app charts/my-app-dist`
 
 #### "How do I add AWS/Azure resources?"
-See **[Multi-Cloud Support](Multi-Cloud-Support)** for:
+See **[Multi-Cloud Support](AWS-Integration)** for:
 - AWS IRSA, EBS, ALB examples
 - Azure Disk, AGIC examples
 - Cloud-specific best practices

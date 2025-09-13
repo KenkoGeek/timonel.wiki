@@ -649,6 +649,6 @@ kubectl describe pdb app-pdb
 ## Next Steps
 
 - **[Kubernetes Resources](Kubernetes-Resources)** - Learn about all available resources
-- **[Multi-Cloud Support](Multi-Cloud-Support)** - Cloud-specific auto-scaling features
+- **[Multi-Cloud Support](AWS-Integration)** - Cloud-specific auto-scaling features
 - **[Basic Examples](Basic-Examples)** - See auto-scaling in complete examples
 - **[Best Practices](Best-Practices)** - Production deployment patterns

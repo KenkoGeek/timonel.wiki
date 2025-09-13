@@ -29,10 +29,10 @@ Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by categor
 |--------|---------|--------------|--------|
 | `addService()` | Service discovery | [Service-Example.md](Service-Example.md) | ✅ Tested |
 | `addIngress()` | HTTP routing | [Ingress-Example.md](Ingress-Example.md) | ✅ Tested |
-| `addNetworkPolicy()` | Network security | [NetworkPolicy-Example.md](NetworkPolicy-Example.md) | ✅ Tested |
-| `addDenyAllNetworkPolicy()` | Default deny | [DenyAllNetworkPolicy-Example.md](DenyAllNetworkPolicy-Example.md) | ✅ Tested |
-| `addAllowFromPodsNetworkPolicy()` | Pod-to-pod access | [AllowFromPodsNetworkPolicy-Example.md](AllowFromPodsNetworkPolicy-Example.md) | ✅ Tested |
-| `addAllowFromNamespaceNetworkPolicy()` | Namespace access | [AllowFromNamespaceNetworkPolicy-Example.md](AllowFromNamespaceNetworkPolicy-Example.md) | ✅ Tested |
+| `addNetworkPolicy()` | Network security | [Network-Security.md](Network-Security.md) | ✅ Tested |
+| `addDenyAllNetworkPolicy()` | Default deny | [DenyAllNetwork-Security.md](DenyAllNetwork-Security.md) | ✅ Tested |
+| `addAllowFromPodsNetworkPolicy()` | Pod-to-pod access | [AllowFromPodsNetwork-Security.md](AllowFromPodsNetwork-Security.md) | ✅ Tested |
+| `addAllowFromNamespaceNetworkPolicy()` | Namespace access | [AllowFromNamespaceNetwork-Security.md](AllowFromNamespaceNetwork-Security.md) | ✅ Tested |
 
 ### Storage
 | Helper | Purpose | Example File | Status |

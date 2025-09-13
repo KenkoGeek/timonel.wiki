@@ -12,7 +12,7 @@
 ### Networking
 - **[Service](Service-Example.md)** - Service discovery
 - **[Ingress](Ingress-Example.md)** - HTTP routing
-- **[NetworkPolicy](NetworkPolicy-Example.md)** - Network security
+- **[Network Security](Network-Security.md)** - NetworkPolicy examples and Zero Trust patterns
 
 ### Storage
 - **[StorageClass](StorageClass-Example.md)** - Storage configuration
@@ -48,9 +48,9 @@
 - **GCP Persistent Disk StorageClass** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki/Contributing))
 
 ## Network Policies
-- **[DenyAllNetworkPolicy](DenyAllNetworkPolicy-Example.md)** - Default deny
-- **[AllowFromPodsNetworkPolicy](AllowFromPodsNetworkPolicy-Example.md)** - Pod-to-pod access
-- **[AllowFromNamespaceNetworkPolicy](AllowFromNamespaceNetworkPolicy-Example.md)** - Namespace access
+- **[DenyAllNetworkPolicy](DenyAllNetwork-Security.md)** - Default deny
+- **[AllowFromPodsNetworkPolicy](AllowFromPodsNetwork-Security.md)** - Pod-to-pod access
+- **[AllowFromNamespaceNetworkPolicy](AllowFromNamespaceNetwork-Security.md)** - Namespace access
 
 ## Advanced Features
 - **[Advanced Utilities](Advanced-Utilities-Example.md)** - Advanced classes and utilities

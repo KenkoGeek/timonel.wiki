@@ -501,4 +501,4 @@ envValues: {
 - **[Chart Configuration](Chart-Configuration)** - Configure chart metadata and values
 - **[Kubernetes Resources](Kubernetes-Resources)** - Add resources to your charts
 - **[Basic Examples](Basic-Examples)** - See templating in action
-- **[Multi-Cloud Support](Multi-Cloud-Support)** - Cloud-specific templating patterns
+- **[Multi-Cloud Support](AWS-Integration)** - Cloud-specific templating patterns

@@ -697,6 +697,6 @@ helm install myapp-prod ./dist -f ./dist/values-prod.yaml # No testing
 ## Next Steps
 
 - **[Security](Network-Security)** - Implement NetworkPolicies and Zero Trust
-- **[Multi-Cloud Support](Multi-Cloud-Support)** - Cloud-specific best practices
+- **[Multi-Cloud Support](AWS-Integration)** - Cloud-specific best practices
 - **[Auto-scaling](Auto-scaling)** - Performance optimization patterns
 - **[Examples](Examples)** - See best practices in action

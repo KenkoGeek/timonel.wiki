@@ -34,13 +34,12 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Helm Templating](Helm-Templating)** - Values references and helpers
 - **[Advanced Helm Functions](Advanced-Helm-Functions)** - v2.6.0+ conditional, default, base64, and JSON functions
 - **[Helm Helpers](Helm-Helpers)** - formatHelpers, getDefaultHelpers, and cloud-specific helpers
-- **[Security Utils](Security-Utils)** - Input validation and security utilities
-- **[Security Helpers](Security-Helpers)** - v2.6.0+ sanitizeEnvVar, validateImageTag, generateSecretName
+- **[Security Utils](Security-Utils)** - Complete security utilities including sanitizeEnvVar, validateImageTag, generateSecretName
 - **[Resource Naming](Resource-Naming)** - Kubernetes-compatible naming and file generation
 
 ### Advanced Features
 - **[Extending Timonel](Extending-Timonel)** - What if Timonel doesn't have what you need? (Spoiler: it's extensible!)
-- **[Multi-Cloud Support](Multi-Cloud-Support)** - AWS, Azure, GCP integrations
+
 - **[AWS Integration](AWS-Integration)** - Complete EKS deployment guide with IRSA, ALB, and Secrets Manager
 - **[Azure Integration](Azure-Integration)** - Complete AKS deployment guide with Workload Identity, Key Vault, and AGIC
 - **[GKE Integration](GKE-Integration)** - Complete GKE deployment guide with Workload Identity, Load Balancer, and Persistent Disks
@@ -58,6 +57,12 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 
 ### Development & Contributing
 - **[Developer Guide](Developer-Guide)** - Complete development setup and strict quality standards
+### Cloud Integrations
+- **[AWS Integration](AWS-Integration)** - EKS, IRSA, EBS, EFS, ALB, Secrets Manager
+- **[Azure Integration](Azure-Integration)** - AKS, Workload Identity, Azure Disk/Files, AGIC, Key Vault
+- **[GKE Integration](GKE-Integration)** - GKE, Workload Identity, Persistent Disk, Filestore, GCE Ingress
+
+### Community & Support
 - **[Contributing](Contributing)** - Quick guide for contributors
 - **[Support](Support)** - Get help, report issues, and community resources
 

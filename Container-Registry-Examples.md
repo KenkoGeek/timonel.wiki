@@ -647,7 +647,7 @@ kubectl exec -it <pod-name> -- gcloud auth list
 
 ## Next Steps
 
-- **[Multi-Cloud Support](Multi-Cloud-Support)** - Cross-cloud deployment strategies
+- **[Multi-Cloud Support](AWS-Integration)** - Cross-cloud deployment strategies
 - **[AWS Integration](AWS-Integration)** - Complete EKS deployment guide
 - **[Azure Integration](Azure-Integration)** - Complete AKS deployment guide
 - **[GKE Integration](GKE-Integration)** - Complete GKE deployment guide

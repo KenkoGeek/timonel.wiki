@@ -319,7 +319,7 @@ rutter.addIngress({
 
 ## Next Steps
 
-- **[Multi-Cloud Support](Multi-Cloud-Support)** - Cloud-specific resources
+- **[Multi-Cloud Support](AWS-Integration)** - Cloud-specific resources
 - **[Network Security](Network-Security)** - NetworkPolicies and security
 - **[Auto-scaling](Auto-scaling)** - Advanced scaling patterns
 
