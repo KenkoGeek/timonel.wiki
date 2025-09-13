@@ -38,16 +38,16 @@
 - **[Karpenter](Karpenter-Example.md)** - 5 Karpenter helpers
 
 ### Azure (Azure AKS)
-- **Azure Container Registry ServiceAccount** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
-- **Azure Load Balancer** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
-- **Azure Managed Identity** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
-- **Azure Files StorageClass** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
+- **Azure Container Registry ServiceAccount** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki/Contributing))
+- **Azure Load Balancer** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki/Contributing))
+- **Azure Managed Identity** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki/Contributing))
+- **Azure Files StorageClass** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki/Contributing))
 
 ### GCP (Google GKE)
 - **[GCP Artifact Registry ServiceAccount](GCPArtifactRegistryServiceAccount-Example.md)** - Artifact Registry access
-- **GCP Load Balancer** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
-- **GCP Workload Identity** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
-- **GCP Persistent Disk StorageClass** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
+- **GCP Load Balancer** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki/Contributing))
+- **GCP Workload Identity** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki/Contributing))
+- **GCP Persistent Disk StorageClass** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki/Contributing))
 
 ## Network Policies
 - **[DenyAllNetworkPolicy](DenyAllNetworkPolicy-Example.md)** - Default deny
