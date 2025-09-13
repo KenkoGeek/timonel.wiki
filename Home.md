@@ -25,12 +25,15 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 
 ### Core Features
 - **[Architecture](Architecture)** - Modular design and resource providers
+- **[API Reference](API-Reference)** - 🆕 Complete reference for all classes, methods, and functions
 - **[Chart Configuration](Chart-Configuration)** - Metadata, values, and environments
 - **[Advanced Configuration](Advanced-Configuration)** - 🆕 Helpers, file naming, and cloud providers
-- **[Kubernetes Resources](Kubernetes-Resources)** - 🆕 ReplicaSets, Pods, enhanced CronJobs, and all core resources
+- **[Kubernetes Resources](Kubernetes-Resources)** - 🆕 Complete resource reference with examples
+- **[Resource Providers](Resource-Providers)** - 🆕 CoreResources, StorageResources, AutoscalingResources, and cloud providers
 - **[Pod Templates](Pod-Templates)** - 🆕 Reusable, secure pod specifications with security profiles
 - **[Helm Templating](Helm-Templating)** - Values references and helpers
 - **[Advanced Helm Functions](Advanced-Helm-Functions)** - 🆕 v2.6.0+ conditional, default, base64, and JSON functions
+- **[Helm Helpers](Helm-Helpers)** - 🆕 formatHelpers, getDefaultHelpers, and cloud-specific helpers
 - **[Security Utils](Security-Utils)** - 🆕 Input validation and security utilities
 - **[Security Helpers](Security-Helpers)** - 🆕 v2.6.0+ sanitizeEnvVar, validateImageTag, generateSecretName
 - **[Resource Naming](Resource-Naming)** - 🆕 Kubernetes-compatible naming and file generation

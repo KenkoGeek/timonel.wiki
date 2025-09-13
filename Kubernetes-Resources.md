@@ -1,53 +1,97 @@
 # Kubernetes Resources
 
-Core Kubernetes resources available in Timonel for all cloud providers.
+Complete reference for all Kubernetes resources available in Timonel.
 
-## Basic Workloads
+## Core Workloads
 
 ### Deployments
+Standard application deployments with replica management:
+
 ```typescript
 rutter.addDeployment({
-  name: 'my-app',
+  name: 'web-app',
   image: 'nginx:1.27',
   replicas: 3,
   containerPort: 80,
   resources: {
     requests: { cpu: '100m', memory: '128Mi' },
-    limits: { cpu: '500m', memory: '512Mi' },
+    limits: { cpu: '500m', memory: '512Mi' }
   },
-});
-```
-
-### ReplicaSets ⭐ **New in v2.4.0**
-Maintains a stable set of replica pods running at any given time. Usually managed by Deployments, but can be used directly for specific use cases.
-
-```typescript
-rutter.addReplicaSet({
-  name: 'web-replica',
-  image: 'nginx:1.27',
-  replicas: 3,
-  containerPort: 80,
-  matchLabels: {
-    'app': 'web-app',
-    'version': 'v1'
-  },
-  resources: {
-    requests: { cpu: '100m', memory: '128Mi' },
-    limits: { cpu: '200m', memory: '256Mi' },
-  },
-});
-```
-
-### Pods ⭐ **New in v2.4.0**
-Creates individual pod resources. Useful for debugging, testing, or one-off tasks.
-
-```typescript
-rutter.addPod({
-  name: 'debug-pod',
-  image: 'busybox:1.35',
-  restartPolicy: 'Never',
   env: [
-    { name: 'DEBUG', value: 'true' }
+    { name: 'NODE_ENV', value: 'production' }
+  ]
+});
+```
+
+### DaemonSets
+Ensures pods run on all (or selected) nodes:
+
+```typescript
+rutter.addDaemonSet({
+  name: 'log-collector',
+  image: 'fluentd:v1.16',
+  hostNetwork: true,
+  tolerations: [
+    { operator: 'Exists' }
+  ],
+  volumeMounts: [{
+    name: 'varlog',
+    mountPath: '/var/log',
+    readOnly: true
+  }],
+  volumes: [{
+    name: 'varlog',
+    hostPath: { path: '/var/log' }
+  }]
+});
+```
+
+### StatefulSets
+Manages stateful applications with persistent storage:
+
+```typescript
+rutter.addStatefulSet({
+  name: 'database',
+  image: 'postgres:15',
+  replicas: 3,
+  containerPort: 5432,
+  env: [
+    { name: 'POSTGRES_DB', value: 'myapp' },
+    { name: 'POSTGRES_USER', value: 'admin' },
+    { name: 'POSTGRES_PASSWORD', valueFrom: { secretKeyRef: { name: 'db-secret', key: 'password' } } }
+  ],
+  volumeClaimTemplates: [{
+    name: 'data',
+    size: '20Gi',
+    storageClass: 'fast-ssd',
+    accessModes: ['ReadWriteOnce']
+  }],
+  updateStrategy: {
+    type: 'RollingUpdate',
+    rollingUpdate: { partition: 0 }
+  }
+});
+```
+
+### Jobs
+Runs batch workloads to completion:
+
+```typescript
+rutter.addJob({
+  name: 'data-migration',
+  image: 'migrate:latest',
+  completions: 1,
+  parallelism: 1,
+  backoffLimit: 3,
+  ttlSecondsAfterFinished: 3600,
+  env: [
+    { name: 'DATABASE_URL', valueFrom: { secretKeyRef: { name: 'db-secret', key: 'url' } } }
+  ],
+  resources: {
+    requests: { cpu: '500m', memory: '1Gi' },
+    limits: { cpu: '1000m', memory: '2Gi' }
+  }
+});
   ],
   resources: {
     requests: { cpu: '50m', memory: '64Mi' },
