@@ -36,6 +36,7 @@ tl deploy charts/my-webapp webapp --set replicas=3 --set image.tag=v2.0.0
 #### Networking
 - **[Service](Service-Example)** - Service discovery
 - **[Ingress](Ingress-Example)** - HTTP routing
+- **[Secure Ingress TLS](Secure-Ingress-TLS-Example)** - 🔒 TLS validation and security defaults
 - **[Network Security](Network-Security)** - NetworkPolicy examples and Zero Trust patterns
 
 ### Storage
