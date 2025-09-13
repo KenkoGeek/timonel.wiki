@@ -32,6 +32,7 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Helm Templating](Helm-Templating)** - Values references and helpers
 - **[Advanced Helm Functions](Advanced-Helm-Functions)** - 🆕 v2.6.0+ conditional, default, base64, and JSON functions
 - **[Security Utils](Security-Utils)** - 🆕 Input validation and security utilities
+- **[Security Helpers](Security-Helpers)** - 🆕 v2.6.0+ sanitizeEnvVar, validateImageTag, generateSecretName
 - **[Resource Naming](Resource-Naming)** - 🆕 Kubernetes-compatible naming and file generation
 
 ### Advanced Features
