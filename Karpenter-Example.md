@@ -2,6 +2,87 @@
 
 Create Karpenter resources for automatic node provisioning and scaling on AWS EKS.
 
+## Version Compatibility (v2.7.1+)
+
+Timonel automatically handles Karpenter API version compatibility:
+
+```typescript
+import { KarpenterVersionUtils } from 'timonel';
+
+// Check version compatibility
+const isV1Compatible = KarpenterVersionUtils.isKarpenterV1Compatible(); // true
+const nodePoolVersion = KarpenterVersionUtils.getNodePoolApiVersion(); // 'karpenter.sh/v1'
+const nodeClaimVersion = KarpenterVersionUtils.getNodeClaimApiVersion(); // 'karpenter.sh/v1'
+```
+
+## Validation Utilities (v2.7.1+)
+
+New validation functions for Karpenter configurations:
+
+```typescript
+import { 
+  isValidDisruptionBudget, 
+  isValidKubernetesDuration, 
+  DEFAULT_TERMINATION_GRACE_PERIOD 
+} from 'timonel';
+
+// Validate disruption budget format
+const validBudget = isValidDisruptionBudget({ nodes: '20%' }); // true
+const invalidBudget = isValidDisruptionBudget({ nodes: 'invalid' }); // false
+
+// Validate Kubernetes duration format
+const validDuration = isValidKubernetesDuration('30s'); // true
+const validCombined = isValidKubernetesDuration('1h30m45s'); // true
+const invalidDuration = isValidKubernetesDuration('invalid'); // false
+
+// Default termination grace period
+console.log(DEFAULT_TERMINATION_GRACE_PERIOD); // '30s'
+```
+
+## Error Handling and Validation (v2.7.1+)
+
+The new helper methods include comprehensive validation with descriptive error messages:
+
+```typescript
+// Automatic validation in scheduling helper
+try {
+  rutter.addKarpenterNodePoolWithScheduling({
+    name: 'gpu-workloads',
+    nodeClassRef: {
+      apiVersion: 'karpenter.k8s.aws/v1beta1',
+      kind: 'EC2NodeClass',
+      name: 'gpu-nodeclass'
+    },
+    terminationGracePeriod: 'invalid-format', // This will throw an error
+  });
+} catch (error) {
+  console.error(error.message); 
+  // "Invalid terminationGracePeriod format: "invalid-format". Use Kubernetes duration format (e.g., "30s", "1m30s", "1h")"
+}
+
+// Manual validation before configuration
+const budget = { nodes: '20%', schedule: '0 9 * * 1-5', duration: '8h' };
+if (!isValidDisruptionBudget(budget)) {
+  throw new Error(`Invalid disruption budget format: ${JSON.stringify(budget)}`);
+}
+
+const gracePeriod = '1h30m';
+if (!isValidKubernetesDuration(gracePeriod)) {
+  throw new Error(`Invalid duration format: ${gracePeriod}`);
+}
+
+// Use validated values
+rutter.addKarpenterNodePoolWithScheduling({
+  name: 'validated-pool',
+  nodeClassRef: {
+    apiVersion: 'karpenter.k8s.aws/v1beta1',
+    kind: 'EC2NodeClass',
+    name: 'default'
+  },
+  terminationGracePeriod: gracePeriod, // Validated duration
+});
+```
+
 ## addKarpenterNodePool
 
 Creates a Karpenter NodePool for defining node provisioning requirements.
@@ -691,12 +772,24 @@ weight: 100  // Higher weight = higher priority
 10. **Set termination grace periods** appropriately for workload shutdown time (v2.7.1+)
 11. **Use NodePool weights** to prioritize certain node types (v2.7.1+)
 12. **Configure startup taints** for node initialization requirements (v2.7.1+)
+13. **Validate configurations** using built-in validation functions (v2.7.1+)
+14. **Handle errors gracefully** with try-catch blocks for validation (v2.7.1+)
 
 ### New Helper Usage Guidelines (v2.7.1+)
 
-- **Use `addKarpenterNodePool()`** for cost-optimized workloads that can tolerate controlled disruptions
-- **Use `addKarpenterNodePool()`** for specialized workloads requiring specific node configurations
+- **Use `addKarpenterNodePoolWithDisruption()`** for cost-optimized workloads that can tolerate controlled disruptions
+- **Use `addKarpenterNodePoolWithScheduling()`** for specialized workloads requiring specific node configurations
 - **Combine both approaches** by using the base `addKarpenterNodePool()` with full configuration control
+- **Always validate inputs** using `isValidDisruptionBudget()` and `isValidKubernetesDuration()` before applying configurations
+- **Use version compatibility helpers** when targeting specific Karpenter versions
+
+### Validation Best Practices (v2.7.1+)
+
+- **Pre-validate disruption budgets** before creating NodePools to catch configuration errors early
+- **Use descriptive error messages** from validation functions to guide troubleshooting
+- **Test duration formats** with `isValidKubernetesDuration()` before applying termination grace periods
+- **Leverage automatic validation** in helper methods for built-in error checking
+- **Handle validation errors gracefully** with proper error handling and user feedback
 
 ### Disruption Budget Best Practices
 
@@ -705,6 +798,7 @@ weight: 100  // Higher weight = higher priority
 - **Test budget configurations** in development environments first
 - **Monitor disruption events** and adjust budgets based on workload tolerance
 - **Consider workload dependencies** when setting budget schedules
+- **Validate budget formats** using `isValidDisruptionBudget()` before deployment
 
 ## Prerequisites
 
