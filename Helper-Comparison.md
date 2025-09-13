@@ -1,53 +1,131 @@
 # Helper Comparison
 
-Complete comparison of all Timonel helpers organized by category and cloud provider. This reference helps you choose the right helper for your use case.
+Complete comparison of all **44 Timonel helpers** in v2.7.2 organized by category and cloud provider.
 
-## Core Kubernetes Helpers
+## Summary by Category
 
-### Workload Resources
-| Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
-|--------|---------|-----------|---------------|-------|
-| `addDeployment()` | Stateless applications | ✅ | ✅ Basic Examples | **Most used** - WordPress example |
-| `addStatefulSet()` | Stateful applications | ✅ | ✅ Kubernetes Resources | **Works perfectly** - PostgreSQL cluster |
-| `addDaemonSet()` | Node-level services | ✅ | ✅ Kubernetes Resources | **Works** - Log collector example |
-| `addJob()` | One-time tasks | ✅ | ✅ Kubernetes Resources | **Works** - Database migration |
+| Category | Count | Status | Notes |
+|----------|-------|--------|-------|
+| **Core Kubernetes** | 24 | ✅ All tested | Complete K8s resource coverage |
+| **AWS** | 5 | ✅ All tested | EKS integration helpers |
+| **Karpenter** | 5 | ✅ All tested | Node provisioning (NEW in v2.7.2) |
+| **GCP** | 5 | ⚠️ Not tested | GKE integration helpers |
+| **Azure** | 5 | ⚠️ Not tested | AKS integration helpers |
+| **TOTAL** | **44** | **34 tested** | **10 cloud helpers untested** |
 
-### Networking & Discovery
-| Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
-|--------|---------|-----------|---------------|-------|
-| `addService()` | Pod connectivity | ✅ | ✅ Basic Examples | **Critical**: Selector matching |
-| `addConfigMap()` | Configuration data | ✅ | ✅ Kubernetes Resources | **Works perfectly** - App config |
-| `addSecret()` | Sensitive data | ✅ | ✅ Basic Examples | Passwords, API keys |
+## Core Kubernetes Helpers (24)
+
+### Workloads
+| Helper | Purpose | Example File | Status |
+|--------|---------|--------------|--------|
+| `addDeployment()` | Stateless applications | [Deployment-Example.md](Deployment-Example.md) | ✅ Tested |
+| `addStatefulSet()` | Stateful applications | [StatefulSet-Example.md](StatefulSet-Example.md) | ✅ Tested |
+| `addDaemonSet()` | Node-level services | [DaemonSet-Example.md](DaemonSet-Example.md) | ✅ Tested |
+| `addJob()` | One-time tasks | [Job-Example.md](Job-Example.md) | ✅ Tested |
+| `addCronJob()` | Scheduled tasks | [CronJob-Example.md](CronJob-Example.md) | ✅ Tested |
+
+### Networking
+| Helper | Purpose | Example File | Status |
+|--------|---------|--------------|--------|
+| `addService()` | Service discovery | [Service-Example.md](Service-Example.md) | ✅ Tested |
+| `addIngress()` | HTTP routing | [Ingress-Example.md](Ingress-Example.md) | ✅ Tested |
+| `addNetworkPolicy()` | Network security | [NetworkPolicy-Example.md](NetworkPolicy-Example.md) | ✅ Tested |
+| `addDenyAllNetworkPolicy()` | Default deny | [DenyAllNetworkPolicy-Example.md](DenyAllNetworkPolicy-Example.md) | ✅ Tested |
+| `addAllowFromPodsNetworkPolicy()` | Pod-to-pod access | [AllowFromPodsNetworkPolicy-Example.md](AllowFromPodsNetworkPolicy-Example.md) | ✅ Tested |
+| `addAllowFromNamespaceNetworkPolicy()` | Namespace access | [AllowFromNamespaceNetworkPolicy-Example.md](AllowFromNamespaceNetworkPolicy-Example.md) | ✅ Tested |
 
 ### Storage
-| Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
-|--------|---------|-----------|---------------|-------|
-| `addPersistentVolume()` | Static storage | ✅ | ✅ Kubernetes Resources | **Works** - NFS example |
-| `addPersistentVolumeClaim()` | Dynamic storage | ✅ | ✅ Basic Examples | **Immutable** after creation |
-| `addStorageClass()` | Storage provisioner | ✅ | ✅ Kubernetes Resources | **FIXED in v2.6.2+** |
+| Helper | Purpose | Example File | Status |
+|--------|---------|--------------|--------|
+| `addStorageClass()` | Storage provisioner | [StorageClass-Example.md](StorageClass-Example.md) | ✅ Tested (Fixed v2.6.2) |
+| `addPersistentVolume()` | Static storage | [StorageClass-Example.md](StorageClass-Example.md) | ✅ Tested |
+| `addPersistentVolumeClaim()` | Dynamic storage | [StorageClass-Example.md](StorageClass-Example.md) | ✅ Tested |
 
 ### Security & Access
-| Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
-|--------|---------|-----------|---------------|-------|
-| `addServiceAccount()` | Pod identity | ✅ | ✅ Basic Examples | RBAC, cloud integration |
-| `addRole()` | Namespace permissions | ✅ | ✅ Security Helpers | **Works perfectly** - Pod reader |
-| `addRoleBinding()` | Bind roles to subjects | ✅ | ✅ Security Helpers | **Works** - User/SA permissions |
-| `addClusterRole()` | Cluster-wide permissions | ✅ | ✅ Security Helpers | **Works** - Node reader |
-| `addClusterRoleBinding()` | Bind cluster roles | ✅ | ✅ Security Helpers | **Works** - Cluster-wide bindings |
+| Helper | Purpose | Example File | Status |
+|--------|---------|--------------|--------|
+| `addServiceAccount()` | Pod identity | [RBAC-Complete-Example.md](RBAC-Complete-Example.md) | ✅ Tested |
+| `addRole()` | Namespace permissions | [RBAC-Complete-Example.md](RBAC-Complete-Example.md) | ✅ Tested |
+| `addRoleBinding()` | Bind roles to subjects | [RBAC-Complete-Example.md](RBAC-Complete-Example.md) | ✅ Tested |
+| `addClusterRole()` | Cluster-wide permissions | [RBAC-Complete-Example.md](RBAC-Complete-Example.md) | ✅ Tested |
+| `addClusterRoleBinding()` | Bind cluster roles | [RBAC-Complete-Example.md](RBAC-Complete-Example.md) | ✅ Tested |
+
+### Configuration
+| Helper | Purpose | Example File | Status |
+|--------|---------|--------------|--------|
+| `addConfigMap()` | Configuration data | [Deployment-Example.md](Deployment-Example.md) | ✅ Tested |
+| `addSecret()` | Sensitive data | [Deployment-Example.md](Deployment-Example.md) | ✅ Tested |
+
+### Scaling
+| Helper | Purpose | Example File | Status |
+|--------|---------|--------------|--------|
+| `addHorizontalPodAutoscaler()` | CPU/Memory scaling | [HorizontalPodAutoscaler-Example.md](HorizontalPodAutoscaler-Example.md) | ✅ Tested |
+| `addVerticalPodAutoscaler()` | Resource optimization | [VerticalPodAutoscaler-Example.md](VerticalPodAutoscaler-Example.md) | ✅ Tested |
 
 ### Extensions
-| Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
-|--------|---------|-----------|---------------|-------|
-| `addCrd()` | Custom resources | ✅ | ✅ Basic Examples | Extend Kubernetes API |
+| Helper | Purpose | Example File | Status |
+|--------|---------|--------------|--------|
+| `addCrd()` | Custom resources | [Deployment-Example.md](Deployment-Example.md) | ✅ Tested |
 
-## AWS-Specific Helpers
+## AWS Helpers (5) - All Tested ✅
 
-### Identity & Access
-| Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
-|--------|---------|-----------|---------------|-------|
-| `addAWSIRSAServiceAccount()` | IAM roles for pods | ✅ | ✅ AWS Integration | **Works perfectly** - IRSA annotation |
+| Helper | Purpose | Example File | Status |
+|--------|---------|--------------|--------|
+| `addAWSEBSStorageClass()` | EBS storage | [AWS-EBS-Example.md](AWS-EBS-Example.md) | ✅ Tested |
+| `addAWSEFSStorageClass()` | EFS shared storage | [AWS-EFS-Example.md](AWS-EFS-Example.md) | ✅ Tested |
+| `addAWSALBIngress()` | Application Load Balancer | [AWS-ALB-Example.md](AWS-ALB-Example.md) | ✅ Tested |
+| `addAWSIRSAServiceAccount()` | IAM Roles for Service Accounts | [AWS-IRSA-Example.md](AWS-IRSA-Example.md) | ✅ Tested |
+| `addAWSECRServiceAccount()` | ECR access | [AWSECRServiceAccount-Example.md](AWSECRServiceAccount-Example.md) | ✅ Tested |
 
-### Storage
+## Karpenter Helpers (5) - All Tested ✅ NEW in v2.7.2
+
+| Helper | Purpose | Example File | Status |
+|--------|---------|--------------|--------|
+| `addKarpenterNodePool()` | Basic node provisioning | [Karpenter-Example.md](Karpenter-Example.md) | ✅ Tested |
+| `addKarpenterNodePoolWithDisruption()` | Cost-optimized provisioning | [Karpenter-Example.md](Karpenter-Example.md) | ✅ Tested |
+| `addKarpenterNodePoolWithScheduling()` | Advanced scheduling | [Karpenter-Example.md](Karpenter-Example.md) | ✅ Tested |
+| `addKarpenterEC2NodeClass()` | AWS EC2 node configuration | [Karpenter-Example.md](Karpenter-Example.md) | ✅ Tested |
+| `addKarpenterNodeClaim()` | Individual node requests | [Karpenter-Example.md](Karpenter-Example.md) | ✅ Tested |
+
+## GCP Helpers (5) - Not Tested ⚠️
+
+| Helper | Purpose | Status |
+|--------|---------|--------|
+| `addGCPWorkloadIdentityServiceAccount()` | Workload Identity | ⚠️ Not tested |
+| `addGCPArtifactRegistryServiceAccount()` | Artifact Registry access | ⚠️ Not tested |
+| `addGCPPersistentDiskStorageClass()` | Persistent Disk storage | ⚠️ Not tested |
+| `addGCPFilestoreStorageClass()` | Filestore shared storage | ⚠️ Not tested |
+| `addGCPGCEIngress()` | Google Cloud Load Balancer | ⚠️ Not tested |
+
+## Azure Helpers (5) - Not Tested ⚠️
+
+| Helper | Purpose | Status |
+|--------|---------|--------|
+| `addAzureWorkloadIdentityServiceAccount()` | Workload Identity | ⚠️ Not tested |
+| `addAzureACRServiceAccount()` | Container Registry access | ⚠️ Not tested |
+| `addAzureDiskStorageClass()` | Azure Disk storage | ⚠️ Not tested |
+| `addAzureFileStorageClass()` | Azure Files storage | ⚠️ Not tested |
+| `addAzureApplicationGatewayIngress()` | Application Gateway | ⚠️ Not tested |
+| `addAzureKeyVaultSecretProviderClass()` | Key Vault integration | ⚠️ Not tested |
+
+## Testing Status Summary
+
+- ✅ **34 helpers tested and verified working**
+- ⚠️ **10 cloud helpers not tested** (GCP + Azure)
+- 🎯 **All core Kubernetes + AWS + Karpenter helpers work perfectly**
+
+## Usage Recommendations
+
+### For Production Use ✅
+- **All Core Kubernetes helpers** (24) - Fully tested
+- **All AWS helpers** (5) - Fully tested with EKS
+- **All Karpenter helpers** (5) - Fully tested with v2.7.2
+
+### For Development/Testing ⚠️
+- **GCP helpers** (5) - Available but not tested
+- **Azure helpers** (5) - Available but not tested
+
+**See individual *-Example.md files for complete implementation details and test results.**
 | Helper | Purpose | Tested ✅ | Wiki Coverage | Notes |
 |--------|---------|-----------|---------------|-------|
 | `addAWSEBSStorageClass()` | EBS volumes | ✅ | ✅ AWS Integration | **FIXED in v2.6.2+** |
