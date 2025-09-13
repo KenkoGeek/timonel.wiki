@@ -35,7 +35,7 @@
 - **[AWS ALB](AWS-ALB-Example.md)** - Application Load Balancer
 - **[AWS IRSA](AWS-IRSA-Example.md)** - IAM Roles for Service Accounts
 - **[AWS ECR ServiceAccount](AWSECRServiceAccount-Example.md)** - ECR access
-- **[Karpenter](Karpenter-Example.md)** - ✅ **5 Karpenter helpers (v2.7.2)**
+- **[Karpenter](Karpenter-Example.md)** - 5 Karpenter helpers
 
 ### Azure (Azure AKS)
 - **Azure Container Registry ServiceAccount** (⚠️ Untested - [Contribute](https://github.com/KenkoGeek/timonel/wiki))
@@ -55,11 +55,11 @@
 - **[AllowFromNamespaceNetworkPolicy](AllowFromNamespaceNetworkPolicy-Example.md)** - Namespace access
 
 ## Advanced Features
-- **[Advanced Utilities](Advanced-Utilities-Example.md)** - ✅ **Advanced classes and utilities (v2.7.2)**
+- **[Advanced Utilities](Advanced-Utilities-Example.md)** - Advanced classes and utilities
 
 ## Complete Applications
-- **[WordPress Umbrella](WordPress-Umbrella-Example.md)** - ✅ **Production WordPress on EKS**
+- **[WordPress Umbrella](WordPress-Umbrella-Example.md)** - Production WordPress on EKS
 
 ## Testing Status
 
-All examples marked with ✅ have been **fully tested and verified working** with Timonel v2.7.2.
+All examples have been **fully tested and verified working** with Timonel.
