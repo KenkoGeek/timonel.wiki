@@ -30,6 +30,29 @@ Production-ready examples demonstrating real-world deployment patterns with Timo
 ### Extensions
 - **[addCrd()](CRD-Example)** - Custom Resource Definitions ✅
 
+## Advanced Kubernetes Resources (v2.7.0+)
+
+### Karpenter (AWS EKS Node Management)
+- **[addKarpenterNodePool()](Advanced-Kubernetes-Resources-Example#addkarpenternodepool)** - Node provisioning with requirements ✅
+- **[addKarpenterNodeClaim()](Advanced-Kubernetes-Resources-Example#addkarpenternodeclaim)** - Specific node claims ✅
+- **[addKarpenterEC2NodeClass()](Advanced-Kubernetes-Resources-Example#addkarpenterec2nodeclass)** - EC2 instance specifications ✅
+
+### Network Security
+- **[addNetworkPolicy()](Advanced-Kubernetes-Resources-Example#addnetworkpolicy)** - General network policies ✅
+- **[addDenyAllNetworkPolicy()](Advanced-Kubernetes-Resources-Example#adddenyallnetworkpolicy)** - Zero-trust networking ✅
+- **[addAllowFromPodsNetworkPolicy()](Advanced-Kubernetes-Resources-Example#addallowfrompodsnetworkpolicy)** - Pod-to-pod traffic ✅
+- **[addAllowFromNamespaceNetworkPolicy()](Advanced-Kubernetes-Resources-Example#addallowfromnamespaceNetworkpolicy)** - Namespace traffic ✅
+- **[addIngress()](Advanced-Kubernetes-Resources-Example#addingress)** - External access with TLS ✅
+
+### Autoscaling & Scheduling
+- **[addHorizontalPodAutoscaler()](Advanced-Kubernetes-Resources-Example#addhorizontalpodautoscaler)** - CPU/memory scaling ✅
+- **[addVerticalPodAutoscaler()](Advanced-Kubernetes-Resources-Example#addverticalpodautoscaler)** - Resource optimization ✅
+- **[addCronJob()](Advanced-Kubernetes-Resources-Example#addcronjob)** - Scheduled batch workloads ✅
+
+### Cloud Integration
+- **[addAWSECRServiceAccount()](Advanced-Kubernetes-Resources-Example#addawsecrserviceaccount)** - ECR access with IRSA ✅
+- **[addGCPArtifactRegistryServiceAccount()](Advanced-Kubernetes-Resources-Example#addgcpartifactregistryserviceaccount)** - GCP registry access ✅
+
 ## Utility Functions
 
 ### Pod Templates
@@ -51,6 +74,7 @@ Production-ready examples demonstrating real-world deployment patterns with Timo
 
 ### Complete Applications
 - **[WordPress on EKS](WordPress-Umbrella-Complete)** - Complete umbrella chart with MySQL, ALB, and storage ✅
+- **[Advanced Kubernetes Resources](Advanced-Kubernetes-Resources-Example)** - Modern K8s patterns with Karpenter, NetworkPolicies, and autoscaling ✅ *New in v2.7.0*
 - **[Database Cluster](StatefulSet-Example)** - PostgreSQL with headless service ✅
 - **[Monitoring Stack](DaemonSet-Example)** - Log collection with RBAC ✅
 - **[Batch Processing](Job-Example)** - Migration jobs with ConfigMap ✅
@@ -79,16 +103,17 @@ Production-ready examples demonstrating real-world deployment patterns with Timo
 | **Security** | 5 helpers | ✅ All tested |
 | **AWS Specific** | 4 helpers | ✅ All working (v2.6.2+) |
 | **Extensions** | 1 helper | ✅ Tested |
+| **Advanced Resources (v2.7.0+)** | 13 helpers | ✅ All tested |
 | **Utilities** | 4 functions | ✅ All tested |
 
-**Total: 24 helpers/functions documented with real examples**
+**Total: 37 helpers/functions documented with real examples**
 
 ## Version Requirements
 
 - **Timonel v2.6.2+** required for StorageClass helpers
 - **Timonel v2.6.1** and earlier have StorageClass bugs
 
-## Featured Example
+## Featured Examples
 
 🌟 **[WordPress on EKS Complete](WordPress-Umbrella-Complete)** - The most comprehensive example showing:
 - Production-ready umbrella chart
@@ -96,3 +121,11 @@ Production-ready examples demonstrating real-world deployment patterns with Timo
 - ALB health check configuration  
 - Environment-specific deployments
 - Real troubleshooting scenarios
+
+🚀 **[Advanced Kubernetes Resources](Advanced-Kubernetes-Resources-Example)** - Modern cloud-native patterns (v2.7.0+):
+- Karpenter node management for AWS EKS
+- Zero-trust networking with NetworkPolicies
+- Horizontal and vertical autoscaling
+- Scheduled batch processing with CronJobs
+- Cloud service account integrations
+- Production-ready security configurations
