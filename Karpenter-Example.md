@@ -67,7 +67,8 @@ rutter.addKarpenterNodePool({
           value: 'true',
           effect: 'NoSchedule'
         }
-      ]
+      ],
+      terminationGracePeriod: '30s'
     }
   },
   limits: {
@@ -75,10 +76,15 @@ rutter.addKarpenterNodePool({
     memory: valuesRef('karpenter.nodePool.limits.memory')
   },
   disruption: {
-    consolidationPolicy: 'WhenUnderutilized',
+    consolidationPolicy: 'WhenEmptyOrUnderutilized',
     consolidateAfter: '30s',
-    expireAfter: '30m'
-  }
+    expireAfter: '24h',
+    budgets: [
+      { nodes: '10%' },
+      { nodes: '0', schedule: '0 9 * * 1-5', duration: '8h' }
+    ]
+  },
+  weight: 50
 });
 
 // Spot-optimized NodePool
@@ -113,6 +119,167 @@ rutter.addKarpenterNodePool({
     consolidationPolicy: 'WhenEmpty',
     consolidateAfter: '10s'
   }
+});
+```
+
+## addKarpenterNodePoolWithDisruption (New in v2.7.1)
+
+Creates a Karpenter NodePool with optimized disruption settings for cost efficiency.
+
+```typescript
+// Cost-optimized NodePool with advanced disruption settings
+rutter.addKarpenterNodePoolWithDisruption({
+  name: 'cost-optimized',
+  nodeClassRef: {
+    apiVersion: 'karpenter.k8s.aws/v1beta1',
+    kind: 'EC2NodeClass',
+    name: 'default'
+  },
+  requirements: [
+    {
+      key: 'kubernetes.io/arch',
+      operator: 'In',
+      values: ['amd64']
+    },
+    {
+      key: 'karpenter.sh/capacity-type',
+      operator: 'In',
+      values: ['spot', 'on-demand']
+    }
+  ],
+  consolidationPolicy: 'WhenEmptyOrUnderutilized',
+  consolidateAfter: '30s',
+  expireAfter: '24h',
+  disruptionBudgets: [
+    { nodes: '20%' },                                    // Allow 20% disruption normally
+    { nodes: '0', schedule: '0 9 * * 1-5', duration: '8h' }, // Block during business hours
+    { nodes: '50%', schedule: '0 2 * * 6', duration: '4h' }  // Allow more on weekends
+  ],
+  limits: {
+    cpu: '1000',
+    memory: '1000Gi'
+  },
+  weight: 50
+});
+
+// Production workload with maintenance windows
+rutter.addKarpenterNodePoolWithDisruption({
+  name: 'production-workloads',
+  nodeClassRef: {
+    apiVersion: 'karpenter.k8s.aws/v1beta1',
+    kind: 'EC2NodeClass',
+    name: 'production'
+  },
+  requirements: [
+    {
+      key: 'karpenter.sh/capacity-type',
+      operator: 'In',
+      values: ['on-demand']
+    }
+  ],
+  consolidationPolicy: 'WhenEmpty',
+  consolidateAfter: '60s',
+  expireAfter: '168h', // 1 week
+  disruptionBudgets: [
+    { nodes: '0', schedule: '0 9 * * 1-5', duration: '8h' }, // No disruption during business hours
+    { nodes: '10%' }                                          // Allow 10% disruption otherwise
+  ],
+  weight: 100
+});
+```
+
+## addKarpenterNodePoolWithScheduling (New in v2.7.1)
+
+Creates a Karpenter NodePool with scheduling constraints and priorities.
+
+```typescript
+// GPU workloads with specialized scheduling
+rutter.addKarpenterNodePoolWithScheduling({
+  name: 'gpu-workloads',
+  nodeClassRef: {
+    apiVersion: 'karpenter.k8s.aws/v1beta1',
+    kind: 'EC2NodeClass',
+    name: 'gpu-nodeclass'
+  },
+  requirements: [
+    {
+      key: 'node.kubernetes.io/instance-type',
+      operator: 'In',
+      values: ['g4dn.xlarge', 'g4dn.2xlarge', 'g4dn.4xlarge']
+    },
+    {
+      key: 'karpenter.sh/capacity-type',
+      operator: 'In',
+      values: ['on-demand']
+    }
+  ],
+  taints: [
+    { key: 'nvidia.com/gpu', effect: 'NoSchedule' },
+    { key: 'workload-type', value: 'gpu-intensive', effect: 'NoSchedule' }
+  ],
+  startupTaints: [
+    { key: 'node.kubernetes.io/not-ready', effect: 'NoSchedule' }
+  ],
+  terminationGracePeriod: '60s',
+  weight: 100,
+  limits: {
+    cpu: '500',
+    memory: '500Gi'
+  }
+});
+
+// Database workloads with memory optimization
+rutter.addKarpenterNodePoolWithScheduling({
+  name: 'database-workloads',
+  nodeClassRef: {
+    apiVersion: 'karpenter.k8s.aws/v1beta1',
+    kind: 'EC2NodeClass',
+    name: 'memory-optimized'
+  },
+  requirements: [
+    {
+      key: 'karpenter.k8s.aws/instance-category',
+      operator: 'In',
+      values: ['r', 'x']
+    },
+    {
+      key: 'karpenter.k8s.aws/instance-memory',
+      operator: 'Gt',
+      values: ['32768'] // > 32GB
+    }
+  ],
+  taints: [
+    { key: 'workload-type', value: 'database', effect: 'NoSchedule' }
+  ],
+  terminationGracePeriod: '120s',
+  weight: 80
+});
+
+// Batch processing with burstable instances
+rutter.addKarpenterNodePoolWithScheduling({
+  name: 'batch-processing',
+  nodeClassRef: {
+    apiVersion: 'karpenter.k8s.aws/v1beta1',
+    kind: 'EC2NodeClass',
+    name: 'batch-optimized'
+  },
+  requirements: [
+    {
+      key: 'karpenter.k8s.aws/instance-category',
+      operator: 'In',
+      values: ['c', 'm']
+    },
+    {
+      key: 'karpenter.sh/capacity-type',
+      operator: 'In',
+      values: ['spot']
+    }
+  ],
+  taints: [
+    { key: 'workload-type', value: 'batch', effect: 'NoSchedule' }
+  ],
+  terminationGracePeriod: '30s',
+  weight: 20
 });
 ```
 
@@ -283,9 +450,9 @@ echo 'Configuring for spot instances...'`,
 
 ## Generated YAML Examples
 
-### NodePool
+### NodePool with Disruption Budgets
 ```yaml
-apiVersion: karpenter.sh/v1beta1
+apiVersion: karpenter.sh/v1
 kind: NodePool
 metadata:
   name: "{{ .Values.karpenter.nodePool.name }}"
@@ -315,13 +482,56 @@ spec:
         - key: example.com/special-workload
           value: "true"
           effect: NoSchedule
+      terminationGracePeriod: 30s
   limits:
     cpu: "{{ .Values.karpenter.nodePool.limits.cpu }}"
     memory: "{{ .Values.karpenter.nodePool.limits.memory }}"
   disruption:
-    consolidationPolicy: WhenUnderutilized
+    consolidationPolicy: WhenEmptyOrUnderutilized
     consolidateAfter: 30s
-    expireAfter: 30m
+    expireAfter: 24h
+    budgets:
+      - nodes: "10%"
+      - nodes: "0"
+        schedule: "0 9 * * 1-5"
+        duration: 8h
+  weight: 50
+```
+
+### NodePool with Scheduling Constraints
+```yaml
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: gpu-workloads
+spec:
+  template:
+    spec:
+      requirements:
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: ["g4dn.xlarge", "g4dn.2xlarge", "g4dn.4xlarge"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+      nodeClassRef:
+        apiVersion: karpenter.k8s.aws/v1beta1
+        kind: EC2NodeClass
+        name: gpu-nodeclass
+      taints:
+        - key: nvidia.com/gpu
+          effect: NoSchedule
+        - key: workload-type
+          value: gpu-intensive
+          effect: NoSchedule
+      startupTaints:
+        - key: node.kubernetes.io/not-ready
+          effect: NoSchedule
+      terminationGracePeriod: 60s
+  limits:
+    cpu: "500"
+    memory: 500Gi
+  weight: 100
 ```
 
 ### EC2NodeClass
@@ -397,15 +607,72 @@ spec:
 ```typescript
 disruption: {
   // Consolidation
-  consolidationPolicy: 'WhenEmpty',        // WhenEmpty, WhenUnderutilized
+  consolidationPolicy: 'WhenEmpty',        // WhenEmpty, WhenEmptyOrUnderutilized
   consolidateAfter: '30s',                 // Time to wait before consolidation
   
   // Expiration
-  expireAfter: '30m',                      // Node lifetime limit
+  expireAfter: '24h',                      // Node lifetime limit
   
-  // Drift
-  // Automatically applied when NodeClass changes
+  // Disruption Budgets (New in v2.7.1)
+  budgets: [
+    { nodes: '10%' },                                    // Allow 10% disruption normally
+    { nodes: '0', schedule: '0 9 * * 1-5', duration: '8h' }, // Block during business hours
+    { nodes: '50%', schedule: '0 2 * * 6', duration: '4h' }  // Allow more on weekends
+  ]
 }
+```
+
+### Disruption Budget Examples
+
+```typescript
+// Maintenance window budget - prevent disruptions during business hours
+budgets: [
+  { nodes: '0', schedule: '0 9 * * 1-5', duration: '8h' }  // 9 AM Monday-Friday for 8 hours
+]
+
+// Weekend-only disruptions
+budgets: [
+  { nodes: '50%', schedule: '0 0 * * 6', duration: '48h' }, // Saturday midnight for 48 hours
+  { nodes: '0' }                                             // Block all other times
+]
+
+// Gradual rollout budget
+budgets: [
+  { nodes: '1', schedule: '0 2 * * *', duration: '2h' },    // 1 node at 2 AM daily for 2 hours
+  { nodes: '3', schedule: '0 4 * * *', duration: '4h' },    // 3 nodes at 4 AM daily for 4 hours
+  { nodes: '10%' }                                           // 10% otherwise
+]
+
+// Production-safe budget
+budgets: [
+  { nodes: '20%' },                                          // Allow 20% normally
+  { nodes: '5', schedule: '@daily', duration: '10m' }       // Max 5 nodes daily for 10 minutes
+]
+```
+
+### Scheduling Features (New in v2.7.1)
+
+```typescript
+template: {
+  spec: {
+    // Termination grace period
+    terminationGracePeriod: '60s',
+    
+    // Regular taints
+    taints: [
+      { key: 'nvidia.com/gpu', effect: 'NoSchedule' },
+      { key: 'workload-type', value: 'gpu-intensive', effect: 'NoSchedule' }
+    ],
+    
+    // Startup taints (applied during node initialization)
+    startupTaints: [
+      { key: 'node.kubernetes.io/not-ready', effect: 'NoSchedule' }
+    ]
+  }
+},
+
+// NodePool weight for scheduling priority
+weight: 100  // Higher weight = higher priority
 ```
 
 ## Best Practices
@@ -418,6 +685,24 @@ disruption: {
 6. **Use subnet/security group selectors** for network control
 7. **Test disruption policies** in non-production first
 8. **Tag resources** for cost allocation and management
+9. **Use disruption budgets** to control maintenance windows (v2.7.1+)
+10. **Set termination grace periods** appropriately for workload shutdown time (v2.7.1+)
+11. **Use NodePool weights** to prioritize certain node types (v2.7.1+)
+12. **Configure startup taints** for node initialization requirements (v2.7.1+)
+
+### New Helper Usage Guidelines (v2.7.1+)
+
+- **Use `addKarpenterNodePoolWithDisruption()`** for cost-optimized workloads that can tolerate controlled disruptions
+- **Use `addKarpenterNodePoolWithScheduling()`** for specialized workloads requiring specific node configurations
+- **Combine both approaches** by using the base `addKarpenterNodePool()` with full configuration control
+
+### Disruption Budget Best Practices
+
+- **Start conservative** with low disruption percentages
+- **Use maintenance windows** to prevent disruptions during critical hours
+- **Test budget configurations** in development environments first
+- **Monitor disruption events** and adjust budgets based on workload tolerance
+- **Consider workload dependencies** when setting budget schedules
 
 ## Prerequisites
 
