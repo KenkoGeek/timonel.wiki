@@ -30,52 +30,65 @@ Timonel is a TypeScript library that allows you to programmatically generate Hel
 
 ### What are the system requirements?
 
-- **Node.js**: 20 or higher
+- **Node.js**: 18 or higher
 - **npm/yarn/pnpm**: Any recent version
-- **Helm**: 3.x (optional, for validation and deployment)
-- **TypeScript**: 5.x (included as dependency)
+- **TypeScript**: For development (installed automatically)
+- **Helm**: 3.x (optional, for deployment)
 
 ### How do I install Timonel?
 
 ```bash
-# Global installation (recommended)
-npm install -g timonel
-
-# Local installation
+# Install in your project
 npm install timonel
+
+# Install TypeScript dependencies
+npm install -D typescript @types/node
+
+# Install cdk8s dependencies
+npm install cdk8s constructs
 ```
 
-### Can I use Timonel without installing globally?
+### Can I use Timonel without TypeScript knowledge?
 
-Yes, you can use npx:
-
-```bash
-tl init my-app
-tl synth . ./dist
-```
-
-However, global installation is recommended for better performance.
+While basic TypeScript knowledge helps, you can start with simple examples and learn as you go. The API is designed to be intuitive for developers familiar with Kubernetes.
 
 ## Usage Questions
 
 ### How do I create my first chart?
 
+```typescript
+// chart.ts
+import { Rutter } from 'timonel';
+
+const rutter = new Rutter({
+  meta: { name: 'my-app', version: '1.0.0' },
+  defaultValues: {
+    image: { repository: 'nginx', tag: '1.27' },
+    replicas: 3
+  }
+});
+
+rutter.addDeployment({
+  name: 'web-app',
+  image: 'nginx:1.27',
+  replicas: 3,
+  containerPort: 80
+});
+
+rutter.write('./charts/my-app');
+```
+
+Then run:
 ```bash
-# Initialize new chart
-tl init my-app
-
-# Generate Helm chart
-tl synth charts/my-app charts/my-app-dist
-
-# Deploy with Helm
-helm install my-app charts/my-app-dist
+npx ts-node chart.ts
+helm install my-app ./charts/my-app
 ```
 
 ### How do I add environment-specific configurations?
 
 ```typescript
 const rutter = new Rutter({
-  meta: { name: 'my-app', version: '0.1.0' },
+  meta: { name: 'my-app', version: '1.0.0' },
   defaultValues: {
     replicas: 1,
     image: { tag: 'latest' }
@@ -94,46 +107,56 @@ This generates:
 - `values-staging.yaml` (staging overrides)
 - `values-prod.yaml` (production overrides)
 
-### How do I reference values in templates?
+### How do I reference Helm values in templates?
 
 ```typescript
-import { valuesRef } from 'timonel';
+// Use Helm template syntax directly
+rutter.addDeployment({
+  name: 'app',
+  image: '{{ .Values.image.repository }}:{{ .Values.image.tag }}',
+  replicas: '{{ .Values.replicas }}',
+  containerPort: 80
+});
 
-// Basic reference
-const image = valuesRef('image.repository'); // → {{ .Values.image.repository }}
-
-// With type conversion
-const replicas = Number(valuesRef('replicas')); // → {{ .Values.replicas }}
-
-// Nested reference
-const dbHost = valuesRef('database.host'); // → {{ .Values.database.host }}
+// Or use template variables
+rutter.addDeployment({
+  name: 'app',
+  image: `{{ .Values.image.repository }}:{{ .Values.image.tag }}`,
+  replicas: '{{ .Values.replicas }}',
+  containerPort: 80
+});
 ```
 
 ### How do I create umbrella charts?
 
-```bash
-# Initialize umbrella chart
-tl umbrella init my-stack
+```typescript
+import { UmbrellaRutter } from 'timonel';
 
-# Add subcharts
-tl umbrella add database
-tl umbrella add api
-tl umbrella add frontend
+const umbrella = new UmbrellaRutter({
+  meta: { name: 'my-stack', version: '1.0.0' },
+  subcharts: [
+    { name: 'database', chart: databaseRutter },
+    { name: 'api', chart: apiRutter },
+    { name: 'frontend', chart: frontendRutter }
+  ],
+  globalValues: {
+    image: { registry: 'my-registry.com' }
+  }
+});
 
-# Generate umbrella chart
-tl umbrella synth ./dist
+umbrella.write('./charts/my-stack');
 ```
 
 ## Technical Questions
 
 ### Can I use existing Helm charts with Timonel?
 
-Timonel generates standard Helm charts that are fully compatible with the Helm ecosystem. You can:
+Yes! Timonel generates standard Helm charts that are fully compatible with:
 
-- Use generated charts with `helm install/upgrade`
-- Include them as dependencies in other Helm charts
-- Store them in Helm repositories
-- Use with ArgoCD, Flux, and other GitOps tools
+- `helm install/upgrade` commands
+- Helm repositories
+- ArgoCD, Flux, and other GitOps tools
+- Existing Helm workflows
 
 ### How do I handle secrets?
 
@@ -142,8 +165,8 @@ Timonel generates standard Helm charts that are fully compatible with the Helm e
 rutter.addSecret({
   name: 'app-secrets',
   data: {
-    'database-password': valuesRef('database.password'),
-    'api-key': valuesRef('external.apiKey')
+    'database-password': '{{ .Values.database.password | b64enc }}',
+    'api-key': '{{ .Values.external.apiKey | b64enc }}'
   }
 });
 
@@ -161,13 +184,15 @@ rutter.addDeployment({
 });
 ```
 
-**Important**: Never hardcode secrets in values files. Use external secret management systems in production.
+**Important**: Use external secret management (AWS Secrets Manager, Azure Key Vault, etc.) in production.
 
 ### How do I add custom Kubernetes resources?
 
 ```typescript
-// Use addCustomResource for any Kubernetes resource
-rutter.addCustomResource({
+// Use cdk8s directly for custom resources
+import { ApiObject } from 'cdk8s';
+
+new ApiObject(rutter.chart, 'virtual-service', {
   apiVersion: 'networking.istio.io/v1beta1',
   kind: 'VirtualService',
   metadata: { name: 'my-app-vs' },
@@ -181,59 +206,41 @@ rutter.addCustomResource({
 
 ### Can I use Timonel with CI/CD?
 
-Yes, Timonel works great in CI/CD pipelines:
+Yes! Example GitHub Actions workflow:
 
-```bash
-# Validate charts
-tl validate .
-
-# Generate charts
-tl synth . ./dist
-
-# Lint with Helm
-helm lint ./dist
-
-# Deploy
-helm upgrade --install my-app ./dist -f ./dist/values-prod.yaml
+```yaml
+- name: Generate Helm Charts
+  run: |
+    npm install
+    npx ts-node charts/my-app/chart.ts
+    
+- name: Deploy with Helm
+  run: |
+    helm upgrade --install my-app ./charts/my-app \
+      -f ./charts/my-app/values-prod.yaml
 ```
 
 ## Troubleshooting
-
-### Why am I getting "command not found: tl"?
-
-This usually means Timonel isn't installed globally or isn't in your PATH:
-
-```bash
-# Check if installed globally
-npm list -g timonel
-
-# Install globally if missing
-npm install -g timonel
-
-# Check PATH
-echo $PATH
-npm config get prefix
-```
 
 ### Why are my templates generating incorrectly?
 
 Common issues:
 
 1. **Missing values**: Ensure all referenced values exist in `defaultValues`
-2. **Type mismatches**: Use `Number()` for numeric values, `Boolean()` for booleans
-3. **Incorrect references**: Check `valuesRef()` paths match your values structure
+2. **Incorrect syntax**: Use proper Helm template syntax: `{{ .Values.key }}`
+3. **Type mismatches**: Remember Helm values are strings by default
 
 ### How do I debug generated templates?
 
 ```bash
 # View generated templates
-helm template test ./dist
+helm template test ./charts/my-app
 
 # Debug with values
-helm template test ./dist -f ./dist/values-dev.yaml --debug
+helm template test ./charts/my-app -f ./charts/my-app/values-dev.yaml --debug
 
 # Validate syntax
-helm lint ./dist
+helm lint ./charts/my-app
 ```
 
 ### Why is my chart failing to deploy?
@@ -241,7 +248,7 @@ helm lint ./dist
 1. **Check resource limits**: Ensure pods have resource requests/limits
 2. **Verify image availability**: Check image repository and tags
 3. **Review service selectors**: Ensure services match deployment labels
-4. **Check namespace**: Verify target namespace exists
+4. **Check RBAC**: Verify service accounts have necessary permissions
 
 ## Best Practices
 
@@ -251,11 +258,14 @@ helm lint ./dist
 my-project/
 ├── charts/
 │   ├── api/
-│   │   └── chart.ts
+│   │   ├── chart.ts
+│   │   └── package.json
 │   ├── frontend/
-│   │   └── chart.ts
+│   │   ├── chart.ts
+│   │   └── package.json
 │   └── database/
-│       └── chart.ts
+│       ├── chart.ts
+│       └── package.json
 ├── umbrella.ts          # Optional umbrella chart
 ├── package.json
 └── tsconfig.json
@@ -292,11 +302,6 @@ envValues: {
     autoscaling: { enabled: true }
   }
 }
-
-// ❌ Bad: Environment logic in code
-if (process.env.NODE_ENV === 'production') {
-  rutter.addHorizontalPodAutoscaler(/* ... */);
-}
 ```
 
 ## Migration Questions
@@ -307,13 +312,11 @@ if (process.env.NODE_ENV === 'production') {
 2. **Convert Chart.yaml to Rutter meta**
 3. **Convert values.yaml to defaultValues**
 4. **Convert templates to rutter.add*() calls**
-5. **Test generated output**
-
-See **[Migration Guides](Migration-Guides)** for detailed instructions.
+5. **Test generated output matches original**
 
 ### Can I gradually migrate to Timonel?
 
-Yes, you can:
+Yes! You can:
 
 1. **Start with new charts**: Use Timonel for new services
 2. **Migrate incrementally**: Convert one chart at a time
@@ -324,7 +327,7 @@ Yes, you can:
 
 ### How fast is chart generation?
 
-Timonel is optimized for fast generation:
+Timonel generation is very fast:
 
 - **Small charts**: < 1 second
 - **Medium charts**: 1-3 seconds
@@ -332,27 +335,12 @@ Timonel is optimized for fast generation:
 
 Performance depends on chart complexity and system resources.
 
-### Can I optimize generation speed?
-
-```bash
-# Use specific paths instead of wildcards
-tl synth ./chart.ts ./dist
-
-# Exclude unnecessary files
-echo "node_modules/" >> .gitignore
-echo "dist/" >> .gitignore
-
-# Increase Node.js memory for large charts
-export NODE_OPTIONS="--max-old-space-size=4096"
-```
-
 ## Community & Support
 
 ### Where can I get help?
 
 - **Documentation**: [Timonel Wiki](https://github.com/KenkoGeek/timonel/wiki)
 - **Issues**: [GitHub Issues](https://github.com/KenkoGeek/timonel/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/KenkoGeek/timonel/discussions)
 - **Examples**: [Examples Directory](https://github.com/KenkoGeek/timonel/tree/main/examples)
 
 ### How can I contribute?
@@ -365,11 +353,11 @@ export NODE_OPTIONS="--max-old-space-size=4096"
 
 ### Is Timonel production-ready?
 
-Yes, Timonel is used in production environments. It generates standard Helm charts that are fully compatible with the Helm ecosystem and follows Kubernetes best practices.
+Yes! Timonel generates standard Helm charts that follow Kubernetes best practices and are fully compatible with the Helm ecosystem.
 
 ## Next Steps
 
 - **[Quick Start](Quick-Start)** - Get started in 5 minutes
+- **[Installation](Installation)** - Detailed setup guide
 - **[Basic Examples](Basic-Examples)** - See practical examples
 - **[Best Practices](Best-Practices)** - Learn production patterns
-- **[Common Issues](Common-Issues)** - Troubleshoot problems
