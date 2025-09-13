@@ -45,6 +45,9 @@
 - **[AllowFromPodsNetworkPolicy-Example.md](AllowFromPodsNetworkPolicy-Example.md)** - Pod-to-pod access
 - **[AllowFromNamespaceNetworkPolicy-Example.md](AllowFromNamespaceNetworkPolicy-Example.md)** - Namespace access
 
+## Advanced Features
+- **[Advanced-Utilities-Example.md](Advanced-Utilities-Example.md)** - ✅ **Advanced classes and utilities (v2.7.2)**
+
 ## Complete Applications
 - **[WordPress-Umbrella-Example.md](WordPress-Umbrella-Example.md)** - ✅ **Production WordPress on EKS**
 
