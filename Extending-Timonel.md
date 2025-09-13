@@ -153,26 +153,7 @@ class PrometheusResources extends BaseResourceProvider {
     });
   }
 
-  addPrometheusRule(spec: {
-    name: string;
-    groups: any[];
-    namespace?: string;
-  }) {
-    this.validateName(spec.name);
-    
-    return new KubernetesObjectApi(this.chart, `prometheusrule-${spec.name}`, {
-      apiVersion: 'monitoring.coreos.com/v1',
-      kind: 'PrometheusRule',
-      metadata: {
-        name: spec.name,
-        namespace: spec.namespace,
-        labels: this.getStandardLabels(spec.name)
-      },
-      spec: {
-        groups: spec.groups
-      }
-    });
-  }
+
 
   addAlertmanager(spec: {
     name: string;
@@ -211,9 +192,7 @@ class MonitoringRutter extends Rutter {
     return this.prometheusResources.addServiceMonitor(spec);
   }
 
-  addPrometheusRule(spec: any) {
-    return this.prometheusResources.addPrometheusRule(spec);
-  }
+
 
   addAlertmanager(spec: any) {
     return this.prometheusResources.addAlertmanager(spec);
@@ -270,39 +249,7 @@ rutter.addServiceMonitor({
   }]
 });
 
-rutter.addPrometheusRule({
-  name: 'web-app-alerts',
-  namespace: 'monitoring',
-  groups: [{
-    name: 'web-app.rules',
-    rules: [
-      {
-        alert: 'WebAppDown',
-        expr: 'up{job="web-app"} == 0',
-        for: '5m',
-        labels: {
-          severity: 'critical'
-        },
-        annotations: {
-          summary: 'Web application is down',
-          description: 'Web application has been down for more than 5 minutes'
-        }
-      },
-      {
-        alert: 'WebAppHighLatency',
-        expr: 'http_request_duration_seconds{job="web-app",quantile="0.95"} > 0.5',
-        for: '10m',
-        labels: {
-          severity: 'warning'
-        },
-        annotations: {
-          summary: 'Web application high latency',
-          description: '95th percentile latency is above 500ms for 10 minutes'
-        }
-      }
-    ]
-  }]
-});
+
 
 rutter.write('./charts/monitoring-stack');
 ```

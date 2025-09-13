@@ -13,9 +13,11 @@ const rutter = new Rutter({
 
 // Secure pod template with restricted security profile
 const secureTemplate = createSecurePodTemplate({
-  name: 'secure-nginx',
   containers: [{
     name: 'nginx',
+    image: 'nginx:1.25'
+  }]
+}, 'restricted');
     image: 'nginx:latest',
     port: 80,
     resources: {

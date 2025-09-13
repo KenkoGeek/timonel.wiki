@@ -85,9 +85,9 @@ tl umbrella init my-stack
 **Generated umbrella.ts:**
 
 ```typescript
-import { createUmbrella } from 'timonel';
+import { Rutter } from 'timonel';
 
-const umbrella = createUmbrella({
+const umbrella = new Rutter({
   meta: {
     name: 'my-stack',
     version: '0.1.0',
@@ -213,7 +213,7 @@ tl umbrella add frontend      # React frontend
 **Updated umbrella.ts:**
 
 ```typescript
-import { createUmbrella } from 'timonel';
+import { Rutter } from 'timonel';
 import { rutter as database } from './charts/database/chart';
 import { rutter as redis } from './charts/redis/chart';
 import { rutter as apiGateway } from './charts/api-gateway/chart';
@@ -222,7 +222,7 @@ import { rutter as orderService } from './charts/order-service/chart';
 import { rutter as paymentService } from './charts/payment-service/chart';
 import { rutter as frontend } from './charts/frontend/chart';
 
-const umbrella = createUmbrella({
+const umbrella = new Rutter({
   meta: {
     name: 'ecommerce-platform',
     version: '0.1.0',

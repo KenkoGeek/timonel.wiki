@@ -438,14 +438,14 @@ const template = generateHelpersTemplate(awsHelpers, 'aws');
 ## Factory Functions
 
 ```typescript
-import { createUmbrella } from 'timonel';
+import { Rutter } from 'timonel';
 
 // Create umbrella chart
-const umbrella = createUmbrella({
+const umbrella = new Rutter({
   meta: { name: 'platform', version: '1.0.0' },
-  subcharts: [
-    { name: 'frontend', chart: frontendRutter },
-    { name: 'backend', chart: backendRutter }
-  ]
+  defaultValues: {
+    frontend: { /* frontend values */ },
+    backend: { /* backend values */ }
+  }
 });
 ```

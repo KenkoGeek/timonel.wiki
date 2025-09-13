@@ -494,11 +494,12 @@ Values defined in umbrella chart not reaching subcharts.
 **Solution:**
 ```typescript
 // ✅ Correct values structure in umbrella
-const umbrella = createUmbrella({
-  subcharts: [
-    { name: 'database', rutter: database },
-    { name: 'api', rutter: api }
-  ],
+const umbrella = new Rutter({
+  meta: { name: 'umbrella-chart', version: '1.0.0' },
+  defaultValues: {
+    database: { /* database values */ },
+    api: { /* api values */ }
+  },
   envValues: {
     prod: {
       database: { // Subchart name as key

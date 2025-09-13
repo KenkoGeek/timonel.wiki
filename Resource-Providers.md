@@ -383,21 +383,7 @@ Create custom providers for specific needs:
 import { BaseResourceProvider } from 'timonel';
 
 class MonitoringResources extends BaseResourceProvider {
-  addPrometheusRule(spec: PrometheusRuleSpec): ApiObject {
-    this.validateName(spec.name);
-    
-    return new KubernetesObjectApi(this.chart, `prometheus-rule-${spec.name}`, {
-      apiVersion: 'monitoring.coreos.com/v1',
-      kind: 'PrometheusRule',
-      metadata: {
-        name: spec.name,
-        labels: this.getStandardLabels(spec.name)
-      },
-      spec: {
-        groups: spec.groups
-      }
-    });
-  }
+
 
   addServiceMonitor(spec: ServiceMonitorSpec): ApiObject {
     this.validateName(spec.name);

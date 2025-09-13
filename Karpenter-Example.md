@@ -122,13 +122,15 @@ rutter.addKarpenterNodePool({
 });
 ```
 
-## addKarpenterNodePoolWithDisruption (New in v2.7.1)
+## Advanced Disruption Management
+
+Examples using addKarpenterNodePool with disruption configurations.
 
 Creates a Karpenter NodePool with optimized disruption settings for cost efficiency.
 
 ```typescript
 // Cost-optimized NodePool with advanced disruption settings
-rutter.addKarpenterNodePoolWithDisruption({
+rutter.addKarpenterNodePool({
   name: 'cost-optimized',
   nodeClassRef: {
     apiVersion: 'karpenter.k8s.aws/v1beta1',
@@ -163,7 +165,7 @@ rutter.addKarpenterNodePoolWithDisruption({
 });
 
 // Production workload with maintenance windows
-rutter.addKarpenterNodePoolWithDisruption({
+rutter.addKarpenterNodePool({
   name: 'production-workloads',
   nodeClassRef: {
     apiVersion: 'karpenter.k8s.aws/v1beta1',
@@ -188,13 +190,13 @@ rutter.addKarpenterNodePoolWithDisruption({
 });
 ```
 
-## addKarpenterNodePoolWithScheduling (New in v2.7.1)
+## Advanced NodePool Examples
 
-Creates a Karpenter NodePool with scheduling constraints and priorities.
+Examples using the standard addKarpenterNodePool with advanced configurations.
 
 ```typescript
 // GPU workloads with specialized scheduling
-rutter.addKarpenterNodePoolWithScheduling({
+rutter.addKarpenterNodePool({
   name: 'gpu-workloads',
   nodeClassRef: {
     apiVersion: 'karpenter.k8s.aws/v1beta1',
@@ -229,7 +231,7 @@ rutter.addKarpenterNodePoolWithScheduling({
 });
 
 // Database workloads with memory optimization
-rutter.addKarpenterNodePoolWithScheduling({
+rutter.addKarpenterNodePool({
   name: 'database-workloads',
   nodeClassRef: {
     apiVersion: 'karpenter.k8s.aws/v1beta1',
@@ -256,7 +258,7 @@ rutter.addKarpenterNodePoolWithScheduling({
 });
 
 // Batch processing with burstable instances
-rutter.addKarpenterNodePoolWithScheduling({
+rutter.addKarpenterNodePool({
   name: 'batch-processing',
   nodeClassRef: {
     apiVersion: 'karpenter.k8s.aws/v1beta1',
@@ -692,8 +694,8 @@ weight: 100  // Higher weight = higher priority
 
 ### New Helper Usage Guidelines (v2.7.1+)
 
-- **Use `addKarpenterNodePoolWithDisruption()`** for cost-optimized workloads that can tolerate controlled disruptions
-- **Use `addKarpenterNodePoolWithScheduling()`** for specialized workloads requiring specific node configurations
+- **Use `addKarpenterNodePool()`** for cost-optimized workloads that can tolerate controlled disruptions
+- **Use `addKarpenterNodePool()`** for specialized workloads requiring specific node configurations
 - **Combine both approaches** by using the base `addKarpenterNodePool()` with full configuration control
 
 ### Disruption Budget Best Practices
