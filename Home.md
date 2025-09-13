@@ -54,9 +54,7 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 
 ### Examples & Patterns
 - **[Examples](Examples)** - Complete *-Example.md files with tested implementations
-- **[Container Registry Examples](Container-Registry-Examples)** - AWS ECR, Azure ACR, GCP Artifact Registry access patterns
 - **[Best Practices](Best-Practices)** - Security, performance, and maintainability
-- **[Migration Guides](Migration-Guides)** - Upgrading and transitioning
 
 ### Development & Contributing
 - **[Developer Guide](Developer-Guide)** - Complete development setup and strict quality standards
