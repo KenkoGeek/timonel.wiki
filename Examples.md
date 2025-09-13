@@ -48,12 +48,16 @@
 ## Advanced Features
 - **[Advanced-Utilities-Example.md](Advanced-Utilities-Example.md)** - ✅ **Advanced classes and utilities (v2.7.2)**
 
+## CLI and Tooling
+- **[TL-CLI-Example.md](TL-CLI-Example.md)** - ❌ **CLI testing results (BROKEN in v2.7.2)**
+
 ## Complete Applications
 - **[WordPress-Umbrella-Example.md](WordPress-Umbrella-Example.md)** - ✅ **Production WordPress on EKS**
 
 ## Testing Status
 
 All examples marked with ✅ have been **fully tested and verified working** with Timonel v2.7.2.
+Examples marked with ❌ have **critical issues** documented with GitHub issues.
 
 ## Usage Pattern
 
