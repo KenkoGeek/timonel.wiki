@@ -39,6 +39,7 @@ Ready to get started? Check out the **[Quick Start](Quick-Start)** guide!
 - **[Resource Naming](Resource-Naming)** - 🆕 Kubernetes-compatible naming and file generation
 
 ### Advanced Features
+- **[Extending Timonel](Extending-Timonel)** - 🆕 What if Timonel doesn't have what you need? (Spoiler: it's extensible!)
 - **[Multi-Cloud Support](Multi-Cloud-Support)** - AWS, Azure, GCP integrations
 - **[AWS Integration](AWS-Integration)** - Complete EKS deployment guide with IRSA, ALB, and Secrets Manager
 - **[Azure Integration](Azure-Integration)** - Complete AKS deployment guide with Workload Identity, Key Vault, and AGIC
