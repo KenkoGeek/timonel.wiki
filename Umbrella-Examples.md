@@ -2,6 +2,37 @@
 
 Umbrella charts allow you to manage multiple subcharts as a single deployable unit. Perfect for complex applications that consist of multiple services.
 
+## Project Setup
+
+### package.json for Umbrella Charts
+
+```json
+{
+  "name": "umbrella-charts",
+  "version": "1.0.0",
+  "description": "Multi-service umbrella charts with Timonel",
+  "scripts": {
+    "build": "pnpm run build:all",
+    "build:all": "pnpm run build:wordpress && pnpm run build:ecommerce",
+    "build:wordpress": "tsx umbrella/wordpress-stack.ts",
+    "build:ecommerce": "tsx umbrella/ecommerce-platform.ts",
+    "dev:wordpress": "tsx watch umbrella/wordpress-stack.ts",
+    "deploy:dev": "helm install wordpress-dev ./charts/wordpress-stack -f ./charts/wordpress-stack/values-dev.yaml",
+    "deploy:prod": "helm install wordpress-prod ./charts/wordpress-stack -f ./charts/wordpress-stack/values-prod.yaml"
+  },
+  "dependencies": {
+    "timonel": "^2.7.2",
+    "cdk8s": "^2.68.0",
+    "constructs": "^10.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0",
+    "@types/node": "^20.10.0",
+    "tsx": "^4.6.0"
+  }
+}
+```
+
 ## Complete Examples
 
 ### Production Applications

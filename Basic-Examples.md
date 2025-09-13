@@ -2,6 +2,35 @@
 
 This page demonstrates the core Timonel helpers with practical examples. Each example shows the TypeScript code and the resulting Kubernetes YAML.
 
+## Project Setup
+
+### package.json
+
+```json
+{
+  "name": "timonel-basic-examples",
+  "version": "1.0.0",
+  "description": "Basic Timonel examples",
+  "scripts": {
+    "build": "pnpm run build:all",
+    "build:all": "pnpm run build:webapp && pnpm run build:api",
+    "build:webapp": "tsx examples/webapp.ts",
+    "build:api": "tsx examples/api.ts",
+    "dev": "tsx watch examples/webapp.ts"
+  },
+  "dependencies": {
+    "timonel": "^2.7.2",
+    "cdk8s": "^2.68.0",
+    "constructs": "^10.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0",
+    "@types/node": "^20.10.0",
+    "tsx": "^4.6.0"
+  }
+}
+```
+
 ## Core Resource Helpers
 
 ### addDeployment()

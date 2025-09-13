@@ -5,14 +5,43 @@ Get up and running with Timonel in 5 minutes.
 ## 1. Installation
 
 ```bash
-# Install Timonel globally
-npm install -g timonel
+# Install Timonel in your project (works with npm, yarn, or pnpm)
+pnpm add timonel
 
-# Or install locally in your project
-npm install timonel
+# Install TypeScript dependencies
+pnpm add -D typescript @types/node
+
+# Install cdk8s dependencies
+pnpm add cdk8s constructs
 ```
 
-## 2. Create Your First Chart
+## 2. Setup package.json
+
+```json
+{
+  "name": "my-helm-charts",
+  "version": "1.0.0",
+  "description": "Helm charts generated with Timonel",
+  "scripts": {
+    "build": "pnpm run build:charts",
+    "build:charts": "pnpm run build:my-app",
+    "build:my-app": "tsx chart.ts",
+    "dev": "tsx watch chart.ts"
+  },
+  "dependencies": {
+    "timonel": "^2.7.2",
+    "cdk8s": "^2.68.0",
+    "constructs": "^10.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0",
+    "@types/node": "^20.10.0",
+    "tsx": "^4.6.0"
+  }
+}
+```
+
+## 3. Create Your First Chart
 
 ```typescript
 // chart.ts
@@ -51,11 +80,14 @@ rutter.addService({
 rutter.write('./charts/my-app');
 ```
 
-## 3. Generate the Helm Chart
+## 4. Generate the Helm Chart
 
 ```bash
 # Run your TypeScript file
-npx ts-node chart.ts
+pnpm run build:my-app
+
+# Or run directly
+pnpm exec tsx chart.ts
 
 # Output structure:
 # charts/my-app/
@@ -66,7 +98,7 @@ npx ts-node chart.ts
 #     └── service-web-service.yaml
 ```
 
-## 4. Deploy with Helm
+## 5. Deploy with Helm
 
 ```bash
 # Install the chart

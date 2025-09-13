@@ -10,23 +10,23 @@
 
 ### Project Installation (Recommended)
 ```bash
+# Using pnpm (recommended)
+pnpm add timonel
+
 # Using npm
 npm install timonel
 
 # Using yarn
 yarn add timonel
-
-# Using pnpm
-pnpm add timonel
 ```
 
 ### TypeScript Setup
 ```bash
 # Install TypeScript if not already installed
-npm install -D typescript @types/node
+pnpm add -D typescript @types/node
 
 # Install cdk8s dependencies
-npm install cdk8s constructs
+pnpm add cdk8s constructs
 ```
 
 ## Verify Installation
@@ -54,7 +54,7 @@ console.log('Chart generated successfully!');
 
 Run the test:
 ```bash
-npx ts-node test-chart.ts
+pnpm exec tsx test-chart.ts
 ```
 
 You should see:
@@ -88,9 +88,9 @@ For contributing to Timonel:
 ```bash
 git clone https://github.com/KenkoGeek/timonel.git
 cd timonel
-npm install
-npm run build
-npm test
+pnpm install
+pnpm run build
+pnpm test
 ```
 
 ## Troubleshooting
@@ -99,18 +99,18 @@ npm test
 
 **TypeScript errors**: Ensure you have TypeScript installed and configured
 ```bash
-npm install -D typescript
-npx tsc --init
+pnpm add -D typescript
+pnpm exec tsc --init
 ```
 
 **Module not found**: Verify Timonel is installed in your project
 ```bash
-npm list timonel
+pnpm list timonel
 ```
 
 **cdk8s errors**: Install required cdk8s dependencies
 ```bash
-npm install cdk8s constructs
+pnpm add cdk8s constructs
 ```
 
 ## Next Steps

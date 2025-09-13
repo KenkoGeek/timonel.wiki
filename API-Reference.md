@@ -57,6 +57,12 @@ addHorizontalPodAutoscaler(spec: HPASpec): ApiObject
 addVerticalPodAutoscaler(spec: VPASpec): ApiObject
 ```
 
+#### Custom Resources
+
+```typescript
+addCrd(manifest: any, name?: string): ApiObject
+```
+
 ### UmbrellaRutter
 
 Manages umbrella charts with multiple subcharts.

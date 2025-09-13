@@ -38,14 +38,14 @@ Timonel is a TypeScript library that allows you to programmatically generate Hel
 ### How do I install Timonel?
 
 ```bash
-# Install in your project
-npm install timonel
+# Install in your project (works with npm, yarn, or pnpm)
+pnpm add timonel
 
 # Install TypeScript dependencies
-npm install -D typescript @types/node
+pnpm add -D typescript @types/node
 
 # Install cdk8s dependencies
-npm install cdk8s constructs
+pnpm add cdk8s constructs
 ```
 
 ### Can I use Timonel without TypeScript knowledge?
@@ -80,7 +80,7 @@ rutter.write('./charts/my-app');
 
 Then run:
 ```bash
-npx ts-node chart.ts
+pnpm exec tsx chart.ts
 helm install my-app ./charts/my-app
 ```
 
@@ -188,11 +188,11 @@ rutter.addDeployment({
 
 ### How do I add custom Kubernetes resources?
 
-```typescript
-// Use cdk8s directly for custom resources
-import { ApiObject } from 'cdk8s';
+Use the `addCrd()` method for any Kubernetes resource:
 
-new ApiObject(rutter.chart, 'virtual-service', {
+```typescript
+// Add Istio VirtualService
+rutter.addCrd({
   apiVersion: 'networking.istio.io/v1beta1',
   kind: 'VirtualService',
   metadata: { name: 'my-app-vs' },
@@ -200,6 +200,19 @@ new ApiObject(rutter.chart, 'virtual-service', {
     http: [{
       route: [{ destination: { host: 'my-app' } }]
     }]
+  }
+});
+
+// Add Custom Resource Definition
+rutter.addCrd({
+  apiVersion: 'apiextensions.k8s.io/v1',
+  kind: 'CustomResourceDefinition',
+  metadata: { name: 'myresources.example.com' },
+  spec: {
+    group: 'example.com',
+    versions: [{ name: 'v1', served: true, storage: true }],
+    scope: 'Namespaced',
+    names: { plural: 'myresources', singular: 'myresource', kind: 'MyResource' }
   }
 });
 ```
@@ -211,8 +224,8 @@ Yes! Example GitHub Actions workflow:
 ```yaml
 - name: Generate Helm Charts
   run: |
-    npm install
-    npx ts-node charts/my-app/chart.ts
+    pnpm install
+    pnpm exec tsx charts/my-app/chart.ts
     
 - name: Deploy with Helm
   run: |
