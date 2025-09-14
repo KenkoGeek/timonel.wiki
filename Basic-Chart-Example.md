@@ -24,16 +24,6 @@ tl init my-app
 
 This will create a new chart in `charts/my-app/chart.ts`.
 
-## Synthesize the chart
-
-After initializing your chart, you can synthesize it to generate the Kubernetes manifests:
-
-```bash
-timone tl synth my-app
-```
-
-This command will execute the `synth` function in your `chart.ts` file and output the generated Kubernetes manifests to the `dist` directory.
-
 ## Code
 
 ```typescript
@@ -165,6 +155,16 @@ export default function synth(outDir: string) {
   rutter.write(outDir);
 }
 ```
+
+## Synthesize the chart
+
+After initializing your chart, you can synthesize it to generate the Kubernetes manifests:
+
+```bash
+timone tl synth my-app
+```
+
+This command will execute the `synth` function in your `chart.ts` file and output the generated Kubernetes manifests to the `dist` directory.
 
 ## Explanation
 
