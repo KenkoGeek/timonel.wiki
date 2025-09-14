@@ -8,11 +8,11 @@ When you import from `timonel`, you are importing from this file.
 
 These are the primary modules that provide the core functionality of Timonel:
 
-- **`lib/helm.js`**: Exports Helm-specific template functions like `valuesRef`, `include`, `template`, etc. See [Helm Functions](./helm.md) for details.
-- **`lib/helmChartWriter.js`**: Provides the `HelmChartWriter` class for synthesizing Helm charts. See [HelmChartWriter](./HelmChartWriter.md) for details.
-- **`lib/rutter.js`**: Exports the `Rutter` class, the main orchestrator for defining Kubernetes resources. See [Rutter](./Rutter.md) for details.
-- **`lib/security.js`**: Provides the `SecurityUtils` class for input validation and sanitization. See [Security](./Security.md) for details.
-- **`lib/umbrella.js`**: Exports the `createUmbrella` function for managing umbrella charts. See [Umbrella Charts](./Umbrella-Charts.md) for details.
+- **`lib/helm.js`**: Exports Helm-specific template functions like `valuesRef`, `include`, `template`, etc. See [Helm Functions](./helm) for details.
+- **`lib/helmChartWriter.js`**: Provides the `HelmChartWriter` class for synthesizing Helm charts. See [HelmChartWriter](./HelmChartWriter) for details.
+- **`lib/rutter.js`**: Exports the `Rutter` class, the main orchestrator for defining Kubernetes resources. See [Rutter](./Rutter) for details.
+- **`lib/security.js`**: Provides the `SecurityUtils` class for input validation and sanitization. See [Security](./Security) for details.
+- **`lib/umbrella.js`**: Exports the `createUmbrella` function for managing umbrella charts. See [Umbrella Charts](./Umbrella-Charts) for details.
 
 ## Resource Type Exports
 
@@ -61,4 +61,4 @@ See [Helm Helpers](./Helm-Helpers.md) for more information.
 
 ## Examples
 
-- [Basic Chart Example](./Basic-Chart-Example.md)
+- [Basic Chart Example](./Basic-Chart-Example)
