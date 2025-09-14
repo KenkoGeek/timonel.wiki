@@ -27,7 +27,7 @@ This will create a new chart in `charts/my-app/chart.ts`.
 ## Code
 
 ```typescript
-import { Rutter, valuesRef, generateHelpersTemplate, conditionalRef, defaultRef, numberRef, conditionalManifest } from '../../src';
+import { Rutter, valuesRef, generateHelpersTemplate, conditionalRef, defaultRef, numberRef, conditionalManifest } from 'timonel';
 
 export default function synth(outDir: string) {
   const rutter = new Rutter({
