@@ -1,33 +1,51 @@
 # Basic Chart Example
 
-This example demonstrates how to create a basic Helm chart using Timonel.
+This page provides a basic example of how to use Timonel to generate Helm charts.
 
-## Step 1: Create the Chart Directory
+## Installation
 
-First, create a directory for your new chart:
+To use Timonel, you need to install it globally:
 
 ```bash
-mkdir -p examples/basic-chart
+npm install -g timonel
+# or
+yarn global add timonel
+# or
+pnpm add -g timonel
 ```
 
-## Step 2: Create the Chart Definition File
+## Initialize a new chart
 
-Next, create a file named `chart.ts` inside the `examples/basic-chart` directory:
+You can initialize a new chart using the `tl init` command:
+
+```bash
+tl init my-app
+```
+
+This will create a new chart in `charts/my-app/chart.ts`.
+
+## Code
 
 ```typescript
-import { Rutter, valuesRef, generateHelpersTemplate } from '../../src';
+import { Rutter, valuesRef, generateHelpersTemplate, conditionalRef, defaultRef, numberRef, conditionalManifest } from '../../src';
 
 export default function synth(outDir: string) {
   const rutter = new Rutter({
     meta: {
       name: 'basic-chart',
-      version: '0.1.0',
+      version: '1.0.0',
+      description: 'A basic Helm chart generated with Timonel',
     },
+    namespace: valuesRef('namespace'),
     defaultValues: {
       replicaCount: 2,
+      namespace: 'default',
+      createNamespace: true,
+      environment: 'development',
+      'cost-center': 'engineering',
       image: {
         repository: 'nginx',
-        tag: '1.14.2',
+        tag: 'latest',
         pullPolicy: 'IfNotPresent',
       },
       service: {
@@ -41,23 +59,57 @@ export default function synth(outDir: string) {
 
   const label = { app: 'my-app' };
 
+  // Add namespace with conditional creation
+  rutter.addConditionalManifest(
+    {
+      apiVersion: 'v1',
+      kind: 'Namespace',
+      metadata: {
+        name: valuesRef('namespace'),
+        labels: {
+          'app.kubernetes.io/instance': '{{ .Release.Name }}',
+          environment: conditionalRef('environment', 'environment'),
+          'cost-center': conditionalRef('cost-center', 'cost-center'),
+          'managed-by': 'timonel',
+          'app.kubernetes.io/name': '{{ .Chart.Name }}',
+          'app.kubernetes.io/version': '{{ .Chart.AppVersion }}',
+          'app.kubernetes.io/managed-by': '{{ .Release.Service }}',
+          'helm.sh/chart': '{{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}',
+        },
+      },
+    },
+    'createNamespace',
+    'namespace',
+  );
+
   rutter.addManifest(
     {
       apiVersion: 'v1',
       kind: 'ConfigMap',
-      metadata: { name: 'my-configmap' },
+      metadata: { 
+        name: defaultRef('configmap.name', 'my-configmap'), 
+        namespace: valuesRef('namespace'),
+        // Annotations condicionales
+        annotations: {
+          'app.kubernetes.io/managed-by': 'timonel',
+          'config.version': conditionalRef('configVersion', 'versioning.enabled'),
+        },
+      },
       data: {
-        key: 'value',
+        key: defaultRef('configmap.data.key', 'value'),
+        environment: defaultRef('configmap.data.environment', 'production'),
+        'debug.enabled': conditionalRef('debug.enabled', 'debug.enabled'),
+        'log.level': defaultRef('logging.level', 'info'),
       },
     },
-    'my-configmap',
+    'configmap',
   );
 
   rutter.addManifest(
     {
       apiVersion: 'v1',
       kind: 'Service',
-      metadata: { name: 'my-service' },
+      metadata: { name: 'my-service', namespace: valuesRef('namespace') },
       spec: {
         type: valuesRef('service.type'),
         ports: [
@@ -69,16 +121,16 @@ export default function synth(outDir: string) {
         selector: label,
       },
     },
-    'my-service',
+    'service',
   );
 
   rutter.addManifest(
     {
       apiVersion: 'apps/v1',
       kind: 'Deployment',
-      metadata: { name: 'my-deployment' },
+      metadata: { name: 'my-deployment', namespace: valuesRef('namespace') },
       spec: {
-        replicas: valuesRef('replicaCount'),
+        replicas: numberRef('replicaCount', { defaultValue: 1 }),
         selector: {
           matchLabels: label,
         },
@@ -89,7 +141,7 @@ export default function synth(outDir: string) {
               {
                 name: 'my-app',
                 image: `${valuesRef('image.repository')}:${valuesRef('image.tag')}`,
-                imagePullPolicy: valuesRef('image.pullPolicy'),
+                imagePullPolicy: defaultRef('image.pullPolicy', 'IfNotPresent'),
                 ports: [{ containerPort: valuesRef('service.targetPort') }],
               },
             ],
@@ -97,53 +149,25 @@ export default function synth(outDir: string) {
         },
       },
     },
-    'my-deployment',
+    'deployment',
   );
 
   rutter.write(outDir);
 }
 ```
 
-This code defines a chart with a `ConfigMap`, a `Service`, and a `Deployment`. It uses `valuesRef` to create references to values that will be in `values.yaml`, and `generateHelpersTemplate` to include the standard Helm helper templates.
+## Explanation
 
-## Step 3: Synthesize the Chart
+This `chart.ts` file defines a basic Helm chart using Timonel. Let's break down the key components:
 
-Now, you can synthesize the chart using the Timonel CLI:
+- **Rutter Initialization**: The `Rutter` class is initialized with metadata for the chart, including its name, version, and description. It also defines a `namespace` that can be dynamically set via `valuesRef('namespace')` and `defaultValues` for various chart parameters like `replicaCount`, `image`, and `service`.
 
-```bash
-pnpm exec timonel synth examples/basic-chart examples/basic-chart/dist
-```
+- **`addConditionalManifest` for Namespace**: This function is used to conditionally create a Kubernetes Namespace. The `createNamespace` parameter from `defaultValues` controls whether the Namespace manifest is included in the final Helm chart. It also demonstrates the use of `conditionalRef` to add labels based on conditions.
 
-This command will generate the Helm chart in the `examples/basic-chart/dist` directory.
+- **`addManifest` for ConfigMap**: A `ConfigMap` is added to the chart. It uses `defaultRef` to provide default values for `name`, `key`, and `environment` if they are not explicitly provided. `conditionalRef` is used for conditional annotations and data entries.
 
-## Step 4: Verify the Output
+- **`addManifest` for Service**: A Kubernetes `Service` is defined, exposing the application. It uses `valuesRef` to dynamically set the service type, port, and target port from the chart's values.
 
-You can verify the output by listing the contents of the `dist` directory:
+- **`addManifest` for Deployment**: A Kubernetes `Deployment` is created to manage the application's pods. It uses `numberRef` for `replicas` with a default value, and `valuesRef` for image details and port configuration.
 
-```bash
-ls -laR examples/basic-chart/dist
-```
-
-You should see the following output:
-
-```
-total 32
-drwxr-xr-x@ 7 franklingarcia  staff  224 Sep 14 17:07 .
-drwxr-xr-x@ 4 franklingarcia  staff  128 Sep 14 16:56 ..
--rw-r--r--@ 1 franklingarcia  staff  147 Sep 14 17:07 .helmignore
--rw-r--r--@ 1 franklingarcia  staff  577 Sep 14 17:02 basic-chart.k8s.yaml
--rw-r--r--@ 1 franklingarcia  staff   66 Sep 14 17:07 Chart.yaml
-drwxr-xr-x@ 6 franklingarcia  staff  192 Sep 14 17:07 templates
--rw-r--r--@ 1 franklingarcia  staff  144 Sep 14 17:07 values.yaml
-
-examples/basic-chart/dist/templates:
-total 32
--rw-r--r--@ 1 franklingarcia  staff  1201 Sep 14 17:07 _helpers.tpl
-drwxr-xr-x@ 6 franklingarcia  staff   192 Sep 14 17:07 .
-drwxr-xr-x@ 7 franklingarcia  staff   224 Sep 14 17:07 ..
--rw-r--r--@ 1 franklingarcia  staff   428 Sep 14 17:07 my-configmap.yaml
--rw-r--r--@ 1 franklingarcia  staff   836 Sep 14 17:07 my-deployment.yaml
--rw-r--r--@ 1 franklingarcia  staff   579 Sep 14 17:07 my-service.yaml
-```
-
-This shows that the chart has been successfully synthesized into a standard Helm chart structure, including a `values.yaml` file and templates for each manifest.
+- **`rutter.write(outDir)`**: Finally, the `rutter.write` method generates the Helm chart files in the specified output directory (`outDir`).
