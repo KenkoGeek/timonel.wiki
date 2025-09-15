@@ -152,3 +152,137 @@ This would generate a directory structure like:
 └── templates/
     └── NOTES.txt
 ```
+
+## CLI Usage Example
+
+Timonel provides a CLI interface for creating and managing umbrella charts. Here's a step-by-step example of how to create an umbrella chart from scratch using the CLI:
+
+### 1. Initialize a New Umbrella Project
+
+```bash
+npx tsx src/cli.ts umbrella init my-umbrella-project
+```
+
+This command creates a new umbrella chart project with the following structure:
+
+```
+my-umbrella-project/
+├── umbrella.ts          # Main umbrella configuration file
+├── umbrella.config.json # Subchart registry
+└── charts/              # Directory for subcharts
+```
+
+### 2. Add Subcharts to the Umbrella
+
+```bash
+cd my-umbrella-project
+npx tsx ../src/cli.ts umbrella add frontend
+npx tsx ../src/cli.ts umbrella add backend
+```
+
+Each `add` command:
+- Creates a new subchart directory in `charts/`
+- Generates a `chart.ts` file for the subchart
+- Updates `umbrella.config.json` with the new subchart registration
+- Creates necessary support files (`lib/helm.js`)
+
+### 3. Configure the Umbrella Chart
+
+Edit the `umbrella.ts` file to import and configure your subcharts:
+
+```typescript
+import { createUmbrella } from '../src/index';
+
+// Import subcharts (these will be created with 'tl umbrella add')
+import { rutter as frontend } from './charts/frontend/chart';
+import { rutter as backend } from './charts/backend/chart';
+
+const subcharts = [
+  { name: 'frontend', rutter: frontend },
+  { name: 'backend', rutter: backend },
+];
+
+const umbrella = createUmbrella({
+  meta: {
+    name: 'my-umbrella-project',
+    version: '0.1.0',
+  },
+  subcharts,
+});
+
+export const run = () => {
+  const outputDir = './dist';
+  umbrella.write(outputDir);
+  console.log(`Umbrella chart written to ${outputDir}`);
+};
+```
+
+### 4. Synthesize the Umbrella Chart
+
+```bash
+npx tsx ../src/cli.ts umbrella synth
+```
+
+This command:
+- Executes the `run()` function from `umbrella.ts`
+- Generates the complete Helm chart structure in the `dist/` directory
+- Creates all necessary Kubernetes manifests for each subchart
+
+### 5. Verify the Generated Structure
+
+After synthesis, you'll have a complete Helm umbrella chart:
+
+```
+dist/
+├── Chart.yaml                    # Main chart metadata with dependencies
+├── values.yaml                   # Default values
+├── values-dev.yaml              # Development environment values
+├── values-prod.yaml             # Production environment values
+├── charts/
+│   ├── frontend/
+│   │   ├── Chart.yaml
+│   │   ├── values.yaml
+│   │   ├── .helmignore
+│   │   └── templates/
+│   │       ├── _helpers.tpl
+│   │       ├── deployment.yaml
+│   │       └── service.yaml
+│   └── backend/
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       ├── .helmignore
+│       └── templates/
+│           ├── _helpers.tpl
+│           ├── deployment.yaml
+│           └── service.yaml
+└── templates/
+    └── NOTES.txt
+```
+
+### Key Features of CLI-Generated Umbrella Charts
+
+- **Automatic Dependency Management**: The `Chart.yaml` file automatically includes all subcharts as dependencies
+- **Environment-Specific Values**: Separate values files for different environments (dev, prod)
+- **Complete Kubernetes Manifests**: Each subchart includes deployment, service, and helper templates
+- **Helm Best Practices**: Generated charts follow Helm conventions and best practices
+
+### Example Generated Chart.yaml
+
+```yaml
+apiVersion: v2
+name: my-umbrella-project
+description: my-umbrella-project umbrella chart
+type: application
+version: 0.1.0
+appVersion: 1.0.0
+keywords: []
+dependencies:
+  - name: frontend
+    version: 0.1.0
+    repository: file://./charts/frontend
+  - name: backend
+    version: 0.1.0
+    repository: file://./charts/backend
+```
+
+This CLI workflow provides a streamlined way to create, manage, and deploy complex multi-service applications using Helm umbrella charts with Timonel.
