@@ -1,6 +1,6 @@
 # Timonel CLI
 
-The `timonel` command-line interface (CLI) is the primary way to interact with Timonel projects. It provides a set of commands for initializing, validating, synthesizing, and deploying Helm charts.
+The `timonel` or `tl` command-line interface (CLI) is the primary way to interact with Timonel projects. It provides a set of commands for initializing, validating, synthesizing, and deploying Helm charts.
 
 ## Commands
 
