@@ -1,64 +1,24 @@
-# Main Entry Point (`index.ts`)
+# Timonel
 
-The `src/index.ts` file is the main entry point for the Timonel library. It aggregates and exports all the public-facing modules, types, and functions, making them accessible to consumers of the library.
+**Timonel** (from Spanish, meaning "helmsman") <mcreference link="https://www.wordhippo.com/what-is/the-meaning-of/spanish-word-timonel.html" index="1">1</mcreference> <mcreference link="https://dictionary.cambridge.org/us/dictionary/spanish-english/timonel" index="2">2</mcreference> <mcreference link="https://www.spanishdict.com/translate/timonel" index="3">3</mcreference> <mcreference link="https://www.wordmeaning.org/spanish/timonel.htm" index="4">4</mcreference> is a project designed to guide and direct the creation of Kubernetes-based applications and Helm charts. Like a helmsman steers a ship, this project provides the necessary tools and structure to navigate the complexities of microservice development and deployment in the cloud.
 
-When you import from `timonel`, you are importing from this file.
+## About the Project
 
-## Core Module Exports
+Timonel simplifies the process of building cloud-native applications by offering:
 
-These are the primary modules that provide the core functionality of Timonel:
+- **Kubernetes Manifest Generation**: Programmatically creates Kubernetes manifests using CDK8s.
+- **Helm Chart Management**: Facilitates the creation and management of Helm charts, including the ability to create umbrella charts.
+- **AWS and Karpenter Integration**: Provides abstractions for common AWS and Karpenter resources, simplifying their configuration.
+- **Templates and Utilities**: Includes utilities for template handling and security validation.
 
-- **`lib/helm.js`**: Exports Helm-specific template functions like `valuesRef`, `include`, `template`, etc. See [Helm Functions](./helm) for details.
-- **`lib/helmChartWriter.js`**: Provides the `HelmChartWriter` class for synthesizing Helm charts. See [HelmChartWriter](./HelmChartWriter) for details.
-- **`lib/rutter.js`**: Exports the `Rutter` class, the main orchestrator for defining Kubernetes resources. See [Rutter](./Rutter) for details.
-- **`lib/security.js`**: Provides the `SecurityUtils` class for input validation and sanitization. See [Security](./Security) for details.
-- **`lib/umbrella.js`**: Exports the `createUmbrella` function for managing umbrella charts. See [Umbrella Charts](./Umbrella-Charts) for details.
+## Documentation
 
-## Resource Type Exports
+Here you can find more information about the project:
 
-Timonel exports TypeScript types for various custom resources, primarily for AWS and Karpenter.
+- [API Reference](API-Reference)
+- [CLI basic guide](cli-simple-chart.md)
+- [CLI Umbrella Chart guide](cli-umbrella-chart)
 
-### AWS Resources
+## [Contributing](Contributing)
 
-These types are used when defining AWS-specific resources with a `Rutter` instance.
-
-- `AWSALBIngressSpec`
-- `AWSEBSStorageClassSpec`
-- `AWSEFSStorageClassSpec`
-- `AWSIRSAServiceAccountSpec`
-
-### Karpenter Resources
-
-These types are for configuring Karpenter, the Kubernetes node auto-scaler.
-
-- `KarpenterDisruption`
-- `KarpenterDisruptionBudget`
-- `KarpenterEC2NodeClassSpec`
-- `KarpenterNodeClaimSpec`
-- `KarpenterNodePoolSpec`
-
-## Utility Exports
-
-### Karpenter Utilities
-
-- **`DEFAULT_TERMINATION_GRACE_PERIOD`**: A constant for the default grace period.
-- **`isValidDisruptionBudget`**: A function to validate a disruption budget.
-- **`isValidKubernetesDuration`**: A function to validate a Kubernetes duration string.
-- **`KarpenterVersionUtils`**: A class with utilities for managing Karpenter versions.
-
-### Helm Helpers
-
-These are re-exported from `lib/utils/helmHelpers.js`:
-
-- `AWS_HELPERS`
-- `STANDARD_HELPERS`
-- `formatHelpers`
-- `generateHelpersTemplate`
-- `getDefaultHelpers`
-- `HelperDefinition` (type)
-
-See [Helm Helpers](./Helm-Helpers.md) for more information.
-
-## Examples
-
-- [Basic Chart Example](./Basic-Chart-Example)
+## License MIT
