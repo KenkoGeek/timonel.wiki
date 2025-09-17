@@ -16,8 +16,9 @@ Timonel simplifies the process of building cloud-native applications by offering
 Here you can find more information about the project:
 
 - [API Reference](API-Reference)
-- [CLI basic guide](cli-simple-chart.md)
-- [CLI Umbrella Chart guide](cli-umbrella-chart)
+- [CLI basic guide](Cli-Simple-Chart)
+- [CLI Umbrella Chart guide](Cli-Umbrella-Chart)
+- [Wordpress + MySQL complete example](WP-Complete-Example)
 
 ## [Contributing](Contributing)
 
