@@ -44,11 +44,10 @@ npm install -g timonel
 
 ### Step 1: Initialize the Umbrella Chart
 
-Create a new umbrella chart in the examples directory:
+Create a new umbrella chart:
 
 ```bash
-cd examples
-npx timonel umbrella init wordpress-mysql-complete
+tl umbrella init wordpress-mysql-complete
 cd wordpress-mysql-complete
 ```
 
@@ -59,7 +58,7 @@ This creates the basic structure with `umbrella.ts` and `umbrella.config.json` f
 ### Step 2: Add MySQL Subchart
 
 ```bash
-npx timonel umbrella add mysql
+tl umbrella add mysql
 ```
 
 ### Step 3: Configure MySQL
@@ -102,7 +101,7 @@ export default createChart;
 ### Step 4: Add WordPress Subchart
 
 ```bash
-npx timonel umbrella add wordpress
+tl umbrella add wordpress
 ```
 
 ### Step 5: Configure WordPress
@@ -190,7 +189,7 @@ export default synth;
 ### Step 7: Generate the Charts
 
 ```bash
-npx timonel umbrella synth
+tl umbrella synth
 ```
 
 ## Verification and Testing
