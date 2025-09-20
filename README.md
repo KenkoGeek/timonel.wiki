@@ -28,6 +28,8 @@ This wiki contains everything you need to know about Timonel, from basic concept
 ### 📋 Examples & Patterns
 
 - **[Examples](Examples)** - Comprehensive real-world examples
+- **[Examples Umbrella Charts](Examples-Umbrella-Charts)** - Practical umbrella chart examples
+- **[How-to Umbrella Charts with cdk8s-plus-33](How-to-Umbrella-Charts-with-cdk8s-plus-33)** - Complete guide for complex umbrella charts
 - **[WordPress + MySQL Example](WP-Complete-Example)** - Complete web application
 - **[Best Practices](Best-Practices)** - Recommended patterns and practices
 
@@ -54,7 +56,7 @@ This wiki contains everything you need to know about Timonel, from basic concept
 - **Use the CLI** → [CLI Reference](CLI-Reference)
 - **See examples** → [Examples](Examples)
 - **Deploy to AWS** → [AWS Resources](AWS-Resources)
-- **Create umbrella charts** → [CLI Umbrella Chart](Cli-Umbrella-Chart)
+- **Create umbrella charts** → [CLI Umbrella Chart](Cli-Umbrella-Chart) | [How-to Umbrella Charts with cdk8s-plus-33](How-to-Umbrella-Charts-with-cdk8s-plus-33)
 - **Follow best practices** → [Best Practices](Best-Practices)
 
 ### By Experience Level
@@ -70,6 +72,7 @@ This wiki contains everything you need to know about Timonel, from basic concept
 2. [Best Practices](Best-Practices) - Learn production patterns
 3. [AWS Resources](AWS-Resources) - Add cloud integration
 4. [CLI Umbrella Chart](Cli-Umbrella-Chart) - Create complex applications
+5. [How-to Umbrella Charts with cdk8s-plus-33](How-to-Umbrella-Charts-with-cdk8s-plus-33) - Advanced umbrella chart patterns
 
 **Advanced:**
 1. [Custom Helpers](Custom-Helpers) - Extend functionality
@@ -87,6 +90,7 @@ Looking for something specific? Try these search terms:
 - **"AWS"** - AWS-specific resources
 - **"Karpenter"** - Node management
 - **"umbrella"** - Complex multi-service charts
+- **"cdk8s-plus-33"** - Advanced Kubernetes constructs
 - **"security"** - Security best practices
 - **"monitoring"** - Observability patterns
 - **"testing"** - Testing strategies
