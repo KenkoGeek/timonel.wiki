@@ -290,6 +290,90 @@ interface ChartMetadata {
 }
 ```
 
+### ChartProps
+
+The `ChartProps` interface defines the configuration for both simple and umbrella charts, providing maximum flexibility for different use cases.
+
+```typescript
+interface ChartProps {
+  name: string;
+  version: string;
+  description: string;
+  namespace?: string;
+  labels?: Record<string, string>;
+  annotations?: Record<string, string>;
+  services?: Array<{
+    name: string;
+    port: number;
+    targetPort: number;
+  }>;
+  subcharts?: Array<{
+    name: string;
+    chart: Chart | ((scope: Chart, id: string) => Chart) | unknown;
+    version?: string;
+    enabled?: boolean;
+    [key: string]: unknown;
+  }>;
+  [key: string]: unknown;
+}
+```
+
+**Properties:**
+- `name` (required): Chart name
+- `version` (required): Chart version
+- `description` (required): Chart description
+- `namespace` (optional): Kubernetes namespace for the chart
+- `labels` (optional): Labels to apply to chart resources
+- `annotations` (optional): Annotations to apply to chart resources
+- `services` (optional): Array of service definitions for simple charts
+- `subcharts` (optional): Array of subchart definitions for umbrella charts
+- `[key: string]: unknown` (optional): Additional properties for maximum flexibility
+
+**Example - Simple Chart:**
+```typescript
+const chartProps: ChartProps = {
+  name: 'my-app',
+  version: '1.0.0',
+  description: 'My simple application',
+  namespace: 'production',
+  labels: {
+    'app.kubernetes.io/name': 'my-app',
+    'app.kubernetes.io/version': '1.0.0'
+  },
+  services: [
+    { name: 'web', port: 80, targetPort: 8080 }
+  ]
+};
+```
+
+**Example - Umbrella Chart:**
+```typescript
+const umbrellaProps: ChartProps = {
+  name: 'fullstack-app',
+  version: '1.0.0',
+  description: 'Full-stack application umbrella chart',
+  namespace: 'production',
+  labels: {
+    'app.kubernetes.io/name': 'fullstack-app',
+    'app.kubernetes.io/managed-by': 'timonel'
+  },
+  subcharts: [
+    {
+      name: 'frontend',
+      chart: (scope: Chart, id: string) => new FrontendChart(scope, id),
+      version: '1.0.0',
+      enabled: true
+    },
+    {
+      name: 'backend',
+      chart: (scope: Chart, id: string) => new BackendChart(scope, id),
+      version: '1.0.0',
+      enabled: true
+    }
+  ]
+};
+```
+
 ### RutterProps
 
 ```typescript

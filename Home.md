@@ -35,6 +35,7 @@ helm install my-app ./dist
 ### 🎯 **Helm Chart Management**
 - **Complete Helm Charts**: Generates standard Helm charts with templates, values, and helpers
 - **Umbrella Charts**: Create complex multi-service applications with dependency management
+- **Flexible Configuration**: Enhanced `ChartProps` with optional namespace, labels, and annotations
 - **Template Helpers**: Rich set of pre-built Helm template helpers for common patterns
 
 ### ☁️ **Cloud Provider Integration**

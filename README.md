@@ -2,6 +2,12 @@
 
 Welcome to the comprehensive documentation for Timonel, the programmatic Helm chart generator using CDK8s.
 
+## 🆕 Recent Updates
+
+- **Enhanced ChartProps**: Added optional `namespace`, `labels`, and `annotations` properties for maximum flexibility
+- **Improved Type Safety**: Better TypeScript support with `[key: string]: unknown` for custom properties
+- **Unified Interface**: Single `ChartProps` interface for both simple and umbrella charts
+
 ## 📚 Documentation Overview
 
 This wiki contains everything you need to know about Timonel, from basic concepts to advanced production patterns.

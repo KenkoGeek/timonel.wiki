@@ -185,6 +185,70 @@ const rutter = new Rutter({
 });
 ```
 
+### ChartProps Configuration
+
+The enhanced `ChartProps` interface provides maximum flexibility for both simple and umbrella charts. Use it effectively:
+
+```typescript
+// Simple chart with basic configuration
+const simpleChartProps: ChartProps = {
+  name: 'my-app',
+  version: '1.0.0',
+  description: 'My application',
+  namespace: 'production',
+  labels: {
+    'app.kubernetes.io/name': 'my-app',
+    'app.kubernetes.io/version': '1.0.0',
+    'app.kubernetes.io/managed-by': 'timonel'
+  },
+  services: [
+    { name: 'web', port: 80, targetPort: 8080 }
+  ]
+};
+
+// Umbrella chart with subcharts
+const umbrellaChartProps: ChartProps = {
+  name: 'fullstack-app',
+  version: '1.0.0',
+  description: 'Full-stack application',
+  namespace: 'production',
+  labels: {
+    'app.kubernetes.io/name': 'fullstack-app',
+    'app.kubernetes.io/managed-by': 'timonel'
+  },
+  annotations: {
+    'helm.sh/hook': 'pre-install',
+    'helm.sh/hook-weight': '-5'
+  },
+  subcharts: [
+    {
+      name: 'frontend',
+      chart: (scope: Chart, id: string) => new FrontendChart(scope, id),
+      version: '1.0.0',
+      enabled: true
+    },
+    {
+      name: 'backend',
+      chart: (scope: Chart, id: string) => new BackendChart(scope, id),
+      version: '1.0.0',
+      enabled: true
+    }
+  ],
+  // Custom properties for flexibility
+  customConfig: {
+    monitoring: { enabled: true },
+    logging: { level: 'info' }
+  }
+};
+```
+
+**Best Practices for ChartProps:**
+- Always include `namespace` for production charts
+- Use consistent labeling with `app.kubernetes.io/*` labels
+- Leverage `[key: string]: unknown` for custom configuration
+- Keep subchart functions simple and focused
+- Use TypeScript interfaces to extend ChartProps when needed
+
 ### Error Handling
 
 ```typescript
