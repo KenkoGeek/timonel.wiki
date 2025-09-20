@@ -117,6 +117,35 @@ export class BackendChart extends Chart {
 export default BackendChart;
 ```
 
+### Package.json
+
+```json
+{
+  "name": "simple-web-app",
+  "version": "1.0.0",
+  "description": "Simple web application umbrella chart",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "synth": "npx tsx umbrella.ts",
+    "lint": "helm lint dist",
+    "dry-run": "helm install test-release dist --dry-run",
+    "install": "helm install simple-web-app dist",
+    "uninstall": "helm uninstall simple-web-app"
+  },
+  "dependencies": {
+    "cdk8s": "^2.70.15",
+    "cdk8s-plus-33": "^2.3.6",
+    "timonel": "^2.9.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}
+```
+
 ### Umbrella Chart
 
 ```typescript
@@ -282,6 +311,35 @@ export class UserServiceChart extends Chart {
 }
 
 export default UserServiceChart;
+```
+
+### Package.json
+
+```json
+{
+  "name": "microservices-app",
+  "version": "1.0.0",
+  "description": "Microservices architecture umbrella chart",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "synth": "npx tsx umbrella.ts",
+    "lint": "helm lint dist",
+    "dry-run": "helm install test-release dist --dry-run",
+    "install": "helm install microservices-app dist",
+    "uninstall": "helm uninstall microservices-app"
+  },
+  "dependencies": {
+    "cdk8s": "^2.70.15",
+    "cdk8s-plus-33": "^2.3.6",
+    "timonel": "^2.9.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}
 ```
 
 ### Umbrella Chart for Microservices
@@ -450,6 +508,35 @@ export default DatabaseChart;
 
 Combining different approaches in a single umbrella chart.
 
+### Package.json
+
+```json
+{
+  "name": "mixed-architecture-app",
+  "version": "1.0.0",
+  "description": "Mixed architecture umbrella chart",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "synth": "npx tsx umbrella.ts",
+    "lint": "helm lint dist",
+    "dry-run": "helm install test-release dist --dry-run",
+    "install": "helm install mixed-architecture-app dist",
+    "uninstall": "helm uninstall mixed-architecture-app"
+  },
+  "dependencies": {
+    "cdk8s": "^2.70.15",
+    "cdk8s-plus-33": "^2.3.6",
+    "timonel": "^2.9.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}
+```
+
 ### Umbrella Chart with Mixed Approaches
 
 ```typescript
@@ -578,6 +665,38 @@ export default synth;
 ## Production-Ready Example
 
 A comprehensive example with all production considerations.
+
+### Package.json
+
+```json
+{
+  "name": "production-app",
+  "version": "1.0.0",
+  "description": "Production-ready umbrella chart",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "synth": "npx tsx umbrella.ts",
+    "lint": "helm lint dist",
+    "dry-run": "helm install test-release dist --dry-run",
+    "install": "helm install production-app dist",
+    "uninstall": "helm uninstall production-app",
+    "test": "helm test production-app",
+    "upgrade": "helm upgrade production-app dist"
+  },
+  "dependencies": {
+    "cdk8s": "^2.70.15",
+    "cdk8s-plus-33": "^2.3.6",
+    "timonel": "^2.9.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0",
+    "helm": "^3.0.0"
+  }
+}
+```
 
 ### Production Umbrella Chart
 
