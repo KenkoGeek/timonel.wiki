@@ -43,8 +43,12 @@ The Timonel CLI provides the following commands:
 
 | Command | Description | Usage |
 |---------|-------------|-------|
-| `init` | Initialize a new chart project | `tl init <name> [options]` |
-| `synth` | Synthesize TypeScript to Helm chart | `tl synth [options]` |
+| `init` | Initialize a new chart project | `tl init <name>` |
+| `synth` | Synthesize TypeScript to Helm chart | `tl synth [outDir]` |
+| `validate` | Validate generated Helm chart (requires Helm chart in current dir) | `tl validate` |
+| `deploy` | Deploy chart to Kubernetes using helm upgrade --install | `tl deploy <release> [namespace]` |
+| `templates` | List available chart templates | `tl templates` |
+| `umbrella` | Manage umbrella charts | `tl umbrella <subcommand>` |
 | `version` | Show version information | `tl --version` or `tl -v` |
 | `help` | Show help information | `tl --help` or `tl -h` |
 
@@ -57,22 +61,12 @@ Creates a new Timonel chart project with the necessary directory structure and f
 #### Syntax
 
 ```bash
-tl init <name> [options]
+tl init <name>
 ```
 
 #### Arguments
 
 - `<name>` - Name of the chart project (required)
-
-#### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--template <template>` | Template to use for initialization | `basic` |
-| `--output <dir>` | Output directory for the project | Current directory |
-| `--package-manager <manager>` | Package manager to use (`npm`, `yarn`, `pnpm`) | `npm` |
-| `--typescript` | Initialize with TypeScript configuration | `true` |
-| `--git` | Initialize with Git repository | `true` |
 
 #### Examples
 
@@ -81,19 +75,9 @@ tl init <name> [options]
 tl init my-web-app
 ```
 
-**With custom template:**
+**Create a chart with a specific name:**
 ```bash
-tl init my-api --template aws-microservice
-```
-
-**With specific package manager:**
-```bash
-tl init my-chart --package-manager pnpm
-```
-
-**Without Git initialization:**
-```bash
-tl init my-chart --no-git
+tl init my-api-service
 ```
 
 #### Generated Structure
@@ -115,18 +99,12 @@ Compiles TypeScript chart definitions into standard Helm chart YAML files.
 #### Syntax
 
 ```bash
-tl synth [options]
+tl synth [outDir]
 ```
 
-#### Options
+#### Arguments
 
-| Option | Short | Description | Default |
-|--------|-------|-------------|---------|
-| `--output <dir>` | `-o` | Output directory for the chart | `./dist` |
-| `--watch` | `-w` | Watch for changes and re-synthesize | `false` |
-| `--clean` | `-c` | Clean output directory before synthesis | `false` |
-| `--verbose` | `-v` | Enable verbose output | `false` |
-| `--config <file>` | `-f` | Path to configuration file | `timonel.config.js` |
+- `[outDir]` - Optional output directory for the chart (default: `./dist`)
 
 #### Examples
 
@@ -137,22 +115,13 @@ tl synth
 
 **With custom output directory:**
 ```bash
-tl synth --output ./helm-charts/my-app
+tl synth ./helm-charts/my-app
 ```
 
-**Clean and verbose:**
+**Synthesize from a specific chart directory:**
 ```bash
-tl synth --clean --verbose
-```
-
-**Watch mode for development:**
-```bash
-tl synth --watch
-```
-
-**With configuration file:**
-```bash
-tl synth --config ./config/timonel.prod.js
+cd my-chart
+tl synth
 ```
 
 #### Output Structure
@@ -167,6 +136,120 @@ dist/
 │   ├── service.yaml
 │   └── ingress.yaml
 └── README.md           # Generated documentation
+```
+
+### validate
+
+Validates the generated Helm chart using `helm lint`. **Important:** This command runs `helm lint` on the current directory, so you must be in a directory containing a Helm chart (like `./dist`).
+
+#### Syntax
+
+```bash
+tl validate
+```
+
+#### Examples
+
+**Validate current chart (must be in Helm chart directory):**
+```bash
+cd dist
+tl validate
+```
+
+**Note:** This command will fail if you're not in a directory containing `Chart.yaml`.
+
+### deploy
+
+Deploys a chart to Kubernetes using `helm upgrade --install`. **Important:** This command runs `helm upgrade --install` on the current directory, so you must be in a directory containing a Helm chart (like `./dist`).
+
+#### Syntax
+
+```bash
+tl deploy <release> [namespace]
+```
+
+#### Arguments
+
+- `<release>` - Name of the Helm release (required)
+- `[namespace]` - Optional Kubernetes namespace
+
+#### Examples
+
+**Deploy to default namespace (must be in Helm chart directory):**
+```bash
+cd dist
+tl deploy my-app
+```
+
+**Deploy to specific namespace:**
+```bash
+cd dist
+tl deploy my-app production
+```
+
+**Note:** This command will fail if you're not in a directory containing `Chart.yaml`.
+
+### templates
+
+Lists available chart templates that can be used with `tl init`.
+
+#### Syntax
+
+```bash
+tl templates
+```
+
+#### Examples
+
+**List available templates:**
+```bash
+tl templates
+```
+
+**Output:**
+```
+Available templates:
+  basic-chart      - Basic chart with deployment and service
+                     Usage: tl init my-app
+  umbrella-chart   - Umbrella chart for managing multiple subcharts
+                     Usage: tl umbrella init my-app
+  subchart        - Subchart for use with umbrella charts
+                     Usage: tl umbrella add my-subchart
+```
+
+### umbrella
+
+Manages umbrella charts for complex multi-service applications.
+
+#### Syntax
+
+```bash
+tl umbrella <subcommand>
+```
+
+#### Subcommands
+
+| Subcommand | Description | Usage |
+|------------|-------------|-------|
+| `init` | Initialize umbrella chart structure | `tl umbrella init <name>` |
+| `add` | Add subchart to umbrella | `tl umbrella add <subchart>` |
+| `synth` | Synthesize umbrella chart | `tl umbrella synth [outDir]` |
+
+#### Examples
+
+**Initialize umbrella chart:**
+```bash
+tl umbrella init my-platform
+```
+
+**Add subchart to umbrella:**
+```bash
+tl umbrella add frontend-chart
+```
+
+**Synthesize umbrella chart:**
+```bash
+tl umbrella synth
 ```
 
 ### version
@@ -184,10 +267,10 @@ tl -v
 
 ```bash
 tl --version
-# Output: Timonel v2.9.2
+# Output: Timonel v2.10.1 (or current version)
 
 tl -v
-# Output: Timonel v2.9.2
+# Output: Timonel v2.10.1 (or current version)
 ```
 
 ### help
@@ -226,44 +309,31 @@ These options can be used with any command:
 |--------|-------|-------------|
 | `--help` | `-h` | Show help information |
 | `--version` | `-v` | Show version information |
-| `--verbose` | `-V` | Enable verbose output |
-| `--quiet` | `-q` | Suppress output except errors |
-| `--config <file>` | `-c` | Path to configuration file |
+| `--silent` | | Suppress output except errors |
+| `--dry-run` | | Show what would be done without executing |
+| `--env <environment>` | | Use environment-specific values |
+| `--set <key=value>` | | Override values (can be used multiple times) |
 
-### Configuration File
+### Examples with Options
 
-Timonel supports configuration files for complex setups:
+**Silent mode for CI/CD:**
+```bash
+tl synth --silent
+```
 
-**timonel.config.js:**
-```javascript
-module.exports = {
-  // Chart configuration
-  chart: {
-    name: 'my-app',
-    version: '1.0.0',
-    description: 'My application chart'
-  },
-  
-  // Build configuration
-  build: {
-    outputDir: './dist',
-    clean: true,
-    watch: false
-  },
-  
-  // TypeScript configuration
-  typescript: {
-    strict: true,
-    target: 'ES2020'
-  },
-  
-  // Helm configuration
-  helm: {
-    templateDir: 'templates',
-    valuesDir: 'values',
-    helpers: true
-  }
-};
+**Dry run to see what would happen:**
+```bash
+tl deploy my-app --dry-run
+```
+
+**Override values during synthesis:**
+```bash
+tl synth --set replicas=5 --set image.tag=v2.0.0
+```
+
+**Deploy with custom values:**
+```bash
+tl deploy my-app production --set service.port=8080
 ```
 
 ## Examples
@@ -283,53 +353,76 @@ cd my-microservice
 # 4. Synthesize the chart
 tl synth
 
-# 5. Validate the generated chart
-helm lint ./dist
+# 5. Navigate to generated Helm chart directory
+cd dist
 
-# 6. Template the chart (dry run)
-helm template my-microservice ./dist
+# 6. Validate the generated chart
+tl validate
 
-# 7. Install the chart
-helm install my-microservice ./dist
+# 7. Template the chart (dry run)
+helm template my-microservice .
+
+# 8. Deploy the chart
+tl deploy my-microservice
 ```
 
 ### Development Workflow
 
 ```bash
-# Start in watch mode for development
-tl synth --watch
+# Start with a new chart
+tl init my-app
 
-# In another terminal, validate changes
-helm lint ./dist
+# Edit your chart definition
+# ... edit chart.ts ...
+
+# Generate Helm chart
+tl synth
+
+# Navigate to Helm chart directory
+cd dist
+
+# Validate the chart
+tl validate
 
 # Test with different values
-helm template my-app ./dist --values custom-values.yaml
+helm template my-app . --values custom-values.yaml
 ```
 
 ### Production Deployment
 
 ```bash
 # Clean build for production
-tl synth --clean --output ./production-charts/my-app
+tl synth ./production-charts/my-app
 
-# Package the chart
-helm package ./production-charts/my-app
+# Navigate to Helm chart directory
+cd production-charts/my-app
 
-# Push to chart repository
-helm push my-app-1.0.0.tgz my-repo
+# Deploy to production namespace
+tl deploy my-app production
+
+# Check deployment status
+helm status my-app --namespace production
 ```
 
-### Multi-Environment Setup
+### Umbrella Chart Workflow
 
 ```bash
-# Development
-tl synth --output ./charts/dev/my-app --config dev.config.js
+# Initialize umbrella chart
+tl umbrella init my-platform
 
-# Staging
-tl synth --output ./charts/staging/my-app --config staging.config.js
+# Add subcharts
+tl umbrella add frontend-chart
+tl umbrella add backend-chart
+tl umbrella add database-chart
 
-# Production
-tl synth --output ./charts/prod/my-app --config prod.config.js
+# Edit umbrella.ts to configure subcharts
+# ... edit umbrella.ts ...
+
+# Synthesize umbrella chart
+tl umbrella synth
+
+# Deploy umbrella chart
+tl deploy my-platform production
 ```
 
 ## Troubleshooting
@@ -374,14 +467,17 @@ npm install <package-name>
 
 **Solution:**
 ```bash
+# Navigate to Helm chart directory first
+cd dist
+
 # Validate template syntax
-helm template my-app ./dist --debug
+tl validate
 
 # Check for missing values
-helm template my-app ./dist --values ./dist/values.yaml --debug
+helm template my-app . --debug
 
-# Lint the chart
-helm lint ./dist
+# Lint the chart manually
+helm lint .
 ```
 
 #### 4. Permission Errors
@@ -400,20 +496,21 @@ chmod 755 ./dist
 sudo tl synth
 ```
 
-#### 5. Watch Mode Issues
+#### 5. Chart Not Found Errors
 
-**Problem:** Watch mode not detecting changes.
+**Problem:** `Chart.yaml` not found when running `tl validate` or `tl deploy`.
 
 **Solution:**
 ```bash
-# Check if watch is supported
-tl synth --watch --verbose
+# Make sure you're in the Helm chart directory (usually ./dist)
+pwd
+ls -la Chart.yaml
 
-# Restart watch mode
-# Press Ctrl+C to stop, then restart
-
-# Check file system events
-# Some file systems don't support file watching
+# Navigate to Helm chart directory
+cd dist
+tl validate
+# or
+tl deploy my-app
 ```
 
 ### Debug Mode
@@ -421,32 +518,13 @@ tl synth --watch --verbose
 Enable verbose output to debug issues:
 
 ```bash
-# Verbose synthesis
-tl synth --verbose
+# Check chart structure
+cd dist
+ls -la ./templates/
+cat Chart.yaml
 
-# Debug with Helm
-helm template my-app ./dist --debug --dry-run
-
-# Check generated files
-ls -la ./dist/templates/
-cat ./dist/Chart.yaml
-```
-
-### Log Files
-
-Timonel creates log files in the following locations:
-
-- **macOS/Linux:** `~/.timonel/logs/`
-- **Windows:** `%APPDATA%/timonel/logs/`
-
-Check log files for detailed error information:
-
-```bash
-# View recent logs
-tail -f ~/.timonel/logs/timonel.log
-
-# View error logs
-grep ERROR ~/.timonel/logs/timonel.log
+# Validate with Helm
+helm template my-app . --debug --dry-run
 ```
 
 ### Getting Help
@@ -466,11 +544,11 @@ If you encounter issues not covered here:
 
 **Large Charts:**
 ```bash
-# Use clean builds for large charts
-tl synth --clean
+# Use specific output directory for large charts
+tl synth ./target
 
-# Disable watch mode for production
-tl synth --no-watch
+# Validate incrementally
+tl validate
 ```
 
 **Memory Issues:**
@@ -481,8 +559,8 @@ node --max-old-space-size=4096 $(which tl) synth
 
 **Slow Synthesis:**
 ```bash
-# Check for unnecessary file watching
-tl synth --no-watch
+# Check for unnecessary dependencies
+npm ls
 
 # Use specific output directory
 tl synth --output ./target
