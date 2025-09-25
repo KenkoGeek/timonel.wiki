@@ -4,6 +4,10 @@ Welcome to the comprehensive documentation for Timonel, the programmatic Helm ch
 
 ## 🆕 Recent Updates
 
+- **Enhanced Helm Helpers System**: Added comprehensive helper categories (environment, GitOps, observability, validation)
+- **Advanced YAML Processing**: Enhanced Helm template validation, prettification, and syntax checking
+- **Performance Optimizations**: O(1) helper lookups and cached template compilation
+- **Security Improvements**: Fixed ESLint warnings and enhanced input validation
 - **Enhanced ChartProps**: Added optional `namespace`, `labels`, and `annotations` properties for maximum flexibility
 - **Improved Type Safety**: Better TypeScript support with `[key: string]: unknown` for custom properties
 - **Unified Interface**: Single `ChartProps` interface for both simple and umbrella charts
@@ -42,6 +46,7 @@ This wiki contains everything you need to know about Timonel, from basic concept
 ### 🔧 Advanced Topics
 
 - **[Custom Helpers](Custom-Helpers)** - Creating custom Helm template helpers
+- **[Helm Helpers System](Helm-Helpers-System)** - Environment, GitOps, observability, and validation helpers
 - **[Environment Management](Environment-Management)** - Multi-environment deployments
 - **[Testing Strategies](Testing-Strategies)** - Testing your charts
 - **[CI/CD Integration](CI-CD-Integration)** - Continuous integration and deployment

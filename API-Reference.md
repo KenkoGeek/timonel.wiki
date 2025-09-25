@@ -11,6 +11,7 @@ This document provides comprehensive API documentation for Timonel, covering all
   - [HelmChartWriter](#helmchartwriter-class)
   - [SecurityUtils](#securityutils-class)
   - [HelmHelpers](#helmhelpers-class)
+  - [Enhanced Helm Helpers System](#enhanced-helm-helpers-system)
 - [AWS Resources](#aws-resources)
 - [Types & Interfaces](#types--interfaces)
 - [Examples](#examples)
@@ -252,6 +253,126 @@ Sanitizes log messages to prevent injection attacks.
 - `message` - Log message to sanitize
 
 **Returns:** `string` - Sanitized message
+
+### Enhanced Helm Helpers System
+
+The enhanced Helm helpers system provides a comprehensive set of pre-built Helm template helpers organized into four main categories.
+
+#### Helper Categories
+
+**Environment Helpers (`env`)**
+```typescript
+import { ENV_HELPERS } from 'timonel/lib/utils/helmHelpers';
+
+// Available helpers:
+// - env.required: Required environment variable validation
+// - env.isDev, env.isProd, env.isStaging, env.isTest: Environment detection
+// - config.merge: Configuration merging with precedence
+// - config.getOrDefault: Safe configuration value retrieval
+```
+
+**GitOps Helpers (`gitops`)**
+```typescript
+import { GITOPS_HELPERS } from 'timonel/lib/utils/helmHelpers';
+
+// Available helpers:
+// - gitops.commit: Git commit information
+// - gitops.branch: Branch name extraction
+// - gitops.tag: Git tag information
+// - gitops.buildNumber: Build number from CI
+// - gitops.deploymentId: Unique deployment identifier
+```
+
+**Observability Helpers (`observability`)**
+```typescript
+import { OBSERVABILITY_HELPERS } from 'timonel/lib/utils/helmHelpers';
+
+// Available helpers:
+// - observability.healthCheck: Health check endpoint configuration
+// - observability.metrics: Metrics collection setup
+// - observability.tracing: Distributed tracing configuration
+// - observability.logging: Structured logging configuration
+// - observability.alerts: Alert rule generation
+```
+
+**Validation Helpers (`validation`)**
+```typescript
+import { VALIDATION_HELPERS } from 'timonel/lib/utils/helmHelpers';
+
+// Available helpers:
+// - validation.email: Email format validation
+// - validation.url: URL format validation
+// - validation.ip: IP address validation
+// - validation.port: Port number validation
+// - validation.resourceName: Kubernetes resource name validation
+```
+
+#### Helper Management Functions
+
+**Get Helpers by Category**
+```typescript
+import { getNewHelpersByCategory } from 'timonel/lib/utils/helmHelpers';
+
+const envHelpers = getNewHelpersByCategory('env');
+const gitopsHelpers = getNewHelpersByCategory('gitops');
+```
+
+**Options-Based Helper Selection**
+```typescript
+import { getHelpersByOptions } from 'timonel/lib/utils/helmHelpers';
+
+const helpers = getHelpersByOptions({
+  includeEnv: true,
+  includeGitops: true,
+  includeObservability: false,
+  includeValidation: true,
+});
+```
+
+**Template Generation**
+```typescript
+import { generateNewHelpersTemplate, formatNewHelpers } from 'timonel/lib/utils/helmHelpers';
+
+// Generate complete template
+const template = generateNewHelpersTemplate({
+  includeEnv: true,
+  includeValidation: true,
+});
+
+// Format specific helpers
+const formattedHelpers = formatNewHelpers(envHelpers);
+```
+
+**Custom Helper Creation**
+```typescript
+import { createNewHelper, validateHelperNames } from 'timonel/lib/utils/helmHelpers';
+
+// Create custom helper
+const customHelper = createNewHelper('myapp.databaseUrl', `
+{{- $value := . -}}
+{{- if $value }}
+  {{- $value | upper }}
+{{- else }}
+  {{- "DEFAULT" }}
+{{- end }}
+`);
+
+// Validate helper names
+validateHelperNames([customHelper]);
+```
+
+**Performance Optimization**
+```typescript
+import { getCachedNewHelpersTemplate } from 'timonel/lib/utils/helmHelpers';
+
+// Use cached template generation for better performance
+const template = getCachedNewHelpersTemplate({
+  includeEnv: true,
+  includeGitops: true,
+});
+```
+
+For detailed documentation on the Helm Helpers System, see [Helm Helpers System](Helm-Helpers-System).
 
 ### HelmHelpers Class
 

@@ -34,6 +34,7 @@ helm install my-app ./dist
 
 ### 🎯 **Helm Chart Management**
 - **Complete Helm Charts**: Generates standard Helm charts with templates, values, and helpers
+- **Enhanced Helm Helpers**: Comprehensive helper system with environment, GitOps, observability, and validation helpers
 - **Umbrella Charts**: Create complex multi-service applications with dependency management
 - **Flexible Configuration**: Enhanced `ChartProps` with optional namespace, labels, and annotations
 - **Template Helpers**: Rich set of pre-built Helm template helpers for common patterns
@@ -47,6 +48,7 @@ helm install my-app ./dist
 - **Input Validation**: Built-in security validation and sanitization
 - **Path Traversal Protection**: Secure file handling and path validation
 - **Security Scanning**: Integrated security checks and vulnerability scanning
+- **Enhanced YAML Processing**: Advanced Helm template validation and prettification
 
 ## 📚 Documentation
 
@@ -72,6 +74,7 @@ helm install my-app ./dist
 
 ### Advanced Topics
 - [**Custom Helpers**](Custom-Helpers) - Creating custom Helm template helpers
+- [**Helm Helpers System**](Helm-Helpers-System) - Environment, GitOps, observability, and validation helpers
 - [**Environment Management**](Environment-Management) - Multi-environment deployments
 - [**Testing Strategies**](Testing-Strategies) - Testing your charts
 
