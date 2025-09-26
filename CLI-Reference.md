@@ -9,7 +9,6 @@ Complete reference for the Timonel CLI (`tl`) command-line interface.
 - [Commands](#commands)
   - [init](#init)
   - [synth](#synth)
-  - [version](#version)
   - [help](#help)
 - [Options](#options)
 - [Examples](#examples)
@@ -27,14 +26,14 @@ npm install -g timonel
 
 ```bash
 npm install timonel
-npx tl --version
+npx tl --help
 ```
 
 ### Verify Installation
 
 ```bash
-tl --version
-# Output: Timonel v2.9.2
+tl --help
+# Output: Timonel CLI help information
 ```
 
 ## Command Overview
@@ -49,7 +48,6 @@ The Timonel CLI provides the following commands:
 | `deploy` | Deploy chart to Kubernetes using helm upgrade --install | `tl deploy <release> [namespace]` |
 | `templates` | List available chart templates | `tl templates` |
 | `umbrella` | Manage umbrella charts | `tl umbrella <subcommand>` |
-| `version` | Show version information | `tl --version` or `tl -v` |
 | `help` | Show help information | `tl --help` or `tl -h` |
 
 ## Commands
@@ -209,12 +207,10 @@ tl templates
 **Output:**
 ```
 Available templates:
-  basic-chart      - Basic chart with deployment and service
+  flexible-subchart - Flexible chart template with Rutter and addManifest()
                      Usage: tl init my-app
-  umbrella-chart   - Umbrella chart for managing multiple subcharts
+  umbrella-chart    - Umbrella chart for managing multiple subcharts
                      Usage: tl umbrella init my-app
-  subchart        - Subchart for use with umbrella charts
-                     Usage: tl umbrella add my-subchart
 ```
 
 ### umbrella
@@ -252,26 +248,6 @@ tl umbrella add frontend-chart
 tl umbrella synth
 ```
 
-### version
-
-Shows version information for Timonel and related tools.
-
-#### Syntax
-
-```bash
-tl --version
-tl -v
-```
-
-#### Examples
-
-```bash
-tl --version
-# Output: Timonel v2.10.1 (or current version)
-
-tl -v
-# Output: Timonel v2.10.1 (or current version)
-```
 
 ### help
 
@@ -308,7 +284,6 @@ These options can be used with any command:
 | Option | Short | Description |
 |--------|-------|-------------|
 | `--help` | `-h` | Show help information |
-| `--version` | `-v` | Show version information |
 | `--silent` | | Suppress output except errors |
 | `--dry-run` | | Show what would be done without executing |
 | `--env <environment>` | | Use environment-specific values |
@@ -534,7 +509,6 @@ If you encounter issues not covered here:
 1. **Check the logs** for detailed error messages
 2. **Search existing issues** on [GitHub](https://github.com/KenkoGeek/timonel/issues)
 3. **Create a new issue** with:
-   - Timonel version (`tl --version`)
    - Node.js version (`node --version`)
    - Operating system
    - Complete error message

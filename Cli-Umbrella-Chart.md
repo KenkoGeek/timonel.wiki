@@ -99,71 +99,220 @@ Each subchart (`backend` and `frontend`) has its own `chart.ts` file, defining t
 
 ### `charts/backend/chart.ts`
 
-This file defines the `backend` service as a `Subchart` using `timonel`.
+This file defines the `backend` service using `Rutter` and `addManifest()` from `timonel`.
 
 ```typescript
 import { App } from 'cdk8s';
-import { Subchart } from 'timonel';
+import { Rutter } from 'timonel';
 
+/**
+ * Creates a new chart with simple Rutter implementation
+ * @returns Rutter instance for Helm chart generation
+ * @since 2.11.0
+ */
 export default function createChart() {
-  const app = new App({
-    outdir: 'dist'
+  const app = new App({ outdir: 'dist' });
+
+  const rutter = new Rutter({
+    meta: {
+      name: 'backend',
+      version: '1.0.0',
+      description: 'backend subchart'
+    },
+    scope: app,
+    defaultValues: {
+      appName: 'backend',
+      image: 'nginx:latest',
+      port: 80,
+      replicas: 1,
+    },
   });
 
-  return new Subchart(app, 'backend', {
-    appName: 'backend',
-    image: 'nginx:latest',
-    port: 80,
-    replicas: 1,
-    serviceType: 'ClusterIP',
-    enableIngress: false,
-    ingressHost: 'example.com'
-  });
+  // Add simple deployment
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: 'backend',
+      labels: {
+        'app.kubernetes.io/name': 'backend'
+      }
+    },
+    spec: {
+      replicas: 1,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'backend'
+        }
+      },
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'backend'
+          }
+        },
+        spec: {
+          containers: [{
+            name: 'backend',
+            image: 'nginx:latest',
+            ports: [{
+              containerPort: 80
+            }],
+            env: [
+              { name: 'APP_NAME', value: 'backend' },
+              { name: 'PORT', value: '80' }
+            ]
+          }]
+        }
+      }
+    }
+  }, 'deployment');
+
+  // Add Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'backend',
+      labels: {
+        'app.kubernetes.io/name': 'backend'
+      }
+    },
+    spec: {
+      type: 'ClusterIP',
+      ports: [{
+        port: 80,
+        targetPort: 80,
+        protocol: 'TCP',
+        name: 'http'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'backend'
+      }
+    }
+  }, 'service');
+
+  return rutter;
 }
 
 // Auto-execute when run directly
 if (import.meta.url === new URL(import.meta.url).href) {
   const chart = createChart();
-  chart.node.root.synth();
+  chart.write('dist');
 }
 ```
 
-- This `chart.ts` defines a `Subchart` named `backend` with various configuration options like
-  `appName`, `image`, `port`, `replicas`, `serviceType`, `enableIngress`, and `ingressHost`.
+- This `chart.ts` defines a `Rutter` instance for the `backend` service with basic configuration.
+- Uses `addManifest()` to add Deployment and Service resources with environment variables.
 - When synthesized, this will generate the Helm chart for the backend service.
 
 ### `charts/frontend/chart.ts`
 
-Similarly, this file defines the `frontend` service as a `Subchart`.
+Similarly, this file defines the `frontend` service using `Rutter` and `addManifest()`.
 
 ```typescript
 import { App } from 'cdk8s';
-import { Subchart } from 'timonel';
+import { Rutter } from 'timonel';
 
+/**
+ * Creates a new chart with simple Rutter implementation
+ * @returns Rutter instance for Helm chart generation
+ * @since 2.11.0
+ */
 export default function createChart() {
-  const app = new App({
-    outdir: 'dist'
+  const app = new App({ outdir: 'dist' });
+
+  const rutter = new Rutter({
+    meta: {
+      name: 'frontend',
+      version: '1.0.0',
+      description: 'frontend subchart'
+    },
+    scope: app,
+    defaultValues: {
+      appName: 'frontend',
+      image: 'nginx:latest',
+      port: 80,
+      replicas: 1,
+    },
   });
 
-  return new Subchart(app, 'frontend', {
-    appName: 'frontend',
-    image: 'nginx:latest',
-    port: 80,
-    replicas: 1,
-    serviceType: 'ClusterIP',
-    enableIngress: false,
-    ingressHost: 'example.com'
-  });
+  // Add simple deployment
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: 'frontend',
+      labels: {
+        'app.kubernetes.io/name': 'frontend'
+      }
+    },
+    spec: {
+      replicas: 1,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'frontend'
+        }
+      },
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'frontend'
+          }
+        },
+        spec: {
+          containers: [{
+            name: 'frontend',
+            image: 'nginx:latest',
+            ports: [{
+              containerPort: 80
+            }],
+            env: [
+              { name: 'APP_NAME', value: 'frontend' },
+              { name: 'PORT', value: '80' }
+            ]
+          }]
+        }
+      }
+    }
+  }, 'deployment');
+
+  // Add Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'frontend',
+      labels: {
+        'app.kubernetes.io/name': 'frontend'
+      }
+    },
+    spec: {
+      type: 'ClusterIP',
+      ports: [{
+        port: 80,
+        targetPort: 80,
+        protocol: 'TCP',
+        name: 'http'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'frontend'
+      }
+    }
+  }, 'service');
+
+  return rutter;
 }
 
 // Auto-execute when run directly
 if (import.meta.url === new URL(import.meta.url).href) {
   const chart = createChart();
-  chart.node.root.synth();
+  chart.write('dist');
 }
 ```
 
-- This `chart.ts` defines a `Subchart` named `frontend` with similar configuration options to the backend.
+- This `chart.ts` defines a `Rutter` instance for the `frontend` service with basic configuration.
+- Uses `addManifest()` to add Deployment and Service resources with environment variables.
 - When synthesized, this will generate the Helm chart for the frontend service.
 
 ## 5. Synthesizing the Umbrella Chart

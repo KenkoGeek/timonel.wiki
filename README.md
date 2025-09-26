@@ -4,10 +4,13 @@ Welcome to the comprehensive documentation for Timonel, the programmatic Helm ch
 
 ## 🆕 Recent Updates
 
+- **CLI Refactoring**: Removed `--version` flag, consolidated to single `flexible-subchart` template
+- **Code Quality**: Fixed ESLint errors, reduced cognitive complexity, improved type safety
+- **Dependency Updates**: Updated @commitlint to v20.0.0, all dependencies current
 - **Enhanced Helm Helpers System**: Added comprehensive helper categories (environment, GitOps, observability, validation)
 - **Advanced YAML Processing**: Enhanced Helm template validation, prettification, and syntax checking
 - **Performance Optimizations**: O(1) helper lookups and cached template compilation
-- **Security Improvements**: Fixed ESLint warnings and enhanced input validation
+- **Security Improvements**: Enhanced input validation and security scanning
 - **Enhanced ChartProps**: Added optional `namespace`, `labels`, and `annotations` properties for maximum flexibility
 - **Improved Type Safety**: Better TypeScript support with `[key: string]: unknown` for custom properties
 - **Unified Interface**: Single `ChartProps` interface for both simple and umbrella charts

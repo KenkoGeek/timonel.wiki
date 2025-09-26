@@ -33,17 +33,103 @@ After running the command, a new directory named `my-simple-chart` will be creat
 
     ```typescript
     // Example content of chart.ts
-    import { Chart } from 'cdk8s';
-    import { Construct } from 'constructs';
+    import { App } from 'cdk8s';
+    import { Rutter } from 'timonel';
 
-    export class MySimpleChart extends Chart {
-      constructor(scope: Construct, id: string) {
-        super(scope, id);
+    /**
+     * Creates a new chart with simple Rutter implementation
+     * @returns Rutter instance for Helm chart generation
+     * @since 2.11.0
+     */
+    export default function createChart() {
+      const app = new App({ outdir: 'dist' });
 
-        // Define your Kubernetes resources here
-        // For example:
-        // new KubeDeployment(this, 'deployment', { ... });
-      }
+      const rutter = new Rutter({
+        meta: {
+          name: 'my-simple-chart',
+          version: '1.0.0',
+          description: 'my-simple-chart subchart'
+        },
+        scope: app,
+        defaultValues: {
+          appName: 'my-simple-chart',
+          image: 'nginx:latest',
+          port: 80,
+          replicas: 1,
+        },
+      });
+
+      // Add simple deployment
+      rutter.addManifest({
+        apiVersion: 'apps/v1',
+        kind: 'Deployment',
+        metadata: {
+          name: 'my-simple-chart',
+          labels: {
+            'app.kubernetes.io/name': 'my-simple-chart'
+          }
+        },
+        spec: {
+          replicas: 1,
+          selector: {
+            matchLabels: {
+              'app.kubernetes.io/name': 'my-simple-chart'
+            }
+          },
+          template: {
+            metadata: {
+              labels: {
+                'app.kubernetes.io/name': 'my-simple-chart'
+              }
+            },
+            spec: {
+              containers: [{
+                name: 'my-simple-chart',
+                image: 'nginx:latest',
+                ports: [{
+                  containerPort: 80
+                }],
+                env: [
+                  { name: 'APP_NAME', value: 'my-simple-chart' },
+                  { name: 'PORT', value: '80' }
+                ]
+              }]
+            }
+          }
+        }
+      }, 'deployment');
+
+      // Add Service
+      rutter.addManifest({
+        apiVersion: 'v1',
+        kind: 'Service',
+        metadata: {
+          name: 'my-simple-chart',
+          labels: {
+            'app.kubernetes.io/name': 'my-simple-chart'
+          }
+        },
+        spec: {
+          type: 'ClusterIP',
+          ports: [{
+            port: 80,
+            targetPort: 80,
+            protocol: 'TCP',
+            name: 'http'
+          }],
+          selector: {
+            'app.kubernetes.io/name': 'my-simple-chart'
+          }
+        }
+      }, 'service');
+
+      return rutter;
+    }
+
+    // Auto-execute when run directly
+    if (import.meta.url === new URL(import.meta.url).href) {
+      const chart = createChart();
+      chart.write('dist');
     }
     ```
 
