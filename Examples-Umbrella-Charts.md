@@ -27,94 +27,250 @@ simple-web-app/
 └── package.json
 ```
 
-### Frontend Chart (cdk8s-plus-33)
+### Frontend Chart (Rutter + addManifest)
 
 ```typescript
-import { Chart, ChartProps } from 'cdk8s';
-import { Deployment, Service, Ingress, IngressBackend } from 'cdk8s-plus-33';
+import { App } from 'cdk8s';
+import { Rutter } from 'timonel';
 
-export class FrontendChart extends Chart {
-  public readonly service: Service;
-  public readonly deployment: Deployment;
-  public readonly ingress: Ingress;
+/**
+ * Creates a frontend chart with nginx
+ * @returns Rutter instance for Helm chart generation
+ * @since 2.11.0
+ */
+export default function createChart() {
+  const app = new App({ outdir: 'dist' });
 
-  constructor(scope: Chart, id: string, props: ChartProps = {}) {
-    super(scope, id, props);
-
-    // Frontend Deployment
-    this.deployment = new Deployment(this, 'frontend-deployment', {
+  const rutter = new Rutter({
+    meta: {
+      name: 'frontend',
+      version: '1.0.0',
+      description: 'frontend subchart'
+    },
+    scope: app,
+    defaultValues: {
+      appName: 'frontend',
+      image: 'nginx:latest',
+      port: 80,
       replicas: 2,
-      containers: [{
-        image: 'nginx:latest',
-        port: 80,
-        envVariables: {
-          NGINX_PORT: '80'
-        }
-      }]
-    });
+    },
+  });
 
-    // Frontend Service
-    this.service = new Service(this, 'frontend-service', {
-      selector: this.deployment,
+  // Frontend Deployment
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: 'frontend',
+      labels: {
+        'app.kubernetes.io/name': 'frontend',
+        'app.kubernetes.io/instance': 'frontend'
+      }
+    },
+    spec: {
+      replicas: 2,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'frontend',
+          'app.kubernetes.io/instance': 'frontend'
+        }
+      },
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'frontend',
+            'app.kubernetes.io/instance': 'frontend'
+          }
+        },
+        spec: {
+          containers: [{
+            name: 'frontend',
+            image: 'nginx:latest',
+            ports: [{
+              containerPort: 80,
+              name: 'http'
+            }],
+            env: [
+              { name: 'NGINX_PORT', value: '80' },
+              { name: 'APP_NAME', value: 'frontend' }
+            ]
+          }]
+        }
+      }
+    }
+  }, 'deployment');
+
+  // Frontend Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'frontend',
+      labels: {
+        'app.kubernetes.io/name': 'frontend',
+        'app.kubernetes.io/instance': 'frontend'
+      }
+    },
+    spec: {
+      type: 'ClusterIP',
       ports: [{
         port: 80,
-        targetPort: 80
-      }]
-    });
+        targetPort: 'http',
+        protocol: 'TCP'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'frontend',
+        'app.kubernetes.io/instance': 'frontend'
+      }
+    }
+  }, 'service');
 
-    // Frontend Ingress
-    this.ingress = new Ingress(this, 'frontend-ingress', {
+  // Frontend Ingress
+  rutter.addManifest({
+    apiVersion: 'networking.k8s.io/v1',
+    kind: 'Ingress',
+    metadata: {
+      name: 'frontend',
+      labels: {
+        'app.kubernetes.io/name': 'frontend',
+        'app.kubernetes.io/instance': 'frontend'
+      }
+    },
+    spec: {
       rules: [{
         host: 'app.local',
-        path: '/',
-        backend: IngressBackend.fromService(this.service, {
-          port: 80
-        })
-      }]
-    });
-  }
-}
-
-export default FrontendChart;
-```
-
-### Backend Chart (cdk8s-plus-33)
-
-```typescript
-import { Chart, ChartProps } from 'cdk8s';
-import { Deployment, Service } from 'cdk8s-plus-33';
-
-export class BackendChart extends Chart {
-  public readonly service: Service;
-  public readonly deployment: Deployment;
-
-  constructor(scope: Chart, id: string, props: ChartProps = {}) {
-    super(scope, id, props);
-
-    // Backend Deployment
-    this.deployment = new Deployment(this, 'backend-deployment', {
-      replicas: 2,
-      containers: [{
-        image: 'nginx:latest',
-        port: 8080,
-        envVariables: {
-          NGINX_PORT: '8080'
+        http: {
+          paths: [{
+            path: '/',
+            pathType: 'Prefix',
+            backend: {
+              service: {
+                name: 'frontend',
+                port: { number: 80 }
+              }
+            }
+          }]
         }
       }]
-    });
+    }
+  }, 'ingress');
 
-    // Backend Service
-    this.service = new Service(this, 'backend-service', {
-      selector: this.deployment,
-      ports: [{
-        port: 8080,
-        targetPort: 8080
-      }]
-    });
-  }
+  return rutter;
 }
 
-export default BackendChart;
+// Auto-execute when run directly
+if (import.meta.url === new URL(import.meta.url).href) {
+  const chart = createChart();
+  chart.write('dist');
+}
+```
+
+### Backend Chart (Rutter + addManifest)
+
+```typescript
+import { App } from 'cdk8s';
+import { Rutter } from 'timonel';
+
+/**
+ * Creates a backend chart with nginx
+ * @returns Rutter instance for Helm chart generation
+ * @since 2.11.0
+ */
+export default function createChart() {
+  const app = new App({ outdir: 'dist' });
+
+  const rutter = new Rutter({
+    meta: {
+      name: 'backend',
+      version: '1.0.0',
+      description: 'backend subchart'
+    },
+    scope: app,
+    defaultValues: {
+      appName: 'backend',
+      image: 'nginx:latest',
+      port: 8080,
+      replicas: 2,
+    },
+  });
+
+  // Backend Deployment
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: 'backend',
+      labels: {
+        'app.kubernetes.io/name': 'backend',
+        'app.kubernetes.io/instance': 'backend'
+      }
+    },
+    spec: {
+      replicas: 2,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'backend',
+          'app.kubernetes.io/instance': 'backend'
+        }
+      },
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'backend',
+            'app.kubernetes.io/instance': 'backend'
+          }
+        },
+        spec: {
+          containers: [{
+            name: 'backend',
+            image: 'nginx:latest',
+            ports: [{
+              containerPort: 8080,
+              name: 'http'
+            }],
+            env: [
+              { name: 'NGINX_PORT', value: '8080' },
+              { name: 'APP_NAME', value: 'backend' }
+            ]
+          }]
+        }
+      }
+    }
+  }, 'deployment');
+
+  // Backend Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'backend',
+      labels: {
+        'app.kubernetes.io/name': 'backend',
+        'app.kubernetes.io/instance': 'backend'
+      }
+    },
+    spec: {
+      type: 'ClusterIP',
+      ports: [{
+        port: 8080,
+        targetPort: 'http',
+        protocol: 'TCP'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'backend',
+        'app.kubernetes.io/instance': 'backend'
+      }
+    }
+  }, 'service');
+
+  return rutter;
+}
+
+// Auto-execute when run directly
+if (import.meta.url === new URL(import.meta.url).href) {
+  const chart = createChart();
+  chart.write('dist');
+}
 ```
 
 ### Package.json
@@ -135,8 +291,7 @@ export default BackendChart;
   },
   "dependencies": {
     "cdk8s": "^2.70.15",
-    "cdk8s-plus-33": "^2.3.6",
-    "timonel": "^2.9.2"
+    "timonel": "^2.11.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
@@ -150,9 +305,9 @@ export default BackendChart;
 
 ```typescript
 import { App } from 'cdk8s';
-import { UmbrellaChart } from 'timonel';
-import { FrontendChart } from './charts/frontend/chart';
-import { BackendChart } from './charts/backend/chart';
+import { UmbrellaChartTemplate } from 'timonel';
+import frontendChart from './charts/frontend/chart';
+import backendChart from './charts/backend/chart';
 
 export function synth(outDir: string) {
   const app = new App({
@@ -161,18 +316,20 @@ export function synth(outDir: string) {
     yamlOutputType: 'FILE_PER_RESOURCE'
   });
 
-  const chart = new UmbrellaChart(app, 'simple-web-app', {
+  const chart = new UmbrellaChartTemplate(app, 'simple-web-app', {
     name: 'simple-web-app',
     version: '1.0.0',
     description: 'Simple web application umbrella chart',
     subcharts: [
       { 
         name: 'frontend', 
-        chart: (scope: any, id: string) => new FrontendChart(scope, id)
+        chart: frontendChart,
+        version: '1.0.0'
       },
       { 
         name: 'backend', 
-        chart: (scope: any, id: string) => new BackendChart(scope, id)
+        chart: backendChart,
+        version: '1.0.0'
       }
     ]
   });
@@ -331,8 +488,7 @@ export default UserServiceChart;
   },
   "dependencies": {
     "cdk8s": "^2.70.15",
-    "cdk8s-plus-33": "^2.3.6",
-    "timonel": "^2.9.2"
+    "timonel": "^2.11.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
@@ -526,8 +682,7 @@ Combining different approaches in a single umbrella chart.
   },
   "dependencies": {
     "cdk8s": "^2.70.15",
-    "cdk8s-plus-33": "^2.3.6",
-    "timonel": "^2.9.2"
+    "timonel": "^2.11.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
@@ -686,8 +841,7 @@ A comprehensive example with all production considerations.
   },
   "dependencies": {
     "cdk8s": "^2.70.15",
-    "cdk8s-plus-33": "^2.3.6",
-    "timonel": "^2.9.2"
+    "timonel": "^2.11.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

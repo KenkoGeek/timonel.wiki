@@ -28,152 +28,200 @@ This section provides comprehensive, real-world examples of using Timonel to cre
 A basic web application with nginx, service, and ingress.
 
 ```typescript
+import { App } from 'cdk8s';
 import { Rutter } from 'timonel';
 
-const rutter = new Rutter({
-  meta: {
-    name: 'simple-webapp',
-    version: '1.0.0',
-    description: 'Simple web application with nginx'
-  },
-  defaultValues: {
-    replicas: 3,
-    image: {
-      repository: 'nginx',
-      tag: '1.21',
-      pullPolicy: 'IfNotPresent'
+/**
+ * Creates a simple web application with nginx
+ * @returns Rutter instance for Helm chart generation
+ * @since 2.11.0
+ */
+export default function createChart() {
+  const app = new App({ outdir: 'dist' });
+
+  const rutter = new Rutter({
+    meta: {
+      name: 'simple-webapp',
+      version: '1.0.0',
+      description: 'Simple web application with nginx'
     },
-    service: {
-      type: 'ClusterIP',
-      port: 80,
-      targetPort: 80
-    },
-    ingress: {
-      enabled: true,
-      className: 'nginx',
-      host: 'webapp.example.com',
-      tls: {
+    scope: app,
+    defaultValues: {
+      replicas: 3,
+      image: {
+        repository: 'nginx',
+        tag: '1.21',
+        pullPolicy: 'IfNotPresent'
+      },
+      service: {
+        type: 'ClusterIP',
+        port: 80,
+        targetPort: 80
+      },
+      ingress: {
         enabled: true,
-        secretName: 'webapp-tls'
+        className: 'nginx',
+        host: 'webapp.example.com',
+        tls: {
+          enabled: true,
+          secretName: 'webapp-tls'
+        }
+      },
+      resources: {
+        requests: {
+          memory: '64Mi',
+          cpu: '100m'
+        },
+        limits: {
+          memory: '128Mi',
+          cpu: '200m'
+        }
       }
     },
-    resources: {
-      requests: {
-        memory: '64Mi',
-        cpu: '100m'
-      },
-      limits: {
-        memory: '128Mi',
-        cpu: '200m'
-      }
-    }
-  }
-});
+  });
 
-// Deployment
-rutter.addManifest('web-deployment', {
-  apiVersion: 'apps/v1',
-  kind: 'Deployment',
-  metadata: {
-    name: '{{ include "chart.fullname" . }}',
-    labels: '{{ include "chart.labels" . }}'
-  },
-  spec: {
-    replicas: '{{ .Values.replicas }}',
-    selector: {
-      matchLabels: '{{ include "chart.selectorLabels" . }}'
+  // Deployment
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: 'simple-webapp',
+      labels: {
+        'app.kubernetes.io/name': 'simple-webapp',
+        'app.kubernetes.io/instance': 'simple-webapp'
+      }
     },
-    template: {
-      metadata: {
-        labels: '{{ include "chart.selectorLabels" . }}'
+    spec: {
+      replicas: 3,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'simple-webapp',
+          'app.kubernetes.io/instance': 'simple-webapp'
+        }
       },
-      spec: {
-        containers: [{
-          name: 'web',
-          image: '{{ .Values.image.repository }}:{{ .Values.image.tag }}',
-          imagePullPolicy: '{{ .Values.image.pullPolicy }}',
-          ports: [{
-            containerPort: '{{ .Values.service.targetPort }}',
-            name: 'http'
-          }],
-          resources: '{{ .Values.resources | toYaml | nindent 12 }}',
-          livenessProbe: {
-            httpGet: {
-              path: '/',
-              port: 'http'
-            },
-            initialDelaySeconds: 30,
-            periodSeconds: 10
-          },
-          readinessProbe: {
-            httpGet: {
-              path: '/',
-              port: 'http'
-            },
-            initialDelaySeconds: 5,
-            periodSeconds: 5
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'simple-webapp',
+            'app.kubernetes.io/instance': 'simple-webapp'
           }
-        }]
+        },
+        spec: {
+          containers: [{
+            name: 'web',
+            image: 'nginx:1.21',
+            imagePullPolicy: 'IfNotPresent',
+            ports: [{
+              containerPort: 80,
+              name: 'http'
+            }],
+            resources: {
+              requests: {
+                memory: '64Mi',
+                cpu: '100m'
+              },
+              limits: {
+                memory: '128Mi',
+                cpu: '200m'
+              }
+            },
+            livenessProbe: {
+              httpGet: {
+                path: '/',
+                port: 'http'
+              },
+              initialDelaySeconds: 30,
+              periodSeconds: 10
+            },
+            readinessProbe: {
+              httpGet: {
+                path: '/',
+                port: 'http'
+              },
+              initialDelaySeconds: 5,
+              periodSeconds: 5
+            },
+            env: [
+              { name: 'APP_NAME', value: 'simple-webapp' },
+              { name: 'PORT', value: '80' }
+            ]
+          }]
+        }
       }
     }
-  }
-});
+  }, 'deployment');
 
-// Service
-rutter.addManifest('web-service', {
-  apiVersion: 'v1',
-  kind: 'Service',
-  metadata: {
-    name: '{{ include "chart.fullname" . }}',
-    labels: '{{ include "chart.labels" . }}'
-  },
-  spec: {
-    type: '{{ .Values.service.type }}',
-    ports: [{
-      port: '{{ .Values.service.port }}',
-      targetPort: 'http',
-      protocol: 'TCP'
-    }],
-    selector: '{{ include "chart.selectorLabels" . }}'
-  }
-});
-
-// Ingress
-rutter.addConditionalManifest('web-ingress', {
-  apiVersion: 'networking.k8s.io/v1',
-  kind: 'Ingress',
-  metadata: {
-    name: '{{ include "chart.fullname" . }}',
-    labels: '{{ include "chart.labels" . }}',
-    annotations: {
-      'kubernetes.io/ingress.class': '{{ .Values.ingress.className }}',
-      'nginx.ingress.kubernetes.io/rewrite-target': '/'
+  // Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'simple-webapp',
+      labels: {
+        'app.kubernetes.io/name': 'simple-webapp',
+        'app.kubernetes.io/instance': 'simple-webapp'
+      }
+    },
+    spec: {
+      type: 'ClusterIP',
+      ports: [{
+        port: 80,
+        targetPort: 'http',
+        protocol: 'TCP'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'simple-webapp',
+        'app.kubernetes.io/instance': 'simple-webapp'
+      }
     }
-  },
-  spec: {
-    rules: [{
-      host: '{{ .Values.ingress.host }}',
-      http: {
-        paths: [{
-          path: '/',
-          pathType: 'Prefix',
-          backend: {
-            service: {
-              name: '{{ include "chart.fullname" . }}',
-              port: { number: '{{ .Values.service.port }}' }
+  }, 'service');
+
+  // Ingress
+  rutter.addManifest({
+    apiVersion: 'networking.k8s.io/v1',
+    kind: 'Ingress',
+    metadata: {
+      name: 'simple-webapp',
+      labels: {
+        'app.kubernetes.io/name': 'simple-webapp',
+        'app.kubernetes.io/instance': 'simple-webapp'
+      },
+      annotations: {
+        'kubernetes.io/ingress.class': 'nginx',
+        'nginx.ingress.kubernetes.io/rewrite-target': '/'
+      }
+    },
+    spec: {
+      rules: [{
+        host: 'webapp.example.com',
+        http: {
+          paths: [{
+            path: '/',
+            pathType: 'Prefix',
+            backend: {
+              service: {
+                name: 'simple-webapp',
+                port: { number: 80 }
+              }
             }
-          }
-        }]
-      }
-    }],
-    tls: [{
-      hosts: ['{{ .Values.ingress.host }}'],
-      secretName: '{{ .Values.ingress.tls.secretName }}'
-    }]
-  }
-}, '.Values.ingress.enabled');
+          }]
+        }
+      }],
+      tls: [{
+        hosts: ['webapp.example.com'],
+        secretName: 'webapp-tls'
+      }]
+    }
+  }, 'ingress');
 
-rutter.write('./dist');
+  return rutter;
+}
+
+// Auto-execute when run directly
+if (import.meta.url === new URL(import.meta.url).href) {
+  const chart = createChart();
+  chart.write('dist');
+}
 ```
 
 ### API Service with Database
@@ -181,330 +229,392 @@ rutter.write('./dist');
 A complete API service with PostgreSQL database, Redis cache, and monitoring.
 
 ```typescript
+import { App } from 'cdk8s';
 import { Rutter } from 'timonel';
 
-const rutter = new Rutter({
-  meta: {
-    name: 'api-service',
-    version: '1.0.0',
-    description: 'API service with PostgreSQL and Redis'
-  },
-  defaultValues: {
-    api: {
+/**
+ * Creates an API service with PostgreSQL and Redis
+ * @returns Rutter instance for Helm chart generation
+ * @since 2.11.0
+ */
+export default function createChart() {
+  const app = new App({ outdir: 'dist' });
+
+  const rutter = new Rutter({
+    meta: {
+      name: 'api-service',
+      version: '1.0.0',
+      description: 'API service with PostgreSQL and Redis'
+    },
+    scope: app,
+    defaultValues: {
+      api: {
+        replicas: 3,
+        image: {
+          repository: 'myorg/api-service',
+          tag: 'latest'
+        },
+        port: 8080,
+        resources: {
+          requests: { memory: '256Mi', cpu: '200m' },
+          limits: { memory: '512Mi', cpu: '500m' }
+        }
+      },
+      database: {
+        enabled: true,
+        image: {
+          repository: 'postgres',
+          tag: '13'
+        },
+        storage: {
+          size: '20Gi',
+          storageClass: 'gp2'
+        },
+        auth: {
+          postgresPassword: 'changeme',
+          database: 'myapp',
+          username: 'myapp'
+        }
+      },
+      redis: {
+        enabled: true,
+        image: {
+          repository: 'redis',
+          tag: '6-alpine'
+        },
+        storage: {
+          size: '5Gi'
+        }
+      }
+    },
+  });
+
+  // API Deployment
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: 'api-service-api',
+      labels: {
+        'app.kubernetes.io/name': 'api-service',
+        'app.kubernetes.io/instance': 'api-service',
+        'app.kubernetes.io/component': 'api'
+      }
+    },
+    spec: {
       replicas: 3,
-      image: {
-        repository: 'myorg/api-service',
-        tag: 'latest'
-      },
-      port: 8080,
-      resources: {
-        requests: { memory: '256Mi', cpu: '200m' },
-        limits: { memory: '512Mi', cpu: '500m' }
-      }
-    },
-    database: {
-      enabled: true,
-      image: {
-        repository: 'postgres',
-        tag: '13'
-      },
-      storage: {
-        size: '20Gi',
-        storageClass: 'gp2'
-      },
-      auth: {
-        postgresPassword: 'changeme',
-        database: 'myapp',
-        username: 'myapp'
-      }
-    },
-    redis: {
-      enabled: true,
-      image: {
-        repository: 'redis',
-        tag: '6-alpine'
-      },
-      storage: {
-        size: '5Gi'
-      }
-    },
-    monitoring: {
-      enabled: true,
-      prometheus: {
-        enabled: true
-      }
-    }
-  }
-});
-
-// API Deployment
-rutter.addManifest('api-deployment', {
-  apiVersion: 'apps/v1',
-  kind: 'Deployment',
-  metadata: {
-    name: '{{ include "chart.fullname" . }}-api',
-    labels: '{{ include "chart.labels" . }}'
-  },
-  spec: {
-    replicas: '{{ .Values.api.replicas }}',
-    selector: {
-      matchLabels: {
-        app: '{{ include "chart.fullname" . }}-api'
-      }
-    },
-    template: {
-      metadata: {
-        labels: {
-          app: '{{ include "chart.fullname" . }}-api'
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'api-service',
+          'app.kubernetes.io/component': 'api'
         }
       },
-      spec: {
-        containers: [{
-          name: 'api',
-          image: '{{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}',
-          ports: [{
-            containerPort: '{{ .Values.api.port }}',
-            name: 'http'
-          }],
-          env: [
-            {
-              name: 'DATABASE_URL',
-              value: 'postgresql://{{ .Values.database.auth.username }}:{{ .Values.database.auth.postgresPassword }}@{{ include "chart.fullname" . }}-postgres:5432/{{ .Values.database.auth.database }}'
-            },
-            {
-              name: 'REDIS_URL',
-              value: 'redis://{{ include "chart.fullname" . }}-redis:6379'
-            }
-          ],
-          resources: '{{ .Values.api.resources | toYaml | nindent 12 }}',
-          livenessProbe: {
-            httpGet: {
-              path: '/health',
-              port: 'http'
-            },
-            initialDelaySeconds: 30,
-            periodSeconds: 10
-          },
-          readinessProbe: {
-            httpGet: {
-              path: '/ready',
-              port: 'http'
-            },
-            initialDelaySeconds: 5,
-            periodSeconds: 5
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'api-service',
+            'app.kubernetes.io/component': 'api'
           }
-        }]
+        },
+        spec: {
+          containers: [{
+            name: 'api',
+            image: 'myorg/api-service:latest',
+            ports: [{
+              containerPort: 8080,
+              name: 'http'
+            }],
+            env: [
+              {
+                name: 'DATABASE_URL',
+                value: 'postgresql://myapp:changeme@api-service-postgres:5432/myapp'
+              },
+              {
+                name: 'REDIS_URL',
+                value: 'redis://api-service-redis:6379'
+              },
+              {
+                name: 'PORT',
+                value: '8080'
+              }
+            ],
+            resources: {
+              requests: { memory: '256Mi', cpu: '200m' },
+              limits: { memory: '512Mi', cpu: '500m' }
+            },
+            livenessProbe: {
+              httpGet: {
+                path: '/health',
+                port: 'http'
+              },
+              initialDelaySeconds: 30,
+              periodSeconds: 10
+            },
+            readinessProbe: {
+              httpGet: {
+                path: '/ready',
+                port: 'http'
+              },
+              initialDelaySeconds: 5,
+              periodSeconds: 5
+            }
+          }]
+        }
       }
     }
-  }
-});
+  }, 'api-deployment');
 
-// API Service
-rutter.addManifest('api-service', {
-  apiVersion: 'v1',
-  kind: 'Service',
-  metadata: {
-    name: '{{ include "chart.fullname" . }}-api',
-    labels: '{{ include "chart.labels" . }}'
-  },
-  spec: {
-    type: 'ClusterIP',
-    ports: [{
-      port: '{{ .Values.api.port }}',
-      targetPort: 'http',
-      protocol: 'TCP'
-    }],
-    selector: {
-      app: '{{ include "chart.fullname" . }}-api'
-    }
-  }
-});
-
-// PostgreSQL StatefulSet
-rutter.addConditionalManifest('postgres-statefulset', {
-  apiVersion: 'apps/v1',
-  kind: 'StatefulSet',
-  metadata: {
-    name: '{{ include "chart.fullname" . }}-postgres',
-    labels: '{{ include "chart.labels" . }}'
-  },
-  spec: {
-    serviceName: '{{ include "chart.fullname" . }}-postgres',
-    replicas: 1,
-    selector: {
-      matchLabels: {
-        app: '{{ include "chart.fullname" . }}-postgres'
+  // API Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'api-service-api',
+      labels: {
+        'app.kubernetes.io/name': 'api-service',
+        'app.kubernetes.io/instance': 'api-service',
+        'app.kubernetes.io/component': 'api'
       }
     },
-    template: {
-      metadata: {
-        labels: {
-          app: '{{ include "chart.fullname" . }}-postgres'
+    spec: {
+      type: 'ClusterIP',
+      ports: [{
+        port: 8080,
+        targetPort: 'http',
+        protocol: 'TCP'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'api-service',
+        'app.kubernetes.io/component': 'api'
+      }
+    }
+  }, 'api-service');
+
+  // PostgreSQL StatefulSet
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'StatefulSet',
+    metadata: {
+      name: 'api-service-postgres',
+      labels: {
+        'app.kubernetes.io/name': 'api-service',
+        'app.kubernetes.io/instance': 'api-service',
+        'app.kubernetes.io/component': 'database'
+      }
+    },
+    spec: {
+      serviceName: 'api-service-postgres',
+      replicas: 1,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'api-service',
+          'app.kubernetes.io/component': 'database'
         }
       },
-      spec: {
-        containers: [{
-          name: 'postgres',
-          image: '{{ .Values.database.image.repository }}:{{ .Values.database.image.tag }}',
-          ports: [{
-            containerPort: 5432,
-            name: 'postgres'
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'api-service',
+            'app.kubernetes.io/component': 'database'
+          }
+        },
+        spec: {
+          containers: [{
+            name: 'postgres',
+            image: 'postgres:13',
+            ports: [{
+              containerPort: 5432,
+              name: 'postgres'
+            }],
+            env: [
+              {
+                name: 'POSTGRES_PASSWORD',
+                value: 'changeme'
+              },
+              {
+                name: 'POSTGRES_DB',
+                value: 'myapp'
+              },
+              {
+                name: 'POSTGRES_USER',
+                value: 'myapp'
+              }
+            ],
+            volumeMounts: [{
+              name: 'postgres-storage',
+              mountPath: '/var/lib/postgresql/data'
+            }]
           }],
-          env: [
-            {
-              name: 'POSTGRES_PASSWORD',
-              value: '{{ .Values.database.auth.postgresPassword }}'
-            },
-            {
-              name: 'POSTGRES_DB',
-              value: '{{ .Values.database.auth.database }}'
-            },
-            {
-              name: 'POSTGRES_USER',
-              value: '{{ .Values.database.auth.username }}'
-            }
-          ],
-          volumeMounts: [{
+          volumes: [{
             name: 'postgres-storage',
-            mountPath: '/var/lib/postgresql/data'
+            persistentVolumeClaim: {
+              claimName: 'api-service-postgres-pvc'
+            }
           }]
-        }],
-        volumes: [{
-          name: 'postgres-storage',
-          persistentVolumeClaim: {
-            claimName: '{{ include "chart.fullname" . }}-postgres-pvc'
-          }
-        }]
+        }
       }
     }
-  }
-}, '.Values.database.enabled');
+  }, 'postgres-statefulset');
 
-// PostgreSQL PVC
-rutter.addConditionalManifest('postgres-pvc', {
-  apiVersion: 'v1',
-  kind: 'PersistentVolumeClaim',
-  metadata: {
-    name: '{{ include "chart.fullname" . }}-postgres-pvc',
-    labels: '{{ include "chart.labels" . }}'
-  },
-  spec: {
-    accessModes: ['ReadWriteOnce'],
-    resources: {
-      requests: {
-        storage: '{{ .Values.database.storage.size }}'
+  // PostgreSQL PVC
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'PersistentVolumeClaim',
+    metadata: {
+      name: 'api-service-postgres-pvc',
+      labels: {
+        'app.kubernetes.io/name': 'api-service',
+        'app.kubernetes.io/instance': 'api-service',
+        'app.kubernetes.io/component': 'database'
       }
     },
-    storageClassName: '{{ .Values.database.storage.storageClass }}'
-  }
-}, '.Values.database.enabled');
-
-// PostgreSQL Service
-rutter.addConditionalManifest('postgres-service', {
-  apiVersion: 'v1',
-  kind: 'Service',
-  metadata: {
-    name: '{{ include "chart.fullname" . }}-postgres',
-    labels: '{{ include "chart.labels" . }}'
-  },
-  spec: {
-    type: 'ClusterIP',
-    ports: [{
-      port: 5432,
-      targetPort: 'postgres',
-      protocol: 'TCP'
-    }],
-    selector: {
-      app: '{{ include "chart.fullname" . }}-postgres'
-    }
-  }
-}, '.Values.database.enabled');
-
-// Redis Deployment
-rutter.addConditionalManifest('redis-deployment', {
-  apiVersion: 'apps/v1',
-  kind: 'Deployment',
-  metadata: {
-    name: '{{ include "chart.fullname" . }}-redis',
-    labels: '{{ include "chart.labels" . }}'
-  },
-  spec: {
-    replicas: 1,
-    selector: {
-      matchLabels: {
-        app: '{{ include "chart.fullname" . }}-redis'
-      }
-    },
-    template: {
-      metadata: {
-        labels: {
-          app: '{{ include "chart.fullname" . }}-redis'
+    spec: {
+      accessModes: ['ReadWriteOnce'],
+      resources: {
+        requests: {
+          storage: '20Gi'
         }
       },
-      spec: {
-        containers: [{
-          name: 'redis',
-          image: '{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}',
-          ports: [{
-            containerPort: 6379,
-            name: 'redis'
-          }],
-          volumeMounts: [{
-            name: 'redis-storage',
-            mountPath: '/data'
-          }]
-        }],
-        volumes: [{
-          name: 'redis-storage',
-          persistentVolumeClaim: {
-            claimName: '{{ include "chart.fullname" . }}-redis-pvc'
+      storageClassName: 'gp2'
+    }
+  }, 'postgres-pvc');
+
+  // PostgreSQL Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'api-service-postgres',
+      labels: {
+        'app.kubernetes.io/name': 'api-service',
+        'app.kubernetes.io/instance': 'api-service',
+        'app.kubernetes.io/component': 'database'
+      }
+    },
+    spec: {
+      type: 'ClusterIP',
+      ports: [{
+        port: 5432,
+        targetPort: 'postgres',
+        protocol: 'TCP'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'api-service',
+        'app.kubernetes.io/component': 'database'
+      }
+    }
+  }, 'postgres-service');
+
+  // Redis Deployment
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: 'api-service-redis',
+      labels: {
+        'app.kubernetes.io/name': 'api-service',
+        'app.kubernetes.io/instance': 'api-service',
+        'app.kubernetes.io/component': 'cache'
+      }
+    },
+    spec: {
+      replicas: 1,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'api-service',
+          'app.kubernetes.io/component': 'cache'
+        }
+      },
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'api-service',
+            'app.kubernetes.io/component': 'cache'
           }
-        }]
+        },
+        spec: {
+          containers: [{
+            name: 'redis',
+            image: 'redis:6-alpine',
+            ports: [{
+              containerPort: 6379,
+              name: 'redis'
+            }],
+            env: [
+              { name: 'REDIS_PORT', value: '6379' }
+            ],
+            volumeMounts: [{
+              name: 'redis-storage',
+              mountPath: '/data'
+            }]
+          }],
+          volumes: [{
+            name: 'redis-storage',
+            persistentVolumeClaim: {
+              claimName: 'api-service-redis-pvc'
+            }
+          }]
+        }
       }
     }
-  }
-}, '.Values.redis.enabled');
+  }, 'redis-deployment');
 
-// Redis PVC
-rutter.addConditionalManifest('redis-pvc', {
-  apiVersion: 'v1',
-  kind: 'PersistentVolumeClaim',
-  metadata: {
-    name: '{{ include "chart.fullname" . }}-redis-pvc',
-    labels: '{{ include "chart.labels" . }}'
-  },
-  spec: {
-    accessModes: ['ReadWriteOnce'],
-    resources: {
-      requests: {
-        storage: '{{ .Values.redis.storage.size }}'
+  // Redis PVC
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'PersistentVolumeClaim',
+    metadata: {
+      name: 'api-service-redis-pvc',
+      labels: {
+        'app.kubernetes.io/name': 'api-service',
+        'app.kubernetes.io/instance': 'api-service',
+        'app.kubernetes.io/component': 'cache'
+      }
+    },
+    spec: {
+      accessModes: ['ReadWriteOnce'],
+      resources: {
+        requests: {
+          storage: '5Gi'
+        }
       }
     }
-  }
-}, '.Values.redis.enabled');
+  }, 'redis-pvc');
 
-// Redis Service
-rutter.addConditionalManifest('redis-service', {
-  apiVersion: 'v1',
-  kind: 'Service',
-  metadata: {
-    name: '{{ include "chart.fullname" . }}-redis',
-    labels: '{{ include "chart.labels" . }}'
-  },
-  spec: {
-    type: 'ClusterIP',
-    ports: [{
-      port: 6379,
-      targetPort: 'redis',
-      protocol: 'TCP'
-    }],
-    selector: {
-      app: '{{ include "chart.fullname" . }}-redis'
+  // Redis Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'api-service-redis',
+      labels: {
+        'app.kubernetes.io/name': 'api-service',
+        'app.kubernetes.io/instance': 'api-service',
+        'app.kubernetes.io/component': 'cache'
+      }
+    },
+    spec: {
+      type: 'ClusterIP',
+      ports: [{
+        port: 6379,
+        targetPort: 'redis',
+        protocol: 'TCP'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'api-service',
+        'app.kubernetes.io/component': 'cache'
+      }
     }
-  }
-}, '.Values.redis.enabled');
+  }, 'redis-service');
 
-rutter.write('./dist');
+  return rutter;
+}
+
+// Auto-execute when run directly
+if (import.meta.url === new URL(import.meta.url).href) {
+  const chart = createChart();
+  chart.write('dist');
+}
 ```
 
 ## AWS Examples
@@ -690,108 +800,392 @@ rutter.write('./dist');
 
 ### Umbrella Chart
 
-A complex umbrella chart managing multiple microservices.
+A complex umbrella chart managing multiple microservices using the CLI approach.
 
+#### Step 1: Initialize Umbrella Chart
+
+```bash
+tl umbrella init microservices-platform
+cd microservices-platform
+```
+
+#### Step 2: Add Subcharts
+
+```bash
+tl umbrella add frontend
+tl umbrella add backend-api
+tl umbrella add database
+```
+
+#### Step 3: Configure Subcharts
+
+**charts/frontend/chart.ts:**
 ```typescript
-import { UmbrellaRutter } from 'timonel';
+import { App } from 'cdk8s';
+import { Rutter } from 'timonel';
 
-// Frontend chart
-const frontendRutter = new Rutter({
-  meta: {
-    name: 'frontend',
-    version: '1.0.0',
-    description: 'React frontend application'
-  },
-  defaultValues: {
-    replicas: 3,
-    image: {
-      repository: 'myorg/frontend',
-      tag: 'latest'
-    }
-  }
-});
+/**
+ * Creates a frontend chart with React application
+ * @returns Rutter instance for Helm chart generation
+ * @since 2.11.0
+ */
+export default function createChart() {
+  const app = new App({ outdir: 'dist' });
 
-// Backend API chart
-const backendRutter = new Rutter({
-  meta: {
-    name: 'backend-api',
-    version: '1.0.0',
-    description: 'Node.js API service'
-  },
-  defaultValues: {
-    replicas: 5,
-    image: {
-      repository: 'myorg/backend-api',
-      tag: 'latest'
-    }
-  }
-});
-
-// Database chart
-const databaseRutter = new Rutter({
-  meta: {
-    name: 'database',
-    version: '1.0.0',
-    description: 'PostgreSQL database'
-  },
-  defaultValues: {
-    image: {
-      repository: 'postgres',
-      tag: '13'
-    },
-    storage: {
-      size: '50Gi'
-    }
-  }
-});
-
-// Create umbrella chart
-const umbrella = new UmbrellaRutter({
-  meta: {
-    name: 'microservices-platform',
-    version: '1.0.0',
-    description: 'Complete microservices platform'
-  },
-  subcharts: [
-    {
+  const rutter = new Rutter({
+    meta: {
       name: 'frontend',
-      rutter: frontendRutter,
       version: '1.0.0',
-      condition: '.Values.frontend.enabled'
+      description: 'React frontend application'
     },
-    {
-      name: 'backend-api',
-      rutter: backendRutter,
-      version: '1.0.0',
-      condition: '.Values.backend.enabled'
+    scope: app,
+    defaultValues: {
+      replicas: 3,
+      image: {
+        repository: 'myorg/frontend',
+        tag: 'latest'
+      }
     },
-    {
-      name: 'database',
-      rutter: databaseRutter,
-      version: '1.0.0',
-      condition: '.Values.database.enabled'
+  });
+
+  // Frontend Deployment
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: 'frontend',
+      labels: {
+        'app.kubernetes.io/name': 'frontend',
+        'app.kubernetes.io/instance': 'frontend'
+      }
+    },
+    spec: {
+      replicas: 3,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'frontend',
+          'app.kubernetes.io/instance': 'frontend'
+        }
+      },
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'frontend',
+            'app.kubernetes.io/instance': 'frontend'
+          }
+        },
+        spec: {
+          containers: [{
+            name: 'frontend',
+            image: 'myorg/frontend:latest',
+            ports: [{
+              containerPort: 3000,
+              name: 'http'
+            }],
+            env: [
+              { name: 'NODE_ENV', value: 'production' },
+              { name: 'PORT', value: '3000' }
+            ]
+          }]
+        }
+      }
     }
-  ],
-  defaultValues: {
-    frontend: {
-      enabled: true,
-      replicas: 3
+  }, 'deployment');
+
+  // Frontend Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'frontend',
+      labels: {
+        'app.kubernetes.io/name': 'frontend',
+        'app.kubernetes.io/instance': 'frontend'
+      }
     },
-    backend: {
-      enabled: true,
-      replicas: 5
+    spec: {
+      type: 'ClusterIP',
+      ports: [{
+        port: 3000,
+        targetPort: 'http',
+        protocol: 'TCP'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'frontend',
+        'app.kubernetes.io/instance': 'frontend'
+      }
+    }
+  }, 'service');
+
+  return rutter;
+}
+
+// Auto-execute when run directly
+if (import.meta.url === new URL(import.meta.url).href) {
+  const chart = createChart();
+  chart.write('dist');
+}
+```
+
+**charts/backend-api/chart.ts:**
+```typescript
+import { App } from 'cdk8s';
+import { Rutter } from 'timonel';
+
+/**
+ * Creates a backend API chart with Node.js service
+ * @returns Rutter instance for Helm chart generation
+ * @since 2.11.0
+ */
+export default function createChart() {
+  const app = new App({ outdir: 'dist' });
+
+  const rutter = new Rutter({
+    meta: {
+      name: 'backend-api',
+      version: '1.0.0',
+      description: 'Node.js API service'
     },
-    database: {
-      enabled: true,
+    scope: app,
+    defaultValues: {
+      replicas: 5,
+      image: {
+        repository: 'myorg/backend-api',
+        tag: 'latest'
+      }
+    },
+  });
+
+  // Backend API Deployment
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: 'backend-api',
+      labels: {
+        'app.kubernetes.io/name': 'backend-api',
+        'app.kubernetes.io/instance': 'backend-api'
+      }
+    },
+    spec: {
+      replicas: 5,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'backend-api',
+          'app.kubernetes.io/instance': 'backend-api'
+        }
+      },
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'backend-api',
+            'app.kubernetes.io/instance': 'backend-api'
+          }
+        },
+        spec: {
+          containers: [{
+            name: 'backend-api',
+            image: 'myorg/backend-api:latest',
+            ports: [{
+              containerPort: 8080,
+              name: 'http'
+            }],
+            env: [
+              { name: 'NODE_ENV', value: 'production' },
+              { name: 'PORT', value: '8080' },
+              { name: 'DATABASE_URL', value: 'postgresql://user:pass@database:5432/myapp' }
+            ]
+          }]
+        }
+      }
+    }
+  }, 'deployment');
+
+  // Backend API Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'backend-api',
+      labels: {
+        'app.kubernetes.io/name': 'backend-api',
+        'app.kubernetes.io/instance': 'backend-api'
+      }
+    },
+    spec: {
+      type: 'ClusterIP',
+      ports: [{
+        port: 8080,
+        targetPort: 'http',
+        protocol: 'TCP'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'backend-api',
+        'app.kubernetes.io/instance': 'backend-api'
+      }
+    }
+  }, 'service');
+
+  return rutter;
+}
+
+// Auto-execute when run directly
+if (import.meta.url === new URL(import.meta.url).href) {
+  const chart = createChart();
+  chart.write('dist');
+}
+```
+
+**charts/database/chart.ts:**
+```typescript
+import { App } from 'cdk8s';
+import { Rutter } from 'timonel';
+
+/**
+ * Creates a database chart with PostgreSQL
+ * @returns Rutter instance for Helm chart generation
+ * @since 2.11.0
+ */
+export default function createChart() {
+  const app = new App({ outdir: 'dist' });
+
+  const rutter = new Rutter({
+    meta: {
+      name: 'database',
+      version: '1.0.0',
+      description: 'PostgreSQL database'
+    },
+    scope: app,
+    defaultValues: {
+      image: {
+        repository: 'postgres',
+        tag: '13'
+      },
       storage: {
         size: '50Gi'
       }
-    }
-  }
-});
+    },
+  });
 
-umbrella.write('./dist');
+  // Database StatefulSet
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'StatefulSet',
+    metadata: {
+      name: 'database',
+      labels: {
+        'app.kubernetes.io/name': 'database',
+        'app.kubernetes.io/instance': 'database'
+      }
+    },
+    spec: {
+      serviceName: 'database',
+      replicas: 1,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'database',
+          'app.kubernetes.io/instance': 'database'
+        }
+      },
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'database',
+            'app.kubernetes.io/instance': 'database'
+          }
+        },
+        spec: {
+          containers: [{
+            name: 'database',
+            image: 'postgres:13',
+            ports: [{
+              containerPort: 5432,
+              name: 'postgres'
+            }],
+            env: [
+              { name: 'POSTGRES_DB', value: 'myapp' },
+              { name: 'POSTGRES_USER', value: 'user' },
+              { name: 'POSTGRES_PASSWORD', value: 'pass' }
+            ],
+            volumeMounts: [{
+              name: 'database-storage',
+              mountPath: '/var/lib/postgresql/data'
+            }]
+          }],
+          volumes: [{
+            name: 'database-storage',
+            persistentVolumeClaim: {
+              claimName: 'database-pvc'
+            }
+          }]
+        }
+      }
+    }
+  }, 'statefulset');
+
+  // Database PVC
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'PersistentVolumeClaim',
+    metadata: {
+      name: 'database-pvc',
+      labels: {
+        'app.kubernetes.io/name': 'database',
+        'app.kubernetes.io/instance': 'database'
+      }
+    },
+    spec: {
+      accessModes: ['ReadWriteOnce'],
+      resources: {
+        requests: {
+          storage: '50Gi'
+        }
+      }
+    }
+  }, 'pvc');
+
+  // Database Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'database',
+      labels: {
+        'app.kubernetes.io/name': 'database',
+        'app.kubernetes.io/instance': 'database'
+      }
+    },
+    spec: {
+      type: 'ClusterIP',
+      ports: [{
+        port: 5432,
+        targetPort: 'postgres',
+        protocol: 'TCP'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'database',
+        'app.kubernetes.io/instance': 'database'
+      }
+    }
+  }, 'service');
+
+  return rutter;
+}
+
+// Auto-execute when run directly
+if (import.meta.url === new URL(import.meta.url).href) {
+  const chart = createChart();
+  chart.write('dist');
+}
 ```
+
+#### Step 4: Synthesize Umbrella Chart
+
+```bash
+tl umbrella synth
+```
+
+This creates a complete umbrella chart with all subcharts properly configured and ready for deployment.
 
 ## Production Examples
 
@@ -891,3 +1285,4 @@ This examples section provides comprehensive, real-world patterns for using Timo
 - **Scalable patterns** for different application types
 
 For more specific examples or advanced patterns, check out the [API Reference](API-Reference-Enhanced) and [Best Practices](Best-Practices) guides.
+

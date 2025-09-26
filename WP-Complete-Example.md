@@ -67,33 +67,142 @@ Edit `charts/mysql/chart.ts`:
 
 ```typescript
 import { App } from 'cdk8s';
-import { Subchart } from 'timonel';
+import { Rutter } from 'timonel';
 
-export function createChart(): Subchart {
-  const app = new App();
-  
-  return new Subchart(app, 'mysql', {
-    name: 'mysql',
-    appName: 'mysql',
-    image: 'mysql:8.0',
-    port: 3306,
-    serviceType: 'ClusterIP',
-    enableIngress: false,
-    env: {
-      MYSQL_ROOT_PASSWORD: 'rootpassword',
-      MYSQL_DATABASE: 'wordpress',
-      MYSQL_USER: 'wordpress',
-      MYSQL_PASSWORD: 'wordpress'
+/**
+ * Creates a MySQL chart with persistent storage
+ * @returns Rutter instance for Helm chart generation
+ * @since 2.11.0
+ */
+export default function createChart() {
+  const app = new App({ outdir: 'dist' });
+
+  const rutter = new Rutter({
+    meta: {
+      name: 'mysql',
+      version: '1.0.0',
+      description: 'mysql subchart'
     },
-    persistentVolume: {
-      enabled: true,
-      size: '10Gi',
-      mountPath: '/var/lib/mysql'
-    }
+    scope: app,
+    defaultValues: {
+      appName: 'mysql',
+      image: 'mysql:8.0',
+      port: 3306,
+      replicas: 1,
+    },
   });
+
+  // MySQL StatefulSet
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'StatefulSet',
+    metadata: {
+      name: 'mysql',
+      labels: {
+        'app.kubernetes.io/name': 'mysql',
+        'app.kubernetes.io/instance': 'mysql'
+      }
+    },
+    spec: {
+      serviceName: 'mysql',
+      replicas: 1,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'mysql',
+          'app.kubernetes.io/instance': 'mysql'
+        }
+      },
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'mysql',
+            'app.kubernetes.io/instance': 'mysql'
+          }
+        },
+        spec: {
+          containers: [{
+            name: 'mysql',
+            image: 'mysql:8.0',
+            ports: [{
+              containerPort: 3306,
+              name: 'mysql'
+            }],
+            env: [
+              { name: 'MYSQL_ROOT_PASSWORD', value: 'rootpassword' },
+              { name: 'MYSQL_DATABASE', value: 'wordpress' },
+              { name: 'MYSQL_USER', value: 'wordpress' },
+              { name: 'MYSQL_PASSWORD', value: 'wordpress' }
+            ],
+            volumeMounts: [{
+              name: 'mysql-storage',
+              mountPath: '/var/lib/mysql'
+            }]
+          }],
+          volumes: [{
+            name: 'mysql-storage',
+            persistentVolumeClaim: {
+              claimName: 'mysql-pvc'
+            }
+          }]
+        }
+      }
+    }
+  }, 'statefulset');
+
+  // MySQL PVC
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'PersistentVolumeClaim',
+    metadata: {
+      name: 'mysql-pvc',
+      labels: {
+        'app.kubernetes.io/name': 'mysql',
+        'app.kubernetes.io/instance': 'mysql'
+      }
+    },
+    spec: {
+      accessModes: ['ReadWriteOnce'],
+      resources: {
+        requests: {
+          storage: '10Gi'
+        }
+      }
+    }
+  }, 'pvc');
+
+  // MySQL Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'mysql',
+      labels: {
+        'app.kubernetes.io/name': 'mysql',
+        'app.kubernetes.io/instance': 'mysql'
+      }
+    },
+    spec: {
+      type: 'ClusterIP',
+      ports: [{
+        port: 3306,
+        targetPort: 'mysql',
+        protocol: 'TCP'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'mysql',
+        'app.kubernetes.io/instance': 'mysql'
+      }
+    }
+  }, 'service');
+
+  return rutter;
 }
 
-export default createChart;
+// Auto-execute when run directly
+if (import.meta.url === new URL(import.meta.url).href) {
+  const chart = createChart();
+  chart.write('dist');
+}
 ```
 
 ## Creating the WordPress Subchart
@@ -110,35 +219,171 @@ Edit `charts/wordpress/chart.ts`:
 
 ```typescript
 import { App } from 'cdk8s';
-import { Subchart } from 'timonel';
+import { Rutter } from 'timonel';
 
-export function createChart(): Subchart {
-  const app = new App();
-  
-  return new Subchart(app, 'wordpress', {
-    name: 'wordpress',
-    appName: 'wordpress',
-    image: 'wordpress:latest',
-    port: 80,
-    replicas: 1,
-    serviceType: 'LoadBalancer',
-    enableIngress: true,
-    ingressHost: 'wordpress.local',
-    env: {
-      WORDPRESS_DB_HOST: 'mysql:3306',
-      WORDPRESS_DB_NAME: 'wordpress',
-      WORDPRESS_DB_USER: 'wordpress',
-      WORDPRESS_DB_PASSWORD: 'wordpress'
+/**
+ * Creates a WordPress chart with persistent storage and ingress
+ * @returns Rutter instance for Helm chart generation
+ * @since 2.11.0
+ */
+export default function createChart() {
+  const app = new App({ outdir: 'dist' });
+
+  const rutter = new Rutter({
+    meta: {
+      name: 'wordpress',
+      version: '1.0.0',
+      description: 'wordpress subchart'
     },
-    persistentVolume: {
-      enabled: true,
-      size: '5Gi',
-      mountPath: '/var/www/html'
-    }
+    scope: app,
+    defaultValues: {
+      appName: 'wordpress',
+      image: 'wordpress:latest',
+      port: 80,
+      replicas: 1,
+    },
   });
+
+  // WordPress Deployment
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: 'wordpress',
+      labels: {
+        'app.kubernetes.io/name': 'wordpress',
+        'app.kubernetes.io/instance': 'wordpress'
+      }
+    },
+    spec: {
+      replicas: 1,
+      selector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'wordpress',
+          'app.kubernetes.io/instance': 'wordpress'
+        }
+      },
+      template: {
+        metadata: {
+          labels: {
+            'app.kubernetes.io/name': 'wordpress',
+            'app.kubernetes.io/instance': 'wordpress'
+          }
+        },
+        spec: {
+          containers: [{
+            name: 'wordpress',
+            image: 'wordpress:latest',
+            ports: [{
+              containerPort: 80,
+              name: 'http'
+            }],
+            env: [
+              { name: 'WORDPRESS_DB_HOST', value: 'mysql:3306' },
+              { name: 'WORDPRESS_DB_NAME', value: 'wordpress' },
+              { name: 'WORDPRESS_DB_USER', value: 'wordpress' },
+              { name: 'WORDPRESS_DB_PASSWORD', value: 'wordpress' }
+            ],
+            volumeMounts: [{
+              name: 'wordpress-storage',
+              mountPath: '/var/www/html'
+            }]
+          }],
+          volumes: [{
+            name: 'wordpress-storage',
+            persistentVolumeClaim: {
+              claimName: 'wordpress-pvc'
+            }
+          }]
+        }
+      }
+    }
+  }, 'deployment');
+
+  // WordPress PVC
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'PersistentVolumeClaim',
+    metadata: {
+      name: 'wordpress-pvc',
+      labels: {
+        'app.kubernetes.io/name': 'wordpress',
+        'app.kubernetes.io/instance': 'wordpress'
+      }
+    },
+    spec: {
+      accessModes: ['ReadWriteOnce'],
+      resources: {
+        requests: {
+          storage: '5Gi'
+        }
+      }
+    }
+  }, 'pvc');
+
+  // WordPress Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'wordpress',
+      labels: {
+        'app.kubernetes.io/name': 'wordpress',
+        'app.kubernetes.io/instance': 'wordpress'
+      }
+    },
+    spec: {
+      type: 'LoadBalancer',
+      ports: [{
+        port: 80,
+        targetPort: 'http',
+        protocol: 'TCP'
+      }],
+      selector: {
+        'app.kubernetes.io/name': 'wordpress',
+        'app.kubernetes.io/instance': 'wordpress'
+      }
+    }
+  }, 'service');
+
+  // WordPress Ingress
+  rutter.addManifest({
+    apiVersion: 'networking.k8s.io/v1',
+    kind: 'Ingress',
+    metadata: {
+      name: 'wordpress',
+      labels: {
+        'app.kubernetes.io/name': 'wordpress',
+        'app.kubernetes.io/instance': 'wordpress'
+      }
+    },
+    spec: {
+      rules: [{
+        host: 'wordpress.local',
+        http: {
+          paths: [{
+            path: '/',
+            pathType: 'Prefix',
+            backend: {
+              service: {
+                name: 'wordpress',
+                port: { number: 80 }
+              }
+            }
+          }]
+        }
+      }]
+    }
+  }, 'ingress');
+
+  return rutter;
 }
 
-export default createChart;
+// Auto-execute when run directly
+if (import.meta.url === new URL(import.meta.url).href) {
+  const chart = createChart();
+  chart.write('dist');
+}
 ```
 
 ## Configuring the Umbrella Chart
@@ -148,8 +393,8 @@ export default createChart;
 Edit `umbrella.ts` to include the critical synthesis calls:
 
 ```typescript
-import { App, YamlOutputType } from 'cdk8s';
-import { UmbrellaChart } from 'timonel';
+import { App } from 'cdk8s';
+import { UmbrellaChartTemplate } from 'timonel';
 import mysql from './charts/mysql/chart';
 import wordpress from './charts/wordpress/chart';
 
@@ -157,17 +402,24 @@ export function synth(outDir: string) {
   const app = new App({
     outdir: outDir,
     outputFileExtension: '.yaml',
-    yamlOutputType: YamlOutputType.FILE_PER_RESOURCE
+    yamlOutputType: 'FILE_PER_RESOURCE'
   });
   
-  const chart = new UmbrellaChart(app, 'wordpress-mysql-complete', {
+  const chart = new UmbrellaChartTemplate(app, 'wordpress-mysql-complete', {
     name: 'wordpress-mysql-complete',
     version: '0.1.0',
     description: 'wordpress-mysql-complete umbrella chart',
-    services: [],
     subcharts: [
-      { name: 'mysql', chart: mysql },
-      { name: 'wordpress', chart: wordpress }
+      { 
+        name: 'mysql', 
+        chart: mysql,
+        version: '1.0.0'
+      },
+      { 
+        name: 'wordpress', 
+        chart: wordpress,
+        version: '1.0.0'
+      }
     ]
   });
 
