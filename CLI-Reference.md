@@ -229,7 +229,7 @@ tl umbrella <subcommand>
 |------------|-------------|-------|
 | `init` | Initialize umbrella chart structure | `tl umbrella init <name>` |
 | `add` | Add subchart to umbrella | `tl umbrella add <subchart>` |
-| `synth` | Synthesize umbrella chart | `tl umbrella synth [outDir]` |
+| `synth` | Synthesize umbrella chart | `tl umbrella synth [outDir] [--mode <dependencies|inline>]` |
 
 #### Examples
 
@@ -243,10 +243,22 @@ tl umbrella init my-platform
 tl umbrella add frontend-chart
 ```
 
-**Synthesize umbrella chart:**
+**Synthesize umbrella chart (dependencies mode):**
 ```bash
 tl umbrella synth
 ```
+
+**Inline mode without subchart packages:**
+```bash
+tl umbrella synth --mode inline
+```
+
+#### Synth Modes
+
+- **dependencies** (default): Generates a `charts/` directory and records each subchart as a Helm dependency while merging their values into `values.yaml`.
+- **inline**: Flattens subcharts into the parent chart by copying their templates under `templates/<subchart-name>/` and removing Helm dependencies.
+
+Set the mode explicitly with `--mode <dependencies|inline>` or via the `TIMONEL_UMBRELLA_MODE` environment variable.
 
 
 ### help
@@ -288,6 +300,9 @@ These options can be used with any command:
 | `--dry-run` | | Show what would be done without executing |
 | `--env <environment>` | | Use environment-specific values |
 | `--set <key=value>` | | Override values (can be used multiple times) |
+| `--mode <dependencies|inline>` | | Umbrella synth output style (`dependencies` by default) |
+
+> Note: `--mode` applies to `tl umbrella synth`.
 
 ### Examples with Options
 

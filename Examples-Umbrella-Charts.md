@@ -1037,8 +1037,11 @@ npx tl umbrella init my-app
 npx tl umbrella add frontend
 npx tl umbrella add backend
 
-# Synthesize chart
+# Synthesize chart (dependencies mode)
 npx tl umbrella synth
+
+# Inline mode (optional)
+npx tl umbrella synth --mode inline
 
 # Build and test
 pnpm install

@@ -1185,6 +1185,8 @@ if (import.meta.url === new URL(import.meta.url).href) {
 tl umbrella synth
 ```
 
+Use `tl umbrella synth --mode inline` when you want to flatten all subcharts into the parent chart without packaged dependencies.
+
 This creates a complete umbrella chart with all subcharts properly configured and ready for deployment.
 
 ## Production Examples
