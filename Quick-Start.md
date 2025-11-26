@@ -6,7 +6,7 @@ Get up and running with Timonel in minutes! This guide will walk you through cre
 
 Before you begin, make sure you have the following installed:
 
-- **Node.js** 18+ and npm
+- **Node.js** 20+ and npm
 - **Kubernetes cluster** (local or remote)
 - **Helm** 3.x
 - **kubectl** configured
