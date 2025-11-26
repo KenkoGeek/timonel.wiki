@@ -10,16 +10,16 @@
 
 ```bash
 # Install Timonel
-npm install timonel
+npm install -g timonel
 
 # Initialize a new chart
-npx tl init my-app
+tl init my-app
 
 # Navigate to your chart
 cd my-app
 
 # Synthesize the Helm chart
-npx tl synth
+tl synth
 
 # Install your chart
 helm install my-app ./dist
