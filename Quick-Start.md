@@ -23,7 +23,6 @@ npm install -g timonel
 
 ```bash
 npm install timonel
-npx tl --version
 ```
 
 ## Your First Chart
