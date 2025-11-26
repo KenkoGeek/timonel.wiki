@@ -4,6 +4,11 @@ This section provides comprehensive, real-world examples of using Timonel to cre
 
 ## Table of Contents
 
+- [Type-Safe Helm Helpers](#type-safe-helm-helpers)
+  - [Using helmIf for Conditional Configuration](#using-helmif-for-conditional-configuration)
+  - [Using helmRange for Secrets Iteration](#using-helmrange-for-secrets-iteration)
+  - [Using helmInclude for Label Templates](#using-helminclude-for-label-templates)
+  - [Combining Helpers with helmFragment](#combining-helpers-with-helmfragment)
 - [Basic Examples](#basic-examples)
   - [Simple Web Application](#simple-web-application)
   - [API Service with Database](#api-service-with-database)
@@ -20,6 +25,249 @@ This section provides comprehensive, real-world examples of using Timonel to cre
   - [E-commerce Platform](#e-commerce-platform)
   - [Data Processing Pipeline](#data-processing-pipeline)
   - [High Availability Setup](#high-availability-setup)
+
+## Type-Safe Helm Helpers
+
+### Using helmIf for Conditional Configuration
+
+Conditional rendering based on environment or feature flags using type-safe `helmIf`:
+
+```typescript
+import { Rutter, helmIf, createHelmExpression as helm } from 'timonel';
+
+const chart = new Rutter({
+  meta: { name: 'my-app', version: '1.0.0' },
+  defaultValues: {
+    production: false,
+    enableMonitoring: true,
+    resources: {
+      prod: { memory: '2Gi', cpu: '1000m' },
+      dev: { memory: '512Mi', cpu: '200m' }
+    }
+  }
+});
+
+// Conditional resources based on environment
+chart.addManifest({
+  apiVersion: 'apps/v1',
+  kind: 'Deployment',
+  metadata: {
+    name: 'my-app'
+  },
+  spec: {
+    replicas: helmIf('.Values.production',
+      helm('{{ .Values.replicaCount | default 5 }}'),
+      helm('1')
+    ),
+    template: {
+      spec: {
+        containers: [{
+          name: 'app',
+          image: 'myapp:latest',
+          resources: helmIf('.Values.production',
+            helm('{{ toYaml .Values.resources.prod | nindent 12 }}'),
+            helm('{{ toYaml .Values.resources.dev | nindent 12 }}')
+          )
+        }]
+      }
+    }
+  }
+}, 'deployment');
+
+// Conditional monitoring sidecar
+chart.addManifest({
+  apiVersion: 'v1',
+  kind: 'ConfigMap',
+  metadata: { name: 'monitoring-config' },
+  data: helmIf('.Values.enableMonitoring',
+    {
+      enabled: 'true',
+      endpoint: helm('{{ .Values.monitoringEndpoint }}'),
+      interval: '30s'
+    },
+    {
+      enabled: 'false'
+    }
+  )
+}, 'monitoring-config');
+```
+
+### Using helmRange for Secrets Iteration
+
+Iterate over secrets and environment variables using `helmRange`:
+
+```typescript
+import { Rutter, helmRange, createHelmExpression as helm } from 'timonel';
+
+const chart = new Rutter({
+  meta: { name: 'api-service', version: '1.0.0' },
+  defaultValues: {
+    secrets: {
+      API_KEY: 'changeme',
+      DB_PASSWORD: 'changeme',
+      JWT_SECRET: 'changeme'
+    },
+    envVars: {
+      LOG_LEVEL: 'info',
+      PORT: '8080',
+      NODE_ENV: 'production'
+    }
+  }
+});
+
+// Secret with helmRange
+chart.addManifest({
+  apiVersion: 'v1',
+  kind: 'Secret',
+  metadata: { name: 'api-secrets' },
+  type: 'Opaque',
+  stringData: helmRange('$key, $value', '.Values.secrets',
+    helm('{{ $key }}: {{ $value | b64enc }}')
+  )
+}, 'secrets');
+
+// ConfigMap with environment variables
+chart.addManifest({
+  apiVersion: 'v1',
+  kind: 'ConfigMap',
+  metadata: { name: 'api-config' },
+  data: helmRange('$key, $value', '.Values.envVars',
+    helm('{{ $key }}: {{ $value | quote }}')
+  )
+}, 'config');
+```
+
+### Using helmInclude for Label Templates
+
+Use `helmInclude` to reference common labels and reduce repetition:
+
+```typescript
+import { Rutter, helmInclude, createHelmExpression as helm } from 'timonel';
+
+const chart = new Rutter({
+  meta: { name: 'web-app', version: '1.0.0' }
+});
+
+// Deployment with helmInclude for labels
+chart.addManifest({
+  apiVersion: 'apps/v1',
+  kind: 'Deployment',
+  metadata: {
+    name: helmInclude('web-app.fullname', '.'),
+    labels: helmInclude('web-app.labels', '.', { pipe: 'nindent 4' })
+  },
+  spec: {
+    selector: {
+      matchLabels: helmInclude('web-app.selectorLabels', '.', { pipe: 'nindent 6' })
+    },
+    template: {
+      metadata: {
+        labels: helmInclude('web-app.selectorLabels', '.', { pipe: 'nindent 8' })
+      },
+      spec: {
+        containers: [{
+          name: helm('{{ .Chart.Name }}'),
+          image: helm('{{ .Values.image.repository }}:{{ .Values.image.tag }}')
+        }]
+      }
+    }
+  }
+}, 'deployment');
+
+// Service with same label templates
+chart.addManifest({
+  apiVersion: 'v1',
+  kind: 'Service',
+  metadata: {
+    name: helmInclude('web-app.fullname', '.'),
+    labels: helmInclude('web-app.labels', '.', { pipe: 'nindent 4' })
+  },
+  spec: {
+    selector: helmInclude('web-app.selectorLabels', '.', { pipe: 'nindent 4' }),
+    ports: [{ port: 80, targetPort: 8080 }]
+  }
+}, 'service');
+```
+
+### Combining Helpers with helmFragment
+
+Compose multiple helpers for complex conditional logic:
+
+```typescript
+import { 
+  Rutter, 
+  helmFragment, 
+  helmIf, 
+  helmInclude,
+  createHelmExpression as helm 
+} from 'timonel';
+
+const chart = new Rutter({
+  meta: { name: 'ingress-app', version: '1.0.0' },
+  defaultValues: {
+    global: { env: { HOST_ENV: 'AWS_K8' } },
+    ingress: {
+      enabled: true,
+      annotations: {
+        'custom.io/annotation': 'value'
+      },
+      certificate: 'arn:aws:acm:...',
+      loadBalancerName: 'my-alb'
+    }
+  }
+});
+
+// Multi-cloud Ingress with composed helpers
+chart.addConditionalManifest({
+  apiVersion: 'networking.k8s.io/v1',
+  kind: 'Ingress',
+  metadata: {
+    name: 'app-ingress',
+    annotations: helmFragment(
+      // Include custom annotations if provided
+      helmIf('.Values.ingress.annotations',
+        helm('{{- toYaml .Values.ingress.annotations | nindent 4 }}')
+      ),
+      // AWS-specific annotations
+      helmIf('eq .Values.global.env.HOST_ENV "AWS_K8"', {
+        'kubernetes.io/ingress.class': 'alb',
+        'alb.ingress.kubernetes.io/scheme': 'internet-facing',
+        'alb.ingress.kubernetes.io/certificate-arn': helm('{{ .Values.ingress.certificate }}'),
+        'alb.ingress.kubernetes.io/load-balancer-name': helm('{{ .Values.ingress.loadBalancerName }}')
+      }),
+      // Azure-specific annotations
+      helmIf('eq .Values.global.env.HOST_ENV "AZURE_K8"', {
+        'kubernetes.io/ingress.class': 'nginx',
+        'cert-manager.io/cluster-issuer': 'letsencrypt-prod'
+      }),
+      // GCP-specific annotations
+      helmIf('eq .Values.global.env.HOST_ENV "GCP_K8"', {
+        'kubernetes.io/ingress.class': 'gce',
+        'ingress.gcp.kubernetes.io/pre-shared-cert': helm('{{ .Values.ingress.certificate }}')
+      })
+    )
+  },
+  spec: {
+    rules: [{
+      host: helm('{{ .Values.ingress.host }}'),
+      http: {
+        paths: [{
+          path: '/',
+          pathType: 'Prefix',
+          backend: {
+            service: {
+              name: helmInclude('ingress-app.fullname', '.'),
+              port: { number: 80 }
+            }
+          }
+        }]
+      }
+    }]
+  }
+}, '.Values.ingress.enabled', 'ingress');
+```
+
+For more detailed documentation on type-safe helpers, see [Type-Safe Helm Helpers](Helm-Helpers-System).
 
 ## Basic Examples
 

@@ -67,7 +67,7 @@ Edit `charts/mysql/chart.ts`:
 
 ```typescript
 import { App } from 'cdk8s';
-import { Rutter } from 'timonel';
+import { Rutter, createHelmExpression as helm } from 'timonel';
 import { pathToFileURL } from 'url';
 
 /**
@@ -102,10 +102,10 @@ export default function createChart() {
       kind: 'Secret',
       metadata: { name: 'mysql-credentials' },
       stringData: {
-        MYSQL_ROOT_PASSWORD: '{{ .Values.mysqlRootPassword }}',
-        MYSQL_DATABASE: '{{ .Values.mysqlDatabase }}',
-        MYSQL_USER: '{{ .Values.mysqlUser }}',
-        MYSQL_PASSWORD: '{{ .Values.mysqlPassword }}',
+        MYSQL_ROOT_PASSWORD: helm('{{ .Values.mysqlRootPassword }}'),
+        MYSQL_DATABASE: helm('{{ .Values.mysqlDatabase }}'),
+        MYSQL_USER: helm('{{ .Values.mysqlUser }}'),
+        MYSQL_PASSWORD: helm('{{ .Values.mysqlPassword }}'),
       },
     },
     'credentials-secret',
@@ -186,8 +186,8 @@ export default function createChart() {
             metadata: { name: 'mysql-data' },
             spec: {
               accessModes: ['ReadWriteOnce'],
-              storageClassName: '{{ .Values.storageClassName }}',
-              resources: { requests: { storage: '{{ .Values.storageSize }}' } },
+              storageClassName: helm('{{ .Values.storageClassName }}'),
+              resources: { requests: { storage: helm('{{ .Values.storageSize }}') } },
             },
           },
         ],
@@ -241,7 +241,7 @@ Edit `charts/wordpress/chart.ts`:
 
 ```typescript
 import { App } from 'cdk8s';
-import { Rutter } from 'timonel';
+import { Rutter, createHelmExpression as helm } from 'timonel';
 import { pathToFileURL } from 'url';
 
 /**
@@ -279,7 +279,7 @@ export default function createChart() {
         labels: { 'app.kubernetes.io/name': 'wordpress' },
       },
       spec: {
-        replicas: '{{ .Values.minReplicas }}',
+        replicas: helm('{{ .Values.minReplicas }}'),
         selector: { matchLabels: { 'app.kubernetes.io/name': 'wordpress' } },
         template: {
           metadata: { labels: { 'app.kubernetes.io/name': 'wordpress' } },
@@ -287,10 +287,10 @@ export default function createChart() {
             containers: [
               {
                 name: 'wordpress',
-                image: '{{ .Values.image }}',
+                image: helm('{{ .Values.image }}'),
                 ports: [
                   {
-                    containerPort: '{{ .Values.servicePort }}',
+                    containerPort: helm('{{ .Values.servicePort }}'),
                     name: 'http',
                   },
                 ],
@@ -331,8 +331,8 @@ export default function createChart() {
         selector: { 'app.kubernetes.io/name': 'wordpress' },
         ports: [
           {
-            port: '{{ .Values.servicePort }}',
-            targetPort: '{{ .Values.servicePort }}',
+            port: helm('{{ .Values.servicePort }}'),
+            targetPort: helm('{{ .Values.servicePort }}'),
             protocol: 'TCP',
             name: 'http',
           },
@@ -355,7 +355,7 @@ export default function createChart() {
         ingressClassName: 'nginx',
         rules: [
           {
-            host: '{{ .Values.ingressHost }}',
+            host: helm('{{ .Values.ingressHost }}'),
             http: {
               paths: [
                 {
@@ -364,7 +364,7 @@ export default function createChart() {
                   backend: {
                     service: {
                       name: 'wordpress',
-                      port: { number: '{{ .Values.servicePort }}' },
+                      port: { number: helm('{{ .Values.servicePort }}') },
                     },
                   },
                 },
@@ -385,14 +385,14 @@ export default function createChart() {
       metadata: { name: 'wordpress' },
       spec: {
         scaleTargetRef: { apiVersion: 'apps/v1', kind: 'Deployment', name: 'wordpress' },
-        minReplicas: '{{ .Values.minReplicas }}',
-        maxReplicas: '{{ .Values.maxReplicas }}',
+        minReplicas: helm('{{ .Values.minReplicas }}'),
+        maxReplicas: helm('{{ .Values.maxReplicas }}'),
         metrics: [
           {
             type: 'Resource',
             resource: {
               name: 'cpu',
-              target: { type: 'Utilization', averageUtilization: '{{ .Values.targetCpuUtilization }}' },
+              target: { type: 'Utilization', averageUtilization: helm('{{ .Values.targetCpuUtilization }}') },
             },
           },
         ],

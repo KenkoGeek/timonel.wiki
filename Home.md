@@ -34,6 +34,7 @@ helm install my-app ./dist
 
 ### 🎯 **Helm Chart Management**
 - **Complete Helm Charts**: Generates standard Helm charts with templates, values, and helpers
+- **Type-Safe Helm Helpers**: 9 composable helpers (`helmIf`, `helmRange`, `helmWith`, `helmInclude`, etc.) for type-safe template generation
 - **Enhanced Helm Helpers**: Comprehensive helper system with environment, GitOps, observability, and validation helpers
 - **Umbrella Charts**: Create complex multi-service applications with dependency management
 - **Flexible Configuration**: Enhanced `ChartProps` with optional namespace, labels, and annotations
@@ -73,8 +74,8 @@ helm install my-app ./dist
 - [**Best Practices**](Best-Practices) - Recommended patterns and practices
 
 ### Advanced Topics
+- **[Type-Safe Helm Helpers](Helm-Helpers-System)** - 9 composable helpers for type-safe template generation (`helmIf`, `helmRange`, `helmWith`, `helmInclude`, etc.)
 - [**Custom Helpers**](Custom-Helpers) - Creating custom Helm template helpers
-- [**Helm Helpers System**](Helm-Helpers-System) - Environment, GitOps, observability, and validation helpers
 - [**Environment Management**](Environment-Management) - Multi-environment deployments
 - [**Testing Strategies**](Testing-Strategies) - Testing your charts
 

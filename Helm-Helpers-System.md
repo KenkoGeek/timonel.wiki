@@ -1,322 +1,551 @@
-# Helm Helpers System
+# Type-Safe Helm Helpers
 
-The Helm Helpers System in Timonel provides a comprehensive set of pre-built Helm template helpers organized into four main categories: environment management, GitOps integration, observability, and validation.
+Timonel provides a comprehensive suite of **9 type-safe Helm template helpers** that eliminate raw string interpolation and enable full TypeScript type checking for Helm chart generation.
 
 ## 🎯 Overview
 
-Timonel's enhanced Helm helpers system offers:
+The type-safe helper system offers:
 
-- **Modular Architecture**: Organized helper categories with clear separation of concerns
-- **Performance Optimized**: O(1) lookups and cached template compilation
-- **Type Safety**: Full TypeScript support with comprehensive interfaces
-- **Helm Compatible**: All helpers validated with `helm lint`
-- **Extensible**: Easy to add custom helpers and categories
+- **🔒 100% Type-Safe**: Full TypeScript validation at compile time
+- **🎨 Composable**: Nest and combine helpers freely
+- **📝 Multiline Support**: All helpers support multiline content
+- **🔄 Nestable**: Helpers can be nested to any depth
+- **💡 IDE Support**: Full IntelliSense and autocomplete
+- **🛡️ Error Prevention**: Catch template errors before deployment
 
-## 📦 Helper Categories
+## 📦 Complete Helper Reference
 
-### 🌍 Environment Helpers (`env`)
+### Control Flow Helpers
 
-Environment and configuration management helpers for robust environment variable handling and configuration merging.
+#### `helmIf` - Conditional Rendering
+
+Renders content conditionally based on Helm values.
+
+**Signature:**
+```typescript
+helmIf(condition: string, thenContent: HelmContent, elseContent?: HelmContent, options?: HelmWhitespaceOptions): HelmConstruct
+```
+
+**Examples:**
 
 ```typescript
-import { ENV_HELPERS } from 'timonel/lib/utils/helmHelpers';
+// Simple conditional
+helmIf('.Values.enabled', { replicas: 3 })
 
-// Available helpers:
-// - env.required: Required environment variable validation
-// - env.isDev, env.isProd, env.isStaging, env.isTest: Environment detection
-// - config.merge: Configuration merging with precedence
-// - config.getOrDefault: Safe configuration value retrieval
+// If-else
+helmIf('.Values.production',
+  { replicas: 5, env: 'prod' },
+  { replicas: 1, env: 'dev' }
+)
+
+// Nested conditionals
+helmIf('.Values.enabled',
+  helmIf('.Values.production',
+    { level: 'prod-enabled' },
+    { level: 'dev-enabled' }
+  ),
+  { level: 'disabled' }
+)
 ```
 
-**Example Usage:**
+**Output:**
 ```yaml
-# In your Helm template
-{{- if env.isProd }}
-  replicas: 3
-{{- else }}
-  replicas: 1
-{{- end }}
-
-{{- $dbHost := env.required "DB_HOST" }}
+{{ if .Values.enabled }}
+replicas: 3
+{{ end }}
 ```
 
-### 🔄 GitOps Helpers (`gitops`)
+---
 
-CI/CD integration and deployment metadata helpers for modern GitOps workflows.
+#### `helmRange` - Iteration
+
+Iterates over lists, maps, or indexed collections.
+
+**Signature:**
+```typescript
+helmRange(vars: string, collection: string, content: HelmContent, options?: HelmWhitespaceOptions): HelmConstruct
+```
+
+**Examples:**
 
 ```typescript
-import { GITOPS_HELPERS } from 'timonel/lib/utils/helmHelpers';
+// Map iteration (key-value)
+helmRange('$key, $value', '.Values.secrets',
+  helm('{{ $key }}: {{ $value | quote }}')
+)
 
-// Available helpers:
-// - gitops.commit: Git commit information
-// - gitops.branch: Branch name extraction
-// - gitops.tag: Git tag information
-// - gitops.buildNumber: Build number from CI
-// - gitops.deploymentId: Unique deployment identifier
+// List iteration
+helmRange('$host', '.Values.hosts',
+  helm('- {{ $host }}')
+)
+
+// Indexed iteration
+helmRange('$index, $env', '.Values.environments',
+  helm('env-{{ $index }}: {{ $env.name }} has {{ $env.replicas }} replicas')
+)
 ```
 
-**Example Usage:**
+**Output:**
 ```yaml
-# Add deployment metadata
-metadata:
-  labels:
-    app.kubernetes.io/version: {{ gitops.tag | default "latest" }}
-    deployment.timonel.io/build: {{ gitops.buildNumber }}
-    deployment.timonel.io/commit: {{ gitops.commit | trunc 8 }}
+{{ range $key, $value := .Values.secrets }}
+{{ $key }}: {{ $value | quote }}
+{{ end }}
 ```
 
-### 📊 Observability Helpers (`observability`)
+**Important:** Variables must use `$` prefix (e.g., `$key`, not `key`).
 
-Monitoring, tracing, and health check helpers for comprehensive observability.
+---
+
+#### `helmWith` - Scope Switching
+
+Changes the template scope to simplify nested object access.
+
+**Signature:**
+```typescript
+helmWith(scope: string, content: HelmContent, options?: HelmWhitespaceOptions): HelmConstruct
+```
+
+**Examples:**
 
 ```typescript
-import { OBSERVABILITY_HELPERS } from 'timonel/lib/utils/helmHelpers';
+// Structured object access
+helmWith('.Values.database', {
+  host: helm('{{ .host }}'),
+  port: helm('{{ .port | toString }}'),
+  username: helm('{{ .username }}')
+})
 
-// Available helpers:
-// - observability.healthCheck: Health check endpoint configuration
-// - observability.metrics: Metrics collection setup
-// - observability.tracing: Distributed tracing configuration
-// - observability.logging: Structured logging configuration
-// - observability.alerts: Alert rule generation
+// Multiline content
+helmWith('.Values.service',
+  helm(`name: {{ .name }}
+port: {{ .port }}
+replicas: {{ .replicas }}`)
+)
 ```
 
-**Example Usage:**
+**Output:**
 ```yaml
-# Health check configuration
-spec:
-  containers:
-  - name: app
-    livenessProbe:
-      httpGet:
-        path: {{ observability.healthCheck "/health" }}
-        port: 8080
-    readinessProbe:
-      httpGet:
-        path: {{ observability.healthCheck "/ready" }}
-        port: 8080
+{{ with .Values.database }}
+host: {{ .host }}
+port: {{ .port | toString }}
+username: {{ .username }}
+{{ end }}
 ```
 
-### ✅ Validation Helpers (`validation`)
+### Template Helpers
 
-Type safety and format validation helpers for data integrity.
+#### `helmInclude` ⭐ - Template Inclusion
+
+Includes named templates with optional pipe operations.
+
+**Signature:**
+```typescript
+helmInclude(templateName: string, scope: string = '.', options?: { pipe?: string } & HelmWhitespaceOptions): HelmConstruct
+```
+
+**Examples:**
 
 ```typescript
-import { VALIDATION_HELPERS } from 'timonel/lib/utils/helmHelpers';
+// Simple inclusion
+helmInclude('my-app.labels', '.')
 
-// Available helpers:
-// - validation.email: Email format validation
-// - validation.url: URL format validation
-// - validation.ip: IP address validation
-// - validation.port: Port number validation
-// - validation.resourceName: Kubernetes resource name validation
+// With pipe operation
+helmInclude('my-app.labels', '.', { pipe: 'nindent 4' })
+
+// Multiple pipes
+helmInclude('my-app.config', '.', { pipe: 'toYaml | nindent 2' })
 ```
 
-**Example Usage:**
+**Output:**
 ```yaml
-# Validate configuration values
-{{- if validation.email .Values.adminEmail }}
-  adminEmail: {{ .Values.adminEmail }}
-{{- else }}
-  {{- fail "Invalid email format" }}
-{{- end }}
+{{ include "my-app.labels" . | nindent 4 }}
+```
+
+**Common Use Cases:**
+- Including common labels
+- Including template names
+- Including selector labels
+- Including annotations
+
+---
+
+#### `helmDefine` - Template Definition
+
+Defines reusable templates (typically in `_helpers.tpl`).
+
+**Signature:**
+```typescript
+helmDefine(name: string, content: HelmContent, options?: HelmWhitespaceOptions): HelmConstruct
+```
+
+**Examples:**
+
+```typescript
+// Define common labels
+helmDefine('my-app.labels', {
+  'app.kubernetes.io/name': helm('{{ .Chart.Name }}'),
+  'app.kubernetes.io/instance': helm('{{ .Release.Name }}'),
+  'app.kubernetes.io/version': helm('{{ .Chart.Version }}')
+})
+
+// Define selector labels
+helmDefine('my-app.selectorLabels',
+  helm(`app.kubernetes.io/name: {{ include "my-app.name" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}`)
+)
+```
+
+**Output:**
+```yaml
+{{ define "my-app.labels" }}
+app.kubernetes.io/name: {{ .Chart.Name }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/version: {{ .Chart.Version }}
+{{ end }}
+```
+
+---
+
+#### `helmVar` - Variable Assignment
+
+Assigns values to Helm template variables.
+
+**Signature:**
+```typescript
+helmVar(name: string, value: string, options?: HelmWhitespaceOptions): HelmConstruct
+```
+
+**Examples:**
+
+```typescript
+// Assign from include
+helmVar('$fullName', 'include "my-app.fullname" .')
+
+// Assign from value
+helmVar('$replicas', '.Values.replicaCount')
+
+// Use in template
+helm(`{{ $fullName := include "my-app.fullname" . }}
+name: {{ $fullName }}
+fullName: {{ $fullName }}-service`)
+```
+
+**Output:**
+```yaml
+{{ $fullName := include "my-app.fullname" . }}
+```
+
+---
+
+#### `helmBlock` - Named Blocks
+
+Creates named template blocks (advanced feature).
+
+**Signature:**
+```typescript
+helmBlock(name: string, content: HelmContent, options?: HelmWhitespaceOptions): HelmConstruct
+```
+
+**Examples:**
+
+```typescript
+helmBlock('my-app.config', {
+  key1: 'value1',
+  key2: 'value2'
+})
+```
+
+**Output:**
+```yaml
+{{ block "my-app.config" . }}
+key1: value1
+key2: value2
+{{ end }}
+```
+
+---
+
+#### `helmComment` - Template Comments
+
+Adds comments to Helm templates (not rendered in output).
+
+**Signature:**
+```typescript
+helmComment(text: string): HelmConstruct
+```
+
+**Examples:**
+```typescript
+helmComment('This is a template comment')
+helmComment('TODO: Add validation for this field')
+```
+
+**Output:**
+```yaml
+{{/* This is a template comment */}}
+```
+
+### Composition Helpers
+
+#### `helmFragment` - Compose Multiple Helpers
+
+Combines multiple Helm constructs into a single field value.
+
+**Signature:**
+```typescript
+helmFragment(...contents: HelmContent[]): HelmConstruct
+```
+
+**Examples:**
+
+```typescript
+// Combine multiple conditionals
+helmFragment(
+  helmIf('.Values.ingress.annotations',
+    helm('{{- toYaml .Values.ingress.annotations | nindent 4 }}')
+  ),
+  helmIf('eq .Values.cloud "aws"', {
+    'kubernetes.io/ingress.class': 'alb'
+  }),
+  helmIf('eq .Values.cloud "gcp"', {
+    'kubernetes.io/ingress.class': 'gce'
+  })
+)
+```
+
+**Output:**
+```yaml
+{{ if .Values.ingress.annotations }}
+{{- toYaml .Values.ingress.annotations | nindent 4 }}
+{{ end }}
+{{ if eq .Values.cloud "aws" }}
+kubernetes.io/ingress.class: alb
+{{ end }}
+{{ if eq .Values.cloud "gcp" }}
+kubernetes.io/ingress.class: gce
+{{ end }}
 ```
 
 ## 🚀 Usage Patterns
 
-### Basic Helper Usage
+### Basic Import
 
 ```typescript
-import { getNewHelpersByCategory, formatNewHelpers } from 'timonel/lib/utils/helmHelpers';
-
-// Get specific helper category
-const envHelpers = getNewHelpersByCategory('env');
-
-// Format helpers for Helm template
-const helpersTemplate = formatNewHelpers(envHelpers);
+import { 
+  Rutter,
+  helmIf,
+  helmRange,
+  helmWith,
+  helmInclude,
+  helmFragment,
+  createHelmExpression as helm
+} from 'timonel';
 ```
 
-### Options-Based Helper Selection
+### Complete Example
 
 ```typescript
-import { getHelpersByOptions } from 'timonel/lib/utils/helmHelpers';
-
-// Select helpers based on requirements
-const helpers = getHelpersByOptions({
-  includeEnv: true,
-  includeGitops: true,
-  includeObservability: false,
-  includeValidation: true,
+const chart = new Rutter({
+  meta: { name: 'my-app', version: '1.0.0' },
+  defaultValues: {
+    replicaCount: 3,
+    production: false,
+    database: {
+      host: 'localhost',
+      port: 5432
+    },
+    secrets: {
+      API_KEY: 'secret-key',
+      DB_PASSWORD: 'secret-pass'
+    }
+  }
 });
-```
 
-### Custom Helper Integration
+// Deployment with helmInclude
+chart.addManifest({
+  apiVersion: 'apps/v1',
+  kind: 'Deployment',
+  metadata: {
+    name: helmInclude('my-app.fullname', '.'),
+    labels: helmInclude('my-app.labels', '.', { pipe: 'nindent 4' })
+  },
+  spec: {
+    replicas: helmIf('.Values.production', 
+      helm('{{ .Values.replicaCount }}'),
+      helm('1')
+    ),
+    selector: {
+      matchLabels: helmInclude('my-app.selectorLabels', '.', { pipe: 'nindent 6' })
+    },
+    template: {
+      metadata: {
+        labels: helmInclude('my-app.selectorLabels', '.', { pipe: 'nindent 8' })
+      },
+      spec: {
+        containers: [{
+          name: helm('{{ .Chart.Name }}'),
+          image: helm('{{ .Values.image.repository }}:{{ .Values.image.tag }}')
+        }]
+      }
+    }
+  }
+}, 'deployment');
 
-```typescript
-import { createNewHelper, generateNewHelpersTemplate } from 'timonel/lib/utils/helmHelpers';
+// Secret with helmRange
+chart.addManifest({
+  apiVersion: 'v1',
+  kind: 'Secret',
+  metadata: {
+    name: 'app-secrets'
+  },
+  type: 'Opaque',
+  stringData: helmRange('$key, $value', '.Values.secrets',
+    helm('{{ $key }}: {{ $value | quote }}')
+  )
+}, 'secrets');
 
-// Create custom helper
-const customHelper = createNewHelper('custom.myHelper', `
-{{- $value := . -}}
-{{- if $value }}
-  {{- $value | upper }}
-{{- else }}
-  {{- "DEFAULT" }}
-{{- end }}
-`);
-
-// Generate complete template with custom helpers
-const template = generateNewHelpersTemplate(
-  { includeEnv: true },
-  [customHelper]
-);
-```
-
-## 🔧 Advanced Features
-
-### Performance Optimization
-
-The helpers system includes several performance optimizations:
-
-- **Cached Compilation**: Templates are compiled once and cached
-- **Map-based Lookups**: O(1) time complexity for helper retrieval
-- **Lazy Loading**: Helpers are loaded only when needed
-
-```typescript
-import { getCachedNewHelpersTemplate } from 'timonel/lib/utils/helmHelpers';
-
-// Use cached template generation
-const template = getCachedNewHelpersTemplate({
-  includeEnv: true,
-  includeGitops: true,
-});
-```
-
-### Helper Validation
-
-```typescript
-import { validateHelperNames } from 'timonel/lib/utils/helmHelpers';
-
-// Validate helper names for Helm compatibility
-try {
-  validateHelperNames(helpers);
-  console.log('All helpers have valid names');
-} catch (error) {
-  console.error('Validation failed:', error.message);
-}
-```
-
-### Helper Statistics
-
-```typescript
-import { getHelperStatistics } from 'timonel/lib/utils/helmHelpers';
-
-// Get statistics about helpers
-const stats = getHelperStatistics(helpers);
-console.log(`Total helpers: ${stats.totalHelpers}`);
-console.log(`Average template length: ${stats.averageTemplateLength}`);
-console.log(`Longest helper: ${stats.longestHelper}`);
+// ConfigMap with helmWith
+chart.addManifest({
+  apiVersion: 'v1',
+  kind: 'ConfigMap',
+  metadata: {
+    name: 'db-config'
+  },
+  data: helmWith('.Values.database', {
+    host: helm('{{ .host }}'),
+    port: helm('{{ .port | toString }}'),
+    connection: helm('postgresql://{{ .host }}:{{ .port }}')
+  })
+}, 'db-config');
 ```
 
 ## 🎯 Best Practices
 
-### 1. Selective Helper Usage
-
-Only include helpers you actually need to keep templates lean:
+### 1. Use Type-Safe Helpers Instead of Raw Strings
 
 ```typescript
-// ✅ Good: Selective inclusion
-const helpers = getHelpersByOptions({
-  includeEnv: true,
-  includeValidation: true,
-  includeGitops: false,
-  includeObservability: false,
-});
+// ✅ Good: Type-safe
+helmInclude('my-app.labels', '.', { pipe: 'nindent 4' })
 
-// ❌ Avoid: Including all helpers unnecessarily
-const allHelpers = getHelpersByOptions({
-  includeEnv: true,
-  includeGitops: true,
-  includeObservability: true,
-  includeValidation: true,
-});
+// ❌ Avoid: Raw strings
+helm('{{ include "my-app.labels" . | nindent 4 }}')
 ```
 
-### 2. Custom Helper Naming
-
-Follow consistent naming conventions for custom helpers:
+### 2. Nest Helpers for Complex Logic
 
 ```typescript
-// ✅ Good: Descriptive, namespaced names
-const customHelper = createNewHelper('myapp.databaseUrl', '...');
-const customHelper2 = createNewHelper('myapp.apiKey', '...');
-
-// ❌ Avoid: Generic or unclear names
-const customHelper = createNewHelper('helper1', '...');
-const customHelper2 = createNewHelper('util', '...');
+// ✅ Good: Clear nested logic
+helmIf('.Values.enabled',
+  helmRange('$env', '.Values.environments',
+    helm('{{ $env.name }}: {{ $env.replicas }} replicas')
+  )
+)
 ```
 
-### 3. Template Validation
-
-Always validate your templates with Helm:
-
-```bash
-# Validate generated templates
-helm lint ./dist
-helm template ./dist --dry-run
-```
-
-## 🔍 Troubleshooting
-
-### Common Issues
-
-**Helper Not Found Error:**
-```
-Error: Unknown helper category: invalid
-```
-**Solution:** Use valid category names: `env`, `gitops`, `observability`, `validation`
-
-**Helm Template Error:**
-```
-Error: template: my-chart/templates/deployment.yaml:1:1: executing "my-chart/templates/deployment.yaml"
-```
-**Solution:** Validate helper syntax with `helm lint` and check for balanced parentheses/quotes
-
-**Performance Issues:**
-**Solution:** Use cached template generation and selective helper inclusion
-
-### Debug Mode
-
-Enable debug logging to troubleshoot helper issues:
+### 3. Use helmFragment for Multiple Conditionals
 
 ```typescript
-import { logger } from 'timonel/lib/utils/logger';
+// ✅ Good: Compose multiple conditions
+annotations: helmFragment(
+  helmIf('.Values.ingress.annotations', ...),
+  helmIf('eq .Values.cloud "aws"', ...),
+  helmComment('Cloud-specific annotations')
+)
+```
 
-// Enable debug logging
-logger.level = 'debug';
+### 4. Leverage helmWith for Nested Objects
 
-// Helper operations will now log detailed information
-const helpers = getNewHelpersByCategory('env');
+```typescript
+// ✅ Good: Simplified scope
+helmWith('.Values.database', {
+  host: helm('{{ .host }}'),  // Instead of .Values.database.host
+  port: helm('{{ .port }}')
+})
+```
+
+### 5. Always Use $ Prefix for Variables
+
+```typescript
+// ✅ Good: Proper variable syntax
+helmRange('$key, $value', '.Values.secrets', ...)
+
+// ❌ Error: Missing $ prefix
+helmRange('key, value', '.Values.secrets', ...)  // Helm error!
+```
+
+## 🔍 Common Patterns
+
+### Multi-Cloud Ingress Annotations
+
+```typescript
+metadata: {
+  annotations: helmFragment(
+    helmIf('.Values.ingress.annotations',
+      helm('{{- toYaml .Values.ingress.annotations | nindent 4 }}')
+    ),
+    helmIf('eq .Values.global.env.HOST_ENV "AWS_K8"', {
+      'kubernetes.io/ingress.class': 'alb',
+      'alb.ingress.kubernetes.io/scheme': 'internet-facing'
+    }),
+    helmIf('eq .Values.global.env.HOST_ENV "AZURE_K8"', {
+      'kubernetes.io/ingress.class': 'nginx',
+      'cert-manager.io/cluster-issuer': 'letsencrypt-prod'
+    })
+  )
+}
+```
+
+### Dynamic Environment Configuration
+
+```typescript
+data: helmIf('.Values.production',
+  helmWith('.Values.prod', {
+    replicas: helm('{{ .replicas }}'),
+    resources: helm('{{ toYaml .resources | nindent 2 }}')
+  }),
+  helmWith('.Values.dev', {
+    replicas: helm('{{ .replicas }}'),
+    resources: helm('{{ toYaml .resources | nindent 2 }}')
+  })
+)
+```
+
+### Conditional Service Account Annotations
+
+```typescript
+metadata: {
+  annotations: helmIf('.Values.serviceAccount.annotations',
+    helm('{{- toYaml .Values.serviceAccount.annotations | nindent 4 }}')
+  )
+}
 ```
 
 ## 📚 Related Documentation
 
 - [API Reference](API-Reference) - Complete API documentation
-- [Custom Helpers](Custom-Helpers) - Creating custom helpers
-- [Best Practices](Best-Practices) - Recommended patterns
 - [Examples](Examples) - Real-world usage examples
+- [Best Practices](Best-Practices) - Recommended patterns
 
-## 🤝 Contributing
+## 🤝 Migration Guide
 
-Want to add new helpers or improve existing ones? See our [Contributing Guide](Contributing) for details on:
+### From Raw Strings to Type-Safe Helpers
 
-- Adding new helper categories
-- Creating custom helpers
-- Improving existing helpers
-- Testing helper functionality
+**Before:**
+```typescript
+labels: helm('{{ include "my-app.labels" . | nindent 4 }}')
+```
+
+**After:**
+```typescript
+labels: helmInclude('my-app.labels', '.', { pipe: 'nindent 4' })
+```
+
+**Benefits:**
+- Type checking
+- IDE autocomplete
+- Refactoring support
+- Error prevention
 
 ---
 
-**Next Steps:**
-- [Custom Helpers](Custom-Helpers) - Learn to create your own helpers
-- [Best Practices](Best-Practices) - Follow recommended patterns
-- [Examples](Examples) - See helpers in action
+**Ready to get started?** Check out the [Examples](Examples) page for complete working examples using type-safe helpers.

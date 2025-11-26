@@ -389,6 +389,230 @@ Formats helper definitions into a Helm template string.
 
 **Returns:** `string` - Formatted template string
 
+## Type-Safe Helm Helpers
+
+Timonel provides 9 type-safe helpers for generating Helm templates without raw strings.
+
+### Import
+
+```typescript
+import {
+  helmIf,
+  helmRange,
+  helmWith,
+  helmInclude,
+  helmDefine,
+  helmVar,
+  helmBlock,
+  helmComment,
+  helmFragment,
+  createHelmExpression as helm
+} from 'timonel';
+```
+
+### Control Flow Helpers
+
+#### `helmIf`
+
+Conditional rendering with optional else clause.
+
+```typescript
+function helmIf(
+  condition: string,
+  thenContent: HelmContent,
+  elseContent?: HelmContent,
+  options?: HelmWhitespaceOptions
+): HelmConstruct
+```
+
+**Example:**
+```typescript
+helmIf('.Values.production',
+  { replicas: 5 },
+  { replicas: 1 }
+)
+```
+
+#### `helmRange`
+
+Iteration over lists, maps, or indexed collections.
+
+```typescript
+function helmRange(
+  vars: string,
+  collection: string,
+  content: HelmContent,
+  options?: HelmWhitespaceOptions
+): HelmConstruct
+```
+
+**Example:**
+```typescript
+helmRange('$key, $value', '.Values.secrets',
+  helm('{{ $key }}: {{ $value | quote }}')
+)
+```
+
+#### `helmWith`
+
+Scope/context switching for simplified nested access.
+
+```typescript
+function helmWith(
+  scope: string,
+  content: HelmContent,
+  options?: HelmWhitespaceOptions
+): HelmConstruct
+```
+
+**Example:**
+```typescript
+helmWith('.Values.database', {
+  host: helm('{{ .host }}'),
+  port: helm('{{ .port }}')
+})
+```
+
+### Template Helpers
+
+#### `helmInclude`
+
+Template inclusion with optional pipe operations.
+
+```typescript
+function helmInclude(
+  templateName: string,
+  scope: string = '.',
+  options?: { pipe?: string } & HelmWhitespaceOptions
+): HelmConstruct
+```
+
+**Example:**
+```typescript
+helmInclude('my-app.labels', '.', { pipe: 'nindent 4' })
+```
+
+#### `helmDefine`
+
+Template definition (for `_helpers.tpl`).
+
+```typescript
+function helmDefine(
+  name: string,
+  content: HelmContent,
+  options?: HelmWhitespaceOptions
+): HelmConstruct
+```
+
+**Example:**
+```typescript
+helmDefine('my-app.labels', {
+  'app.kubernetes.io/name': helm('{{ .Chart.Name }}')
+})
+```
+
+#### `helmVar`
+
+Variable assignment.
+
+```typescript
+function helmVar(
+  name: string,
+  value: string,
+  options?: HelmWhitespaceOptions
+): HelmConstruct
+```
+
+**Example:**
+```typescript
+helmVar('$fullName', 'include "my-app.fullname" .')
+```
+
+#### `helmBlock`
+
+Named template blocks.
+
+```typescript
+function helmBlock(
+  name: string,
+  content: HelmContent,
+  options?: HelmWhitespaceOptions
+): HelmConstruct
+```
+
+#### `helmComment`
+
+Template comments (not rendered in output).
+
+```typescript
+function helmComment(text: string): HelmConstruct
+```
+
+**Example:**
+```typescript
+helmComment('This is a template comment')
+```
+
+### Composition Helpers
+
+#### `helmFragment`
+
+Compose multiple Helm constructs.
+
+```typescript
+function helmFragment(...contents: HelmContent[]): HelmConstruct
+```
+
+**Example:**
+```typescript
+helmFragment(
+  helmIf('.Values.annotations', ...),
+  helmIf('eq .Values.cloud "aws"', ...)
+)
+```
+
+### Helper Types
+
+#### `HelmContent`
+
+```typescript
+type HelmContent =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | HelmConstruct
+  | HelmExpression
+  | { [key: string]: HelmContent }
+  | HelmContent[];
+```
+
+#### `HelmConstruct`
+
+```typescript
+interface HelmConstruct {
+  __helmConstruct: true;
+  type: 'if' | 'range' | 'with' | 'include' | 'define' | 'var' | 'block' | 'comment' | 'fragment';
+  data: unknown;
+  options?: {
+    trimLeft?: boolean;
+    trimRight?: boolean;
+  };
+}
+```
+
+#### `HelmWhitespaceOptions`
+
+```typescript
+interface HelmWhitespaceOptions {
+  trimLeft?: boolean;  // Trim whitespace to the left ({{-)
+  trimRight?: boolean; // Trim whitespace to the right (-}})
+}
+```
+
+For detailed examples and patterns, see [Type-Safe Helm Helpers](Helm-Helpers-System).
+
 ## Types & Interfaces
 
 ### ChartMetadata

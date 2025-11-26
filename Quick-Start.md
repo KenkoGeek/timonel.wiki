@@ -55,7 +55,7 @@ my-first-chart/
 Edit `chart.ts` to define your application:
 
 ```typescript
-import { Rutter } from 'timonel';
+import { Rutter, helmInclude, createHelmExpression as helm } from 'timonel';
 
 // Chart metadata
 const chartMetadata = {
@@ -88,28 +88,28 @@ const rutter = new Rutter({
 });
 
 // Add Deployment
-rutter.addManifest('web-deployment', {
+rutter.addManifest({
   apiVersion: 'apps/v1',
   kind: 'Deployment',
   metadata: {
-    name: '{{ include "chart.fullname" . }}',
-    labels: '{{ include "chart.labels" . }}'
+    name: helmInclude('chart.fullname', '.'),
+    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
   },
   spec: {
-    replicas: '{{ .Values.replicas }}',
+    replicas: helm('{{ .Values.replicas }}'),
     selector: {
-      matchLabels: '{{ include "chart.selectorLabels" . }}'
+      matchLabels: helmInclude('chart.selectorLabels', '.', { pipe: 'nindent 6' })
     },
     template: {
       metadata: {
-        labels: '{{ include "chart.selectorLabels" . }}'
+        labels: helmInclude('chart.selectorLabels', '.', { pipe: 'nindent 8' })
       },
       spec: {
         containers: [{
           name: 'web',
-          image: '{{ .Values.image.repository }}:{{ .Values.image.tag }}',
+          image: helm('{{ .Values.image.repository }}:{{ .Values.image.tag }}'),
           ports: [{
-            containerPort: '{{ .Values.service.port }}',
+            containerPort: helm('{{ .Values.service.port }}'),
             name: 'http'
           }],
           resources: {
@@ -126,56 +126,56 @@ rutter.addManifest('web-deployment', {
       }
     }
   }
-});
+}, 'web-deployment');
 
 // Add Service
-rutter.addManifest('web-service', {
+rutter.addManifest({
   apiVersion: 'v1',
   kind: 'Service',
   metadata: {
-    name: '{{ include "chart.fullname" . }}',
-    labels: '{{ include "chart.labels" . }}'
+    name: helmInclude('chart.fullname', '.'),
+    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
   },
   spec: {
-    type: '{{ .Values.service.type }}',
+    type: helm('{{ .Values.service.type }}'),
     ports: [{
-      port: '{{ .Values.service.port }}',
+      port: helm('{{ .Values.service.port }}'),
       targetPort: 'http',
       protocol: 'TCP'
     }],
-    selector: '{{ include "chart.selectorLabels" . }}'
+    selector: helmInclude('chart.selectorLabels', '.', { pipe: 'nindent 4' })
   }
-});
+}, 'web-service');
 
 // Add Ingress (conditional)
-rutter.addConditionalManifest('web-ingress', {
+rutter.addConditionalManifest({
   apiVersion: 'networking.k8s.io/v1',
   kind: 'Ingress',
   metadata: {
-    name: '{{ include "chart.fullname" . }}',
-    labels: '{{ include "chart.labels" . }}',
+    name: helmInclude('chart.fullname', '.'),
+    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' }),
     annotations: {
       'kubernetes.io/ingress.class': 'nginx'
     }
   },
   spec: {
     rules: [{
-      host: '{{ .Values.ingress.host }}',
+      host: helm('{{ .Values.ingress.host }}'),
       http: {
         paths: [{
           path: '/',
           pathType: 'Prefix',
           backend: {
             service: {
-              name: '{{ include "chart.fullname" . }}',
-              port: { number: '{{ .Values.service.port }}' }
+              name: helmInclude('chart.fullname', '.'),
+              port: { number: helm('{{ .Values.service.port }}') }
             }
           }
         }]
       }
     }]
   }
-}, '.Values.ingress.enabled');
+}, '.Values.ingress.enabled', 'web-ingress');
 
 // Generate the chart
 rutter.write('./dist');
@@ -260,31 +260,31 @@ Extend your chart with additional Kubernetes resources:
 
 ```typescript
 // Add ConfigMap
-rutter.addManifest('app-config', {
+rutter.addManifest({
   apiVersion: 'v1',
   kind: 'ConfigMap',
   metadata: {
-    name: '{{ include "chart.fullname" . }}-config',
-    labels: '{{ include "chart.labels" . }}'
+    name: helm('{{ include "chart.fullname" . }}-config'),
+    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
   },
   data: {
     'app.properties': 'key=value\nanother=setting'
   }
-});
+}, 'app-config');
 
 // Add Secret
-rutter.addManifest('app-secret', {
+rutter.addManifest({
   apiVersion: 'v1',
   kind: 'Secret',
   metadata: {
-    name: '{{ include "chart.fullname" . }}-secret',
-    labels: '{{ include "chart.labels" . }}'
+    name: helm('{{ include "chart.fullname" . }}-secret'),
+    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
   },
   type: 'Opaque',
   data: {
-    'password': '{{ .Values.secret.password | b64enc }}'
+    'password': helm('{{ .Values.secret.password | b64enc }}')
   }
-});
+}, 'app-secret');
 ```
 
 ### Environment-Specific Values

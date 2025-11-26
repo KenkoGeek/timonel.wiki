@@ -4,6 +4,7 @@ This guide covers recommended patterns, practices, and conventions for using Tim
 
 ## Table of Contents
 
+- [Type-Safe Helm Template Patterns](#type-safe-helm-template-patterns)
 - [Project Structure](#project-structure)
 - [Chart Organization](#chart-organization)
 - [TypeScript Best Practices](#typescript-best-practices)
@@ -12,6 +13,112 @@ This guide covers recommended patterns, practices, and conventions for using Tim
 - [Performance Optimization](#performance-optimization)
 - [Testing Strategies](#testing-strategies)
 - [CI/CD Integration](#cicd-integration)
+
+## Type-Safe Helm Template Patterns
+
+### Using Type-Safe Helpers
+
+Timonel provides 9 type-safe helpers that eliminate raw template strings and provide full TypeScript type checking:
+
+```typescript
+import { Rutter, helmInclude, helmIf, helmRange, createHelmExpression as helm } from 'timonel';
+
+const rutter = new Rutter({
+  meta: { name: 'my-app', version: '1.0.0' }
+});
+
+// ✅ Good: Type-safe with helmInclude
+rutter.addManifest({
+  apiVersion: 'apps/v1',
+  kind: 'Deployment',
+  metadata: {
+    name: helmInclude('chart.fullname', '.'),
+    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
+  },
+  spec: {
+    replicas: helm('{{ .Values.replicas }}'),
+    selector: {
+      matchLabels: helmInclude('chart.selectorLabels', '.', { pipe: 'nindent 6' })
+    }
+  }
+}, 'deployment');
+
+// ❌ Avoid: Raw strings (error-prone)
+rutter.addManifest({
+  metadata: {
+    name: '{{ include "chart.fullname" . }}',  // No autocomplete, easy to mistype
+    labels: '{{ include "chart.labels" . }}'    // No type checking
+  }
+}, 'deployment');
+```
+
+### Migration Guide
+
+**Before (Raw Strings):**
+```typescript
+metadata: {
+  name: '{{ include "chart.fullname" . }}',
+  labels: '{{ include "chart.labels" . | nindent 4 }}'
+}
+```
+
+**After (Type-Safe):**
+```typescript
+import { helmInclude } from 'timonel';
+
+metadata: {
+  name: helmInclude('chart.fullname', '.'),
+  labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
+}
+```
+
+### Best Practices for Type-Safe Helpers
+
+1. **Always import helpers at the top**:
+```typescript
+import { 
+  Rutter, 
+  helmInclude, 
+  helmIf, 
+  helmRange,
+  createHelmExpression as helm 
+} from 'timonel';
+```
+
+2. **Use `helmInclude` for all template references**:
+```typescript
+// Labels
+labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
+
+// Selectors
+matchLabels: helmInclude('chart.selectorLabels', '.', { pipe: 'nindent 6' })
+
+// Names
+name: helmInclude('chart.fullname', '.')
+```
+
+3. **Use `helm()` for simple value interpolation**:
+```typescript
+replicas: helm('{{ .Values.replicas }}')
+image: helm('{{ .Values.image.repository }}:{{ .Values.image.tag }}')
+```
+
+4. **Use `helmIf` for conditional content**:
+```typescript
+resources: helmIf('.Values.production',
+  helm('{{ toYaml .Values.resources.prod | nindent 12 }}'),
+  helm('{{ toYaml .Values.resources.dev | nindent 12 }}')
+)
+```
+
+5. **Use `helmRange` for iteration**:
+```typescript
+stringData: helmRange('$key, $value', '.Values.secrets',
+  helm('{{ $key }}: {{ $value | quote }}')
+)
+```
+
+**Learn more:** See [Type-Safe Helm Helpers Guide](Helm-Helpers-System) for complete documentation.
 
 ## Project Structure
 
