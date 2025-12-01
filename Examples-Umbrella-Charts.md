@@ -30,30 +30,21 @@ simple-web-app/
 ### Frontend Chart (Rutter + addManifest)
 
 ```typescript
-import { App } from 'cdk8s';
-import { Rutter } from 'timonel';
+import { Rutter, valuesRef } from 'timonel';
 
-/**
- * Creates a frontend chart with nginx
- * @returns Rutter instance for Helm chart generation
- * @since 2.11.0
- */
 export default function createChart() {
-  const app = new App({ outdir: 'dist' });
-
   const rutter = new Rutter({
     meta: {
       name: 'frontend',
       version: '1.0.0',
       description: 'frontend subchart'
     },
-    scope: app,
     defaultValues: {
       appName: 'frontend',
       image: 'nginx:latest',
       port: 80,
-      replicas: 2,
-    },
+      replicas: 2
+    }
   });
 
   // Frontend Deployment
@@ -68,7 +59,7 @@ export default function createChart() {
       }
     },
     spec: {
-      replicas: 2,
+      replicas: valuesRef('replicas'),
       selector: {
         matchLabels: {
           'app.kubernetes.io/name': 'frontend',
@@ -85,14 +76,14 @@ export default function createChart() {
         spec: {
           containers: [{
             name: 'frontend',
-            image: 'nginx:latest',
+            image: valuesRef('image'),
             ports: [{
-              containerPort: 80,
+              containerPort: valuesRef('port'),
               name: 'http'
             }],
             env: [
-              { name: 'NGINX_PORT', value: '80' },
-              { name: 'APP_NAME', value: 'frontend' }
+              { name: 'NGINX_PORT', value: valuesRef('port') },
+              { name: 'APP_NAME', value: valuesRef('appName') }
             ]
           }]
         }

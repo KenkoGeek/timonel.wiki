@@ -66,38 +66,118 @@ tl umbrella add mysql
 Edit `charts/mysql/chart.ts`:
 
 ```typescript
-import { App } from 'cdk8s';
-import { Rutter, createHelmExpression as helm } from 'timonel';
-import { pathToFileURL } from 'url';
+import { Rutter, valuesRef, v } from 'timonel';
 
-/**
- * Creates a MySQL backend with persistent storage and clusterIP service.
- * @returns Configured Rutter instance for Helm chart generation
- * @since 2.12.0
- */
 export default function createChart() {
-  const app = new App({ outdir: 'dist' });
-
   const rutter = new Rutter({
     meta: {
       name: 'mysql',
       version: '1.0.0',
-      description: 'MySQL backend with persistent volume',
+      description: 'MySQL backend with persistent volume'
     },
-    scope: app,
     defaultValues: {
       storageClassName: 'standard',
       storageSize: '20Gi',
       mysqlRootPassword: 'rootpassword',
       mysqlDatabase: 'wordpress',
       mysqlUser: 'wordpress',
-      mysqlPassword: 'changeme',
-    },
+      mysqlPassword: 'changeme'
+    }
   });
 
-  // Credentials secret consumed by the StatefulSet
-  rutter.addManifest(
-    {
+  // Credentials secret
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Secret',
+    metadata: {
+      name: 'mysql-credentials',
+      labels: { app: 'mysql' }
+    },
+    type: 'Opaque',
+    stringData: {
+      'root-password': valuesRef('mysqlRootPassword'),
+      'database': valuesRef('mysqlDatabase'),
+      'username': valuesRef('mysqlUser'),
+      'password': valuesRef('mysqlPassword')
+    }
+  }, 'mysql-secret');
+
+  // PersistentVolumeClaim
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'PersistentVolumeClaim',
+    metadata: {
+      name: 'mysql-pvc',
+      labels: { app: 'mysql' }
+    },
+    spec: {
+      accessModes: ['ReadWriteOnce'],
+      storageClassName: valuesRef('storageClassName'),
+      resources: {
+        requests: {
+          storage: valuesRef('storageSize')
+        }
+      }
+    }
+  }, 'mysql-pvc');
+
+  // StatefulSet
+  rutter.addManifest({
+    apiVersion: 'apps/v1',
+    kind: 'StatefulSet',
+    metadata: {
+      name: 'mysql',
+      labels: { app: 'mysql' }
+    },
+    spec: {
+      serviceName: 'mysql',
+      replicas: 1,
+      selector: { matchLabels: { app: 'mysql' } },
+      template: {
+        metadata: { labels: { app: 'mysql' } },
+        spec: {
+          containers: [{
+            name: 'mysql',
+            image: 'mysql:8.0',
+            ports: [{ containerPort: 3306, name: 'mysql' }],
+            env: [
+              { name: 'MYSQL_ROOT_PASSWORD', valueFrom: { secretKeyRef: { name: 'mysql-credentials', key: 'root-password' } } },
+              { name: 'MYSQL_DATABASE', valueFrom: { secretKeyRef: { name: 'mysql-credentials', key: 'database' } } },
+              { name: 'MYSQL_USER', valueFrom: { secretKeyRef: { name: 'mysql-credentials', key: 'username' } } },
+              { name: 'MYSQL_PASSWORD', valueFrom: { secretKeyRef: { name: 'mysql-credentials', key: 'password' } } }
+            ],
+            volumeMounts: [{
+              name: 'mysql-storage',
+              mountPath: '/var/lib/mysql'
+            }]
+          }],
+          volumes: [{
+            name: 'mysql-storage',
+            persistentVolumeClaim: { claimName: 'mysql-pvc' }
+          }]
+        }
+      }
+    }
+  }, 'mysql-statefulset');
+
+  // Service
+  rutter.addManifest({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: 'mysql',
+      labels: { app: 'mysql' }
+    },
+    spec: {
+      clusterIP: 'None',
+      selector: { app: 'mysql' },
+      ports: [{ port: 3306, targetPort: 'mysql' }]
+    }
+  }, 'mysql-service');
+
+  rutter.write('./dist');
+}
+```
       apiVersion: 'v1',
       kind: 'Secret',
       metadata: { name: 'mysql-credentials' },

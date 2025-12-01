@@ -16,40 +16,56 @@ This guide covers recommended patterns, practices, and conventions for using Tim
 
 ## Type-Safe Helm Template Patterns
 
-### Using Type-Safe Helpers
+### Using Modern Type-Safe Helpers
 
-Timonel provides 9 type-safe helpers that eliminate raw template strings and provide full TypeScript type checking:
+Timonel provides modern type-safe helpers that eliminate raw template strings:
 
 ```typescript
-import { Rutter, helmInclude, helmIf, helmRange, createHelmExpression as helm } from 'timonel';
+import { Rutter, valuesRef, v } from 'timonel';
 
 const rutter = new Rutter({
-  meta: { name: 'my-app', version: '1.0.0' }
+  meta: { name: 'my-app', version: '1.0.0' },
+  defaultValues: {
+    replicas: 3,
+    image: { repository: 'myapp', tag: 'latest' },
+    production: false
+  }
 });
 
-// ✅ Good: Type-safe with helmInclude
+// ✅ Good: Type-safe with valuesRef
 rutter.addManifest({
   apiVersion: 'apps/v1',
   kind: 'Deployment',
-  metadata: {
-    name: helmInclude('chart.fullname', '.'),
-    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
-  },
   spec: {
-    replicas: helm('{{ .Values.replicas }}'),
-    selector: {
-      matchLabels: helmInclude('chart.selectorLabels', '.', { pipe: 'nindent 6' })
+    replicas: valuesRef('replicas'),
+    template: {
+      spec: {
+        containers: [{
+          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
+        }]
+      }
     }
   }
 }, 'deployment');
 
-// ❌ Avoid: Raw strings (error-prone)
+// ✅ Good: Type-safe conditionals with v.if
 rutter.addManifest({
-  metadata: {
-    name: '{{ include "chart.fullname" . }}',  // No autocomplete, easy to mistype
-    labels: '{{ include "chart.labels" . }}'    // No type checking
+  spec: {
+    replicas: v.if('production', 5, 1)
   }
 }, 'deployment');
+
+// ✅ Good: Field-level scoping with v.with
+rutter.addManifest({
+  spec: {
+    containers: [
+      v.with('container', {
+        name: 'app',
+        image: 'myapp:latest'
+      })
+    ]
+  }
+}, 'pod');
 ```
 
 ### Migration Guide
@@ -64,58 +80,52 @@ metadata: {
 
 **After (Type-Safe):**
 ```typescript
-import { helmInclude } from 'timonel';
+import { valuesRef } from 'timonel';
 
 metadata: {
-  name: helmInclude('chart.fullname', '.'),
-  labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
+  name: 'my-app',
+  labels: { app: 'my-app' }
 }
 ```
 
 ### Best Practices for Type-Safe Helpers
 
-1. **Always import helpers at the top**:
+1. **Use `valuesRef()` for all value references**:
 ```typescript
-import { 
-  Rutter, 
-  helmInclude, 
-  helmIf, 
-  helmRange,
-  createHelmExpression as helm 
-} from 'timonel';
+// Single value
+replicas: valuesRef('replicas')
+
+// Multiple values with composition
+image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
+
+// Nested values
+port: valuesRef('service.port')
 ```
 
-2. **Use `helmInclude` for all template references**:
+2. **Use `v.if()` for conditionals**:
 ```typescript
-// Labels
-labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
-
-// Selectors
-matchLabels: helmInclude('chart.selectorLabels', '.', { pipe: 'nindent 6' })
-
-// Names
-name: helmInclude('chart.fullname', '.')
-```
-
-3. **Use `helm()` for simple value interpolation**:
-```typescript
-replicas: helm('{{ .Values.replicas }}')
-image: helm('{{ .Values.image.repository }}:{{ .Values.image.tag }}')
-```
-
-4. **Use `helmIf` for conditional content**:
-```typescript
-resources: helmIf('.Values.production',
-  helm('{{ toYaml .Values.resources.prod | nindent 12 }}'),
-  helm('{{ toYaml .Values.resources.dev | nindent 12 }}')
+resources: v.if('production',
+  { memory: '2Gi', cpu: '1000m' },
+  { memory: '512Mi', cpu: '200m' }
 )
 ```
 
-5. **Use `helmRange` for iteration**:
+3. **Use `v.with()` for field-level scoping**:
 ```typescript
-stringData: helmRange('$key, $value', '.Values.secrets',
-  helm('{{ $key }}: {{ $value | quote }}')
-)
+containers: [
+  v.with('container', {
+    name: 'app',
+    image: 'myapp:latest'
+  })
+]
+```
+
+4. **Use `v.range()` for iteration**:
+```typescript
+env: v.range('envVars', (item) => ({
+  name: item.name,
+  value: item.value
+}))
 ```
 
 **Learn more:** See [Type-Safe Helm Helpers Guide](Helm-Helpers-System) for complete documentation.

@@ -51,10 +51,10 @@ my-first-chart/
 
 ### Step 2: Define Your Application
 
-Edit `chart.ts` to define your application:
+Edit `chart.ts` to define your application using type-safe helpers:
 
 ```typescript
-import { Rutter, helmInclude, createHelmExpression as helm } from 'timonel';
+import { Rutter, valuesRef, v } from 'timonel';
 
 // Chart metadata
 const chartMetadata = {
@@ -86,29 +86,29 @@ const rutter = new Rutter({
   defaultValues
 });
 
-// Add Deployment
+// Add Deployment with type-safe values
 rutter.addManifest({
   apiVersion: 'apps/v1',
   kind: 'Deployment',
   metadata: {
-    name: helmInclude('chart.fullname', '.'),
-    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
+    name: 'my-app',
+    labels: { app: 'my-app' }
   },
   spec: {
-    replicas: helm('{{ .Values.replicas }}'),
+    replicas: valuesRef('replicas'),
     selector: {
-      matchLabels: helmInclude('chart.selectorLabels', '.', { pipe: 'nindent 6' })
+      matchLabels: { app: 'my-app' }
     },
     template: {
       metadata: {
-        labels: helmInclude('chart.selectorLabels', '.', { pipe: 'nindent 8' })
+        labels: { app: 'my-app' }
       },
       spec: {
         containers: [{
           name: 'web',
-          image: helm('{{ .Values.image.repository }}:{{ .Values.image.tag }}'),
+          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`),
           ports: [{
-            containerPort: helm('{{ .Values.service.port }}'),
+            containerPort: valuesRef('service.port'),
             name: 'http'
           }],
           resources: {
@@ -132,49 +132,52 @@ rutter.addManifest({
   apiVersion: 'v1',
   kind: 'Service',
   metadata: {
-    name: helmInclude('chart.fullname', '.'),
-    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
+    name: 'my-app',
+    labels: { app: 'my-app' }
   },
   spec: {
-    type: helm('{{ .Values.service.type }}'),
+    type: valuesRef('service.type'),
     ports: [{
-      port: helm('{{ .Values.service.port }}'),
+      port: valuesRef('service.port'),
       targetPort: 'http',
       protocol: 'TCP'
     }],
-    selector: helmInclude('chart.selectorLabels', '.', { pipe: 'nindent 4' })
+    selector: { app: 'my-app' }
   }
 }, 'web-service');
 
 // Add Ingress (conditional)
-rutter.addConditionalManifest({
+rutter.addManifest({
   apiVersion: 'networking.k8s.io/v1',
   kind: 'Ingress',
   metadata: {
-    name: helmInclude('chart.fullname', '.'),
-    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' }),
+    name: 'my-app',
+    labels: { app: 'my-app' },
     annotations: {
       'kubernetes.io/ingress.class': 'nginx'
     }
   },
-  spec: {
-    rules: [{
-      host: helm('{{ .Values.ingress.host }}'),
-      http: {
-        paths: [{
-          path: '/',
-          pathType: 'Prefix',
-          backend: {
-            service: {
-              name: helmInclude('chart.fullname', '.'),
-              port: { number: helm('{{ .Values.service.port }}') }
+  spec: v.if('ingress.enabled',
+    {
+      rules: [{
+        host: valuesRef('ingress.host'),
+        http: {
+          paths: [{
+            path: '/',
+            pathType: 'Prefix',
+            backend: {
+              service: {
+                name: 'my-app',
+                port: { number: valuesRef('service.port') }
+              }
             }
-          }
-        }]
-      }
-    }]
-  }
-}, '.Values.ingress.enabled', 'web-ingress');
+          }]
+        }
+      }]
+    },
+    {}
+  )
+}, 'web-ingress');
 
 // Generate the chart
 rutter.write('./dist');
@@ -258,13 +261,15 @@ helm install my-app ./dist --values custom-values.yaml
 Extend your chart with additional Kubernetes resources:
 
 ```typescript
+import { valuesRef } from 'timonel';
+
 // Add ConfigMap
 rutter.addManifest({
   apiVersion: 'v1',
   kind: 'ConfigMap',
   metadata: {
-    name: helm('{{ include "chart.fullname" . }}-config'),
-    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
+    name: 'my-app-config',
+    labels: { app: 'my-app' }
   },
   data: {
     'app.properties': 'key=value\nanother=setting'
@@ -276,12 +281,12 @@ rutter.addManifest({
   apiVersion: 'v1',
   kind: 'Secret',
   metadata: {
-    name: helm('{{ include "chart.fullname" . }}-secret'),
-    labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' })
+    name: 'my-app-secret',
+    labels: { app: 'my-app' }
   },
   type: 'Opaque',
-  data: {
-    'password': helm('{{ .Values.secret.password | b64enc }}')
+  stringData: {
+    'password': valuesRef('secret.password')
   }
 }, 'app-secret');
 ```

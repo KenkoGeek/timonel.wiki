@@ -1,6 +1,6 @@
 # Type-Safe Helm Helpers
 
-Timonel provides a comprehensive suite of **9 type-safe Helm template helpers** that eliminate raw string interpolation and enable full TypeScript type checking for Helm chart generation.
+Timonel provides a comprehensive suite of **type-safe Helm template helpers** that eliminate raw string interpolation and enable full TypeScript type checking for Helm chart generation.
 
 ## 🎯 Overview
 
@@ -15,121 +15,67 @@ The type-safe helper system offers:
 
 ## 📦 Complete Helper Reference
 
-### Control Flow Helpers
+### Modern Type-Safe Approach: `valuesRef()`
 
-#### `helmIf` - Conditional Rendering
+**Recommended for all new code.** The `valuesRef()` system provides 100% type-safe Helm value references with field-level conditionals and scope switching.
 
-Renders content conditionally based on Helm values.
+#### `v.if()` - Field-Level Conditionals
+
+Conditionally include entire fields with type safety.
 
 **Signature:**
 ```typescript
-helmIf(condition: string, thenContent: HelmContent, elseContent?: HelmContent, options?: HelmWhitespaceOptions): HelmConstruct
+v.fieldName.if(() => helmExpression): HelmFieldConditional
 ```
 
 **Examples:**
 
 ```typescript
-// Simple conditional
-helmIf('.Values.enabled', { replicas: 3 })
-
-// If-else
-helmIf('.Values.production',
-  { replicas: 5, env: 'prod' },
-  { replicas: 1, env: 'dev' }
-)
+// Conditional field inclusion
+annotations: v.podAnnotations.if(() => helm('{{ toYaml .Values.podAnnotations | nindent 8 }}')),
 
 // Nested conditionals
-helmIf('.Values.enabled',
-  helmIf('.Values.production',
-    { level: 'prod-enabled' },
-    { level: 'dev-enabled' }
-  ),
-  { level: 'disabled' }
+labels: v.labels.if(() => 
+  v.production.if(() => helm('{{ toYaml .Values.prod.labels | nindent 4 }}'))
 )
 ```
 
 **Output:**
 ```yaml
-{{ if .Values.enabled }}
-replicas: 3
-{{ end }}
+{{- if .Values.podAnnotations }}
+annotations: {{ toYaml .Values.podAnnotations | nindent 8 }}
+{{- end }}
 ```
 
----
+#### `v.with()` - Field-Level Scope Switching
 
-#### `helmRange` - Iteration
-
-Iterates over lists, maps, or indexed collections.
+Changes scope for a specific field with type safety.
 
 **Signature:**
 ```typescript
-helmRange(vars: string, collection: string, content: HelmContent, options?: HelmWhitespaceOptions): HelmConstruct
+v.fieldName.with(() => helmExpression): HelmExpression
 ```
 
 **Examples:**
 
 ```typescript
-// Map iteration (key-value)
-helmRange('$key, $value', '.Values.secrets',
-  helm('{{ $key }}: {{ $value | quote }}')
-)
+// Scope switching for field value
+nodeSelector: v.nodeSelector.with(() => helm('{{ toYaml . | nindent 8 }}')),
 
-// List iteration
-helmRange('$host', '.Values.hosts',
-  helm('- {{ $host }}')
-)
-
-// Indexed iteration
-helmRange('$index, $env', '.Values.environments',
-  helm('env-{{ $index }}: {{ $env.name }} has {{ $env.replicas }} replicas')
-)
+// Database configuration
+database: v.database.with(() => helm(`
+  host: {{ .host }}
+  port: {{ .port }}
+  username: {{ .username }}
+`))
 ```
 
 **Output:**
 ```yaml
-{{ range $key, $value := .Values.secrets }}
-{{ $key }}: {{ $value | quote }}
-{{ end }}
-```
-
-**Important:** Variables must use `$` prefix (e.g., `$key`, not `key`).
-
----
-
-#### `helmWith` - Scope Switching
-
-Changes the template scope to simplify nested object access.
-
-**Signature:**
-```typescript
-helmWith(scope: string, content: HelmContent, options?: HelmWhitespaceOptions): HelmConstruct
-```
-
-**Examples:**
-
-```typescript
-// Structured object access
-helmWith('.Values.database', {
-  host: helm('{{ .host }}'),
-  port: helm('{{ .port | toString }}'),
-  username: helm('{{ .username }}')
-})
-
-// Multiline content
-helmWith('.Values.service',
-  helm(`name: {{ .name }}
-port: {{ .port }}
-replicas: {{ .replicas }}`)
-)
-```
-
-**Output:**
-```yaml
-{{ with .Values.database }}
-host: {{ .host }}
-port: {{ .port | toString }}
-username: {{ .username }}
-{{ end }}
+{{- with .Values.nodeSelector }}
+nodeSelector:
+  {{ toYaml . | nindent 8 }}
+{{- end }}
 ```
 
 ### Template Helpers
@@ -301,15 +247,8 @@ helmFragment(...contents: HelmContent[]): HelmConstruct
 ```typescript
 // Combine multiple conditionals
 helmFragment(
-  helmIf('.Values.ingress.annotations',
-    helm('{{- toYaml .Values.ingress.annotations | nindent 4 }}')
-  ),
-  helmIf('eq .Values.cloud "aws"', {
-    'kubernetes.io/ingress.class': 'alb'
-  }),
-  helmIf('eq .Values.cloud "gcp"', {
-    'kubernetes.io/ingress.class': 'gce'
-  })
+  v.ingress.annotations.if(() => helm('{{ toYaml .Values.ingress.annotations | nindent 4 }}')),
+  v.cloud.if(() => helm('{{ if eq .Values.cloud "aws" }}kubernetes.io/ingress.class: alb{{ end }}'))
 )
 ```
 
@@ -321,9 +260,6 @@ helmFragment(
 {{ if eq .Values.cloud "aws" }}
 kubernetes.io/ingress.class: alb
 {{ end }}
-{{ if eq .Values.cloud "gcp" }}
-kubernetes.io/ingress.class: gce
-{{ end }}
 ```
 
 ## 🚀 Usage Patterns
@@ -333,16 +269,16 @@ kubernetes.io/ingress.class: gce
 ```typescript
 import { 
   Rutter,
-  helmIf,
-  helmRange,
-  helmWith,
   helmInclude,
   helmFragment,
+  valuesRef,
   createHelmExpression as helm
 } from 'timonel';
+
+const v = valuesRef();
 ```
 
-### Complete Example
+### Complete Example with valuesRef()
 
 ```typescript
 const chart = new Rutter({
@@ -353,15 +289,13 @@ const chart = new Rutter({
     database: {
       host: 'localhost',
       port: 5432
-    },
-    secrets: {
-      API_KEY: 'secret-key',
-      DB_PASSWORD: 'secret-pass'
     }
   }
 });
 
-// Deployment with helmInclude
+const v = valuesRef();
+
+// Deployment with type-safe helpers
 chart.addManifest({
   apiVersion: 'apps/v1',
   kind: 'Deployment',
@@ -370,10 +304,7 @@ chart.addManifest({
     labels: helmInclude('my-app.labels', '.', { pipe: 'nindent 4' })
   },
   spec: {
-    replicas: helmIf('.Values.production', 
-      helm('{{ .Values.replicaCount }}'),
-      helm('1')
-    ),
+    replicas: v.replicaCount,
     selector: {
       matchLabels: helmInclude('my-app.selectorLabels', '.', { pipe: 'nindent 6' })
     },
@@ -385,92 +316,58 @@ chart.addManifest({
         containers: [{
           name: helm('{{ .Chart.Name }}'),
           image: helm('{{ .Values.image.repository }}:{{ .Values.image.tag }}')
-        }]
+        }],
+        // Type-safe field-level conditionals
+        nodeSelector: v.nodeSelector.if(() => helm('{{ toYaml . | nindent 8 }}')),
+        affinity: v.affinity.with(() => helm('{{ toYaml . | nindent 8 }}')),
+        tolerations: v.tolerations.with(() => helm('{{ toYaml . | nindent 8 }}'))
       }
     }
   }
 }, 'deployment');
-
-// Secret with helmRange
-chart.addManifest({
-  apiVersion: 'v1',
-  kind: 'Secret',
-  metadata: {
-    name: 'app-secrets'
-  },
-  type: 'Opaque',
-  stringData: helmRange('$key, $value', '.Values.secrets',
-    helm('{{ $key }}: {{ $value | quote }}')
-  )
-}, 'secrets');
-
-// ConfigMap with helmWith
-chart.addManifest({
-  apiVersion: 'v1',
-  kind: 'ConfigMap',
-  metadata: {
-    name: 'db-config'
-  },
-  data: helmWith('.Values.database', {
-    host: helm('{{ .host }}'),
-    port: helm('{{ .port | toString }}'),
-    connection: helm('postgresql://{{ .host }}:{{ .port }}')
-  })
-}, 'db-config');
 ```
 
 ## 🎯 Best Practices
 
-### 1. Use Type-Safe Helpers Instead of Raw Strings
+### 1. Use `valuesRef()` for Field-Level Logic
 
 ```typescript
-// ✅ Good: Type-safe
-helmInclude('my-app.labels', '.', { pipe: 'nindent 4' })
+// ✅ Good: Type-safe field conditionals
+nodeSelector: v.nodeSelector.if(() => helm('{{ toYaml . | nindent 8 }}')),
 
 // ❌ Avoid: Raw strings
-helm('{{ include "my-app.labels" . | nindent 4 }}')
+nodeSelector: helm('{{ if .Values.nodeSelector }}{{ toYaml .Values.nodeSelector | nindent 8 }}{{ end }}')
 ```
 
-### 2. Nest Helpers for Complex Logic
+### 2. Use `helmInclude` for Template Reuse
 
 ```typescript
-// ✅ Good: Clear nested logic
-helmIf('.Values.enabled',
-  helmRange('$env', '.Values.environments',
-    helm('{{ $env.name }}: {{ $env.replicas }} replicas')
-  )
-)
+// ✅ Good: Type-safe template inclusion
+labels: helmInclude('my-app.labels', '.', { pipe: 'nindent 4' })
+
+// ❌ Avoid: Raw strings
+labels: helm('{{ include "my-app.labels" . | nindent 4 }}')
 ```
 
-### 3. Use helmFragment for Multiple Conditionals
+### 3. Compose with `helmFragment` for Multiple Conditions
 
 ```typescript
 // ✅ Good: Compose multiple conditions
 annotations: helmFragment(
-  helmIf('.Values.ingress.annotations', ...),
-  helmIf('eq .Values.cloud "aws"', ...),
+  v.ingress.annotations.if(() => helm('{{ toYaml .Values.ingress.annotations | nindent 4 }}')),
   helmComment('Cloud-specific annotations')
 )
 ```
 
-### 4. Leverage helmWith for Nested Objects
+### 4. Leverage `v.with()` for Nested Objects
 
 ```typescript
-// ✅ Good: Simplified scope
-helmWith('.Values.database', {
-  host: helm('{{ .host }}'),  // Instead of .Values.database.host
-  port: helm('{{ .port }}')
-})
-```
-
-### 5. Always Use $ Prefix for Variables
-
-```typescript
-// ✅ Good: Proper variable syntax
-helmRange('$key, $value', '.Values.secrets', ...)
-
-// ❌ Error: Missing $ prefix
-helmRange('key, value', '.Values.secrets', ...)  // Helm error!
+// ✅ Good: Simplified scope with type safety
+database: v.database.with(() => helm(`
+  host: {{ .host }}
+  port: {{ .port }}
+  username: {{ .username }}
+`))
 ```
 
 ## 🔍 Common Patterns
@@ -480,42 +377,18 @@ helmRange('key, value', '.Values.secrets', ...)  // Helm error!
 ```typescript
 metadata: {
   annotations: helmFragment(
-    helmIf('.Values.ingress.annotations',
-      helm('{{- toYaml .Values.ingress.annotations | nindent 4 }}')
-    ),
-    helmIf('eq .Values.global.env.HOST_ENV "AWS_K8"', {
-      'kubernetes.io/ingress.class': 'alb',
-      'alb.ingress.kubernetes.io/scheme': 'internet-facing'
-    }),
-    helmIf('eq .Values.global.env.HOST_ENV "AZURE_K8"', {
-      'kubernetes.io/ingress.class': 'nginx',
-      'cert-manager.io/cluster-issuer': 'letsencrypt-prod'
-    })
+    v.ingress.annotations.if(() => helm('{{ toYaml .Values.ingress.annotations | nindent 4 }}')),
+    v.cloud.if(() => helm('{{ if eq .Values.cloud "aws" }}kubernetes.io/ingress.class: alb{{ end }}'))
   )
 }
-```
-
-### Dynamic Environment Configuration
-
-```typescript
-data: helmIf('.Values.production',
-  helmWith('.Values.prod', {
-    replicas: helm('{{ .replicas }}'),
-    resources: helm('{{ toYaml .resources | nindent 2 }}')
-  }),
-  helmWith('.Values.dev', {
-    replicas: helm('{{ .replicas }}'),
-    resources: helm('{{ toYaml .resources | nindent 2 }}')
-  })
-)
 ```
 
 ### Conditional Service Account Annotations
 
 ```typescript
 metadata: {
-  annotations: helmIf('.Values.serviceAccount.annotations',
-    helm('{{- toYaml .Values.serviceAccount.annotations | nindent 4 }}')
+  annotations: v.serviceAccount.annotations.if(() => 
+    helm('{{ toYaml .Values.serviceAccount.annotations | nindent 4 }}')
   )
 }
 ```
@@ -532,12 +405,14 @@ metadata: {
 
 **Before:**
 ```typescript
-labels: helm('{{ include "my-app.labels" . | nindent 4 }}')
+labels: helm('{{ include "my-app.labels" . | nindent 4 }}'),
+nodeSelector: helm('{{ if .Values.nodeSelector }}{{ toYaml .Values.nodeSelector | nindent 8 }}{{ end }}')
 ```
 
 **After:**
 ```typescript
-labels: helmInclude('my-app.labels', '.', { pipe: 'nindent 4' })
+labels: helmInclude('my-app.labels', '.', { pipe: 'nindent 4' }),
+nodeSelector: v.nodeSelector.if(() => helm('{{ toYaml . | nindent 8 }}'))
 ```
 
 **Benefits:**
@@ -545,6 +420,7 @@ labels: helmInclude('my-app.labels', '.', { pipe: 'nindent 4' })
 - IDE autocomplete
 - Refactoring support
 - Error prevention
+- 100% type-safe
 
 ---
 

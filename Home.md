@@ -34,11 +34,10 @@ helm install my-app ./dist
 
 ### 🎯 **Helm Chart Management**
 - **Complete Helm Charts**: Generates standard Helm charts with templates, values, and helpers
-- **Type-Safe Helm Helpers**: 9 composable helpers (`helmIf`, `helmRange`, `helmWith`, `helmInclude`, etc.) for type-safe template generation
-- **Enhanced Helm Helpers**: Comprehensive helper system with environment, GitOps, observability, and validation helpers
+- **Type-Safe Helpers**: Modern `valuesRef()`, `v.if()`, `v.with()`, `v.range()` for 100% type-safe template generation
 - **Umbrella Charts**: Create complex multi-service applications with dependency management
+- **Environment Variables**: Flexible configuration with Vault integration support
 - **Flexible Configuration**: Enhanced `ChartProps` with optional namespace, labels, and annotations
-- **Template Helpers**: Rich set of pre-built Helm template helpers for common patterns
 
 ### ☁️ **Cloud Provider Integration**
 - **AWS Resources**: Native support for AWS services (ALB, EBS, EFS, IRSA, ECR)
@@ -72,14 +71,51 @@ helm install my-app ./dist
 - [**WordPress + MySQL Example**](WP-Complete-Example) - Complete web application
 - [**AWS Resources Examples**](AWS-Resources) - AWS-specific patterns
 - [**Best Practices**](Best-Practices) - Recommended patterns and practices
+- [**Migration Guide**](Migration-Guide) - Migrate from legacy helpers to modern type-safe helpers
 
 ### Advanced Topics
-- **[Type-Safe Helm Helpers](Helm-Helpers-System)** - 9 composable helpers for type-safe template generation (`helmIf`, `helmRange`, `helmWith`, `helmInclude`, etc.)
+- **[Type-Safe Helm Helpers](Helm-Helpers-System)** - Modern `valuesRef()`, `v.if()`, `v.with()`, `v.range()` for 100% type-safe template generation
+- [**Environment Variables**](Environment-Variables) - Flexible configuration with Vault integration
 - [**Custom Helpers**](Custom-Helpers) - Creating custom Helm template helpers
 - [**Environment Management**](Environment-Management) - Multi-environment deployments
 - [**Testing Strategies**](Testing-Strategies) - Testing your charts
 
 ## 🎯 Use Cases
+
+### **Type-Safe Helm Values**
+```typescript
+import { Rutter, valuesRef, v } from 'timonel';
+
+const rutter = new Rutter({
+  meta: { name: 'my-app', version: '1.0.0' },
+  defaultValues: {
+    replicas: 3,
+    image: { repository: 'myapp', tag: 'latest' },
+    production: false
+  }
+});
+
+// Type-safe value references
+rutter.addManifest({
+  spec: {
+    replicas: valuesRef('replicas'),
+    template: {
+      spec: {
+        containers: [{
+          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
+        }]
+      }
+    }
+  }
+}, 'deployment');
+
+// Type-safe conditionals
+rutter.addManifest({
+  spec: {
+    replicas: v.if('production', 5, 1)
+  }
+}, 'deployment');
+```
 
 ### **Microservices Architecture**
 ```typescript
@@ -103,36 +139,23 @@ rutter.addManifest({
 }, 'api');
 ```
 
-### **AWS-Native Applications**
+### **Environment Variables with Vault**
 ```typescript
-// Add AWS-specific resources
-rutter.addAWSALBIngress('web-ingress', {
-  annotations: {
-    'kubernetes.io/ingress.class': 'alb',
-    'alb.ingress.kubernetes.io/scheme': 'internet-facing'
+import { loadAndGenerateEnvVars } from 'timonel';
+
+// Load from Vault in CI/CD
+const envConfig = JSON.parse(fs.readFileSync('env-config.json', 'utf-8'));
+
+const rutter = new Rutter({
+  defaultValues: {
+    global: { env: envConfig }
   }
 });
 
-rutter.addAWSIRSAServiceAccount('api-service-account', {
-  roleArn: 'arn:aws:iam::123456789012:role/api-role'
-});
-```
-
-### **Karpenter-Enabled Clusters**
-```typescript
-// Define Karpenter node pools
-rutter.addKarpenterNodePool('general-nodes', {
-  spec: {
-    template: {
-      spec: {
-        nodeClassRef: { name: 'general' },
-        requirements: [
-          { key: 'karpenter.sh/capacity-type', operator: 'In', values: ['spot'] }
-        ]
-      }
-    }
-  }
-});
+const envVars = loadAndGenerateEnvVars(
+  rutter.defaultValues,
+  'global.env'
+);
 ```
 
 ## 🏆 Why Choose Timonel?

@@ -1,35 +1,33 @@
-# API Reference - Enhanced
+# API Reference
 
-This document provides comprehensive API documentation for Timonel, covering all major classes, interfaces, and their methods with detailed examples.
+Comprehensive API documentation for Timonel covering all major classes, interfaces, and methods.
 
 ## Table of Contents
 
 - [Core Classes](#core-classes)
   - [Rutter](#rutter-class)
   - [UmbrellaRutter](#umbrellarutter-class)
-- [Utility Classes](#utility-classes)
-  - [HelmChartWriter](#helmchartwriter-class)
-  - [SecurityUtils](#securityutils-class)
-  - [HelmHelpers](#helmhelpers-class)
-  - [Enhanced Helm Helpers System](#enhanced-helm-helpers-system)
+- [Type-Safe Helpers](#type-safe-helpers)
+  - [valuesRef()](#valuesref)
+  - [v.if()](#vif)
+  - [v.with()](#vwith)
+  - [v.range()](#vrange)
+- [Environment Variables](#environment-variables)
+  - [loadAndGenerateEnvVars()](#loadandgeneateenvvars)
 - [AWS Resources](#aws-resources)
 - [Types & Interfaces](#types--interfaces)
-- [Examples](#examples)
 
 ## Core Classes
 
 ### Rutter Class
 
-The `Rutter` class is the main entry point for creating Kubernetes manifests and Helm charts programmatically.
+The main entry point for creating Kubernetes manifests and Helm charts.
 
 #### Constructor
 
 ```typescript
 constructor(props: RutterProps)
 ```
-
-**Parameters:**
-- `props` - Configuration properties for the Rutter instance
 
 **Example:**
 ```typescript
@@ -43,161 +41,217 @@ const rutter = new Rutter({
   },
   defaultValues: {
     replicas: 3,
-    image: 'nginx:latest'
+    image: { repository: 'nginx', tag: 'latest' }
   }
 });
 ```
 
-#### Properties
+#### Methods
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `chart` | `Chart` | The underlying CDK8s chart instance |
-| `meta` | `ChartMetadata` | Chart metadata (name, version, description) |
-| `defaultValues` | `Record<string, unknown>` | Default values for the Helm chart |
-| `envValues` | `Record<string, Record<string, unknown>>` | Environment-specific values |
-| `assets` | `Array<SynthAsset>` | Generated assets (CRDs, etc.) |
+##### `addManifest(manifest: Record<string, unknown>, id: string): ApiObject`
 
-#### Core Methods
-
-##### `addManifest(id: string, manifest: Record<string, unknown>): ApiObject`
-
-Adds a raw Kubernetes manifest to the chart.
-
-**Parameters:**
-- `id` - Unique identifier for the manifest
-- `manifest` - Kubernetes manifest object
-
-**Returns:** `ApiObject` - The created CDK8s API object
+Adds a Kubernetes manifest to the chart.
 
 **Example:**
 ```typescript
-rutter.addManifest('my-deployment', {
+rutter.addManifest({
   apiVersion: 'apps/v1',
   kind: 'Deployment',
-  metadata: {
-    name: 'my-app',
-    labels: { app: 'my-app' }
-  },
+  metadata: { name: 'my-app' },
   spec: {
-    replicas: 3,
-    selector: { matchLabels: { app: 'my-app' } },
+    replicas: valuesRef('replicas'),
     template: {
-      metadata: { labels: { app: 'my-app' } },
       spec: {
         containers: [{
           name: 'app',
-          image: 'nginx:latest',
-          ports: [{ containerPort: 80 }]
+          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
         }]
       }
     }
   }
-});
-```
-
-##### `addConditionalManifest(id: string, manifest: Record<string, unknown>, condition: string): ApiObject`
-
-Adds a conditional Kubernetes manifest that will only be included if the Helm condition is met.
-
-**Parameters:**
-- `id` - Unique identifier for the manifest
-- `manifest` - Kubernetes manifest object
-- `condition` - Helm condition expression (e.g., `.Values.enableFeature`)
-
-**Example:**
-```typescript
-rutter.addConditionalManifest('optional-service', {
-  apiVersion: 'v1',
-  kind: 'Service',
-  metadata: { name: 'optional-service' },
-  spec: { /* service spec */ }
-}, '.Values.features.optionalService');
+}, 'deployment');
 ```
 
 ##### `write(outDir: string): void`
 
-Writes the complete Helm chart to the specified output directory.
-
-**Parameters:**
-- `outDir` - Output directory path for the generated chart
+Writes the complete Helm chart to the output directory.
 
 **Example:**
 ```typescript
 rutter.write('./dist/my-chart');
 ```
 
-#### AWS Integration Methods
+## Type-Safe Helpers
 
-##### `addAWSALBIngress(id: string, props: AWSALBIngressSpec): Ingress`
+### valuesRef()
 
-Creates an AWS Application Load Balancer Ingress.
+Creates type-safe references to Helm values.
 
-**Example:**
+**Signature:**
 ```typescript
-rutter.addAWSALBIngress('web-ingress', {
-  annotations: {
-    'kubernetes.io/ingress.class': 'alb',
-    'alb.ingress.kubernetes.io/scheme': 'internet-facing'
-  },
-  rules: [{
-    host: 'myapp.example.com',
-    http: {
-      paths: [{
-        path: '/*',
-        pathType: 'ImplementationSpecific',
-        backend: {
-          service: {
-            name: 'my-app-service',
-            port: { number: 80 }
-          }
-        }
-      }]
-    }
-  }]
-});
+valuesRef(...keys: string[], composer?: (...values: any[]) => any): HelmExpression
 ```
 
-##### `addAWSIRSAServiceAccount(id: string, props: AWSIRSAServiceAccountSpec): ServiceAccount`
+**Examples:**
 
-Creates a ServiceAccount with AWS IAM Role for Service Accounts (IRSA).
-
-**Example:**
+Single value:
 ```typescript
-rutter.addAWSIRSAServiceAccount('api-service-account', {
-  roleArn: 'arn:aws:iam::123456789012:role/my-app-role'
-});
+replicas: valuesRef('replicas')
 ```
 
-#### Karpenter Integration Methods
-
-##### `addKarpenterNodePool(id: string, props: KarpenterNodePoolSpec): ApiObject`
-
-Creates a Karpenter NodePool for advanced node provisioning.
-
-**Example:**
+Multiple values with composition:
 ```typescript
-rutter.addKarpenterNodePool('general-nodes', {
+image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
+```
+
+Nested values:
+```typescript
+port: valuesRef('service.port')
+```
+
+### v.if()
+
+Creates type-safe conditional expressions.
+
+**Signature:**
+```typescript
+v.if(condition: string, trueValue: any, falseValue: any): HelmExpression
+```
+
+**Examples:**
+
+```typescript
+// Conditional replicas
+replicas: v.if('production', 5, 1)
+
+// Conditional resources
+resources: v.if('production',
+  { memory: '2Gi', cpu: '1000m' },
+  { memory: '512Mi', cpu: '200m' }
+)
+
+// Conditional object
+spec: v.if('ingress.enabled',
+  { rules: [...] },
+  {}
+)
+```
+
+### v.with()
+
+Creates field-level scope switching for Helm templates.
+
+**Signature:**
+```typescript
+v.with(scope: string, value: any): HelmExpression
+```
+
+**Examples:**
+
+```typescript
+// Field-level scoping
+containers: [
+  v.with('container', {
+    name: 'app',
+    image: 'myapp:latest',
+    env: [{ name: 'ENV', value: 'prod' }]
+  })
+]
+
+// Multiple containers with scoping
+containers: [
+  v.with('container', { name: 'app', image: 'app:latest' }),
+  v.with('container', { name: 'sidecar', image: 'sidecar:latest' })
+]
+```
+
+### v.range()
+
+Creates type-safe iteration expressions.
+
+**Signature:**
+```typescript
+v.range(collection: string, mapper: (item: any) => any): HelmExpression
+```
+
+**Examples:**
+
+```typescript
+// Iterate over environment variables
+env: v.range('envVars', (item) => ({
+  name: item.name,
+  value: item.value
+}))
+
+// Iterate over secrets
+data: v.range('secrets', (secret) => ({
+  [secret.key]: secret.value
+}))
+```
+
+## Environment Variables
+
+### loadAndGenerateEnvVars()
+
+Loads and generates environment variables from configuration.
+
+**Signature:**
+```typescript
+loadAndGenerateEnvVars(
+  values: Record<string, unknown>,
+  scope: string,
+  options?: EnvVarsOptions
+): Array<{ name: string; value: string }>
+```
+
+**Examples:**
+
+Basic usage:
+```typescript
+import { loadAndGenerateEnvVars } from 'timonel';
+
+const envVars = loadAndGenerateEnvVars(
+  chart.defaultValues,
+  'global.env'
+);
+
+chart.addManifest({
   spec: {
-    template: {
-      spec: {
-        nodeClassRef: { name: 'general' },
-        requirements: [
-          { key: 'karpenter.sh/capacity-type', operator: 'In', values: ['spot'] }
-        ]
-      }
-    }
+    containers: [{
+      env: envVars
+    }]
+  }
+}, 'deployment');
+```
+
+With Vault integration:
+```typescript
+import * as fs from 'fs';
+import { loadAndGenerateEnvVars } from 'timonel';
+
+// Load from Vault (in CI/CD)
+const envConfig = JSON.parse(fs.readFileSync('env-config.json', 'utf-8'));
+
+const chart = new Rutter({
+  defaultValues: {
+    global: { env: envConfig }
   }
 });
+
+const envVars = loadAndGenerateEnvVars(
+  chart.defaultValues,
+  'global.env'
+);
 ```
 
-### UmbrellaRutter Class
-
-Manages multiple Rutter instances as subcharts to create complex Helm umbrella charts.
-
-#### Constructor
-
+Nested scopes:
 ```typescript
+// Load from postgres.env scope
+const postgresEnvVars = loadAndGenerateEnvVars(
+  chart.defaultValues,
+  'postgres.env'
+);
+```
 constructor(props: UmbrellaRutterProps)
 ```
 
@@ -410,68 +464,23 @@ import {
 } from 'timonel';
 ```
 
-### Control Flow Helpers
+### Modern Type-Safe Approach: `valuesRef()`
 
-#### `helmIf`
-
-Conditional rendering with optional else clause.
+For field-level conditionals and scope switching, use `valuesRef()` instead of legacy helpers:
 
 ```typescript
-function helmIf(
-  condition: string,
-  thenContent: HelmContent,
-  elseContent?: HelmContent,
-  options?: HelmWhitespaceOptions
-): HelmConstruct
+import { valuesRef } from 'timonel';
+
+const v = valuesRef();
+
+// Field-level conditional
+nodeSelector: v.nodeSelector.if(() => helm('{{ toYaml . | nindent 8 }}')),
+
+// Field-level scope switching
+affinity: v.affinity.with(() => helm('{{ toYaml . | nindent 8 }}'))
 ```
 
-**Example:**
-```typescript
-helmIf('.Values.production',
-  { replicas: 5 },
-  { replicas: 1 }
-)
-```
-
-#### `helmRange`
-
-Iteration over lists, maps, or indexed collections.
-
-```typescript
-function helmRange(
-  vars: string,
-  collection: string,
-  content: HelmContent,
-  options?: HelmWhitespaceOptions
-): HelmConstruct
-```
-
-**Example:**
-```typescript
-helmRange('$key, $value', '.Values.secrets',
-  helm('{{ $key }}: {{ $value | quote }}')
-)
-```
-
-#### `helmWith`
-
-Scope/context switching for simplified nested access.
-
-```typescript
-function helmWith(
-  scope: string,
-  content: HelmContent,
-  options?: HelmWhitespaceOptions
-): HelmConstruct
-```
-
-**Example:**
-```typescript
-helmWith('.Values.database', {
-  host: helm('{{ .host }}'),
-  port: helm('{{ .port }}')
-})
-```
+See [Helm-Helpers-System.md](Helm-Helpers-System.md) for complete `valuesRef()` documentation.
 
 ### Template Helpers
 
