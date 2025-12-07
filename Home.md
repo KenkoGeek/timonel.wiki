@@ -54,13 +54,9 @@ helm install my-app ./dist
 
 ### Getting Started
 - [**Quick Start Guide**](Quick-Start) - Get up and running in minutes
-- [**Installation Guide**](Installation) - Detailed installation instructions
-- [**First Chart Tutorial**](First-Chart-Tutorial) - Step-by-step tutorial
 
 ### Core Concepts
 - [**API Reference**](API-Reference) - Complete API documentation
-- [**Rutter Class Guide**](Rutter-Guide) - Understanding the core Rutter class
-- [**Helm Integration**](Helm-Integration) - How Timonel works with Helm
 
 ### CLI Usage
 - [**CLI Simple Chart**](Cli-Simple-Chart) - Basic CLI usage
@@ -68,6 +64,8 @@ helm install my-app ./dist
 - [**CLI Reference**](CLI-Reference) - Complete CLI documentation
 
 ### Examples & Patterns
+- [**Examples**](Examples) - Real-world usage examples
+- [**Umbrella Charts Examples**](Examples-Umbrella-Charts) - Multi-service applications
 - [**WordPress + MySQL Example**](WP-Complete-Example) - Complete web application
 - [**AWS Resources Examples**](AWS-Resources) - AWS-specific patterns
 - [**Best Practices**](Best-Practices) - Recommended patterns and practices
@@ -75,10 +73,9 @@ helm install my-app ./dist
 
 ### Advanced Topics
 - **[Type-Safe Helm Helpers](Helm-Helpers-System)** - Modern `valuesRef()`, `v.if()`, `v.with()`, `v.range()` for 100% type-safe template generation
-- [**Environment Variables**](Environment-Variables) - Flexible configuration with Vault integration
-- [**Custom Helpers**](Custom-Helpers) - Creating custom Helm template helpers
-- [**Environment Management**](Environment-Management) - Multi-environment deployments
-- [**Testing Strategies**](Testing-Strategies) - Testing your charts
+- [**Helm Hooks and Lifecycle**](Helm-Hooks-and-Lifecycle) - Pre-install, post-upgrade, and test hooks with type-safe examples
+- [**Environment Variables Configuration**](Environment-Variables-Configuration) - Load env vars from JSON/YAML files with Vault integration
+- [**Umbrella Charts with cdk8s-plus-33**](How-to-Umbrella-Charts-with-cdk8s-plus-33) - Advanced umbrella chart patterns
 
 ## 🎯 Use Cases
 

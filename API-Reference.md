@@ -372,6 +372,207 @@ const umbrella = new UmbrellaRutter({
 });
 ```
 
+## Chart File Generation
+
+### NOTES.txt (Post-Install Instructions)
+
+Timonel supports generating `templates/NOTES.txt` for post-install instructions displayed after `helm install` or `helm upgrade`.
+
+**Usage:**
+
+```typescript
+import { HelmChartWriter } from 'timonel';
+
+HelmChartWriter.write({
+  outDir: './dist/my-chart',
+  meta: {
+    name: 'my-app',
+    version: '1.0.0',
+  },
+  defaultValues: {},
+  assets: [],
+  notesTpl: `
+1. Get the application URL by running these commands:
+{{- if .Values.ingress.enabled }}
+{{- range $host := .Values.ingress.hosts }}
+  {{- range .paths }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}{{ .path }}
+  {{- end }}
+{{- end }}
+{{- else if contains "NodePort" .Values.service.type }}
+  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "chart.fullname" . }})
+  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+  echo http://$NODE_IP:$NODE_PORT
+{{- else if contains "LoadBalancer" .Values.service.type }}
+     NOTE: It may take a few minutes for the LoadBalancer IP to be available.
+           You can watch the status of by running 'kubectl get --namespace {{ .Release.Namespace }} svc -w {{ include "chart.fullname" . }}'
+  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "chart.fullname" . }} --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")
+  echo http://$SERVICE_IP:{{ .Values.service.port }}
+{{- else if contains "ClusterIP" .Values.service.type }}
+  export POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "chart.name" . }},app.kubernetes.io/instance={{ .Release.Name }}" -o jsonpath="{.items[0].metadata.name}")
+  export CONTAINER_PORT=$(kubectl get pod --namespace {{ .Release.Namespace }} $POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
+  echo "Visit http://127.0.0.1:8080 to use your application"
+  kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 8080:$CONTAINER_PORT
+{{- end }}
+  `,
+});
+```
+
+**With Rutter:**
+
+```typescript
+import { Rutter, valuesRef } from 'timonel';
+
+interface AppValues {
+  ingress: {
+    enabled: boolean;
+    hosts: Array<{ host: string; paths: Array<{ path: string }> }>;
+    tls: boolean;
+  };
+  service: {
+    type: string;
+    port: number;
+  };
+}
+
+const v = valuesRef<AppValues>();
+
+const chart = new Rutter({
+  meta: {
+    name: 'my-app',
+    version: '1.0.0',
+  },
+  defaultValues: {
+    ingress: {
+      enabled: false,
+      hosts: [{ host: 'example.com', paths: [{ path: '/' }] }],
+      tls: false,
+    },
+    service: {
+      type: 'ClusterIP',
+      port: 80,
+    },
+  },
+});
+
+// Add resources...
+
+// Write with NOTES.txt
+chart.writeHelmChart('./dist/my-chart', {
+  notesTpl: `
+1. Get the application URL by running these commands:
+{{- if .Values.ingress.enabled }}
+  Application is available at: https://{{ (index .Values.ingress.hosts 0).host }}
+{{- else }}
+  export POD_NAME=$(kubectl get pods -l "app={{ include "chart.name" . }}" -o jsonpath="{.items[0].metadata.name}")
+  kubectl port-forward $POD_NAME 8080:{{ .Values.service.port }}
+  echo "Visit http://127.0.0.1:8080"
+{{- end }}
+  `,
+});
+```
+
+**Best Practices:**
+
+1. **Provide clear instructions** for accessing the application
+2. **Handle different service types** (ClusterIP, NodePort, LoadBalancer, Ingress)
+3. **Include troubleshooting commands** for common issues
+4. **Use Helm template syntax** for dynamic content
+5. **Keep it concise** - users see this after every install/upgrade
+
+### .helmignore (Exclude Files from Chart)
+
+Timonel automatically generates `.helmignore` with common exclusion patterns when writing charts.
+
+**Auto-Generated Content:**
+
+```
+# VCS
+.git/
+.hg/
+.svn/
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/
+
+# Build/test
+*.swp
+*.bak
+*.tmp
+*.orig
+
+# Chart dependencies and packages
+charts/
+*.tgz
+```
+
+**Behavior:**
+
+- Generated automatically by `HelmChartWriter.write()` and `chart.write()`
+- Only created if `.helmignore` doesn't already exist (won't overwrite)
+- Available since version 2.8.0+
+
+**Custom .helmignore:**
+
+If you need custom exclusions, create `.helmignore` manually before calling `write()`:
+
+```typescript
+import fs from 'fs';
+import { Rutter } from 'timonel';
+
+const chart = new Rutter({
+  meta: { name: 'my-app', version: '1.0.0' },
+  defaultValues: {},
+});
+
+// Create custom .helmignore before write()
+const customHelmIgnore = `
+# VCS
+.git/
+
+# Custom exclusions
+*.log
+*.md
+docs/
+examples/
+test/
+`;
+
+fs.writeFileSync('./dist/my-chart/.helmignore', customHelmIgnore);
+
+// Write chart (won't overwrite existing .helmignore)
+chart.write('./dist/my-chart');
+```
+
+**Common Patterns:**
+
+```
+# Documentation
+*.md
+docs/
+
+# Tests
+test/
+tests/
+*.test.js
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+Jenkinsfile
+
+# Development
+node_modules/
+*.log
+.env
+.env.*
+
+# Chart development
+values-*.yaml  # Exclude environment-specific values from package
+```
+
 ## Utility Classes
 
 ### SecurityUtils Class
