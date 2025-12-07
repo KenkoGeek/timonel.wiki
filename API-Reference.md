@@ -85,108 +85,191 @@ rutter.write('./dist/my-chart');
 
 ### valuesRef()
 
-Creates type-safe references to Helm values.
+Creates type-safe proxy-based references to Helm values with full IDE support.
 
 **Signature:**
 ```typescript
-valuesRef(...keys: string[], composer?: (...values: any[]) => any): HelmExpression
+function valuesRef<T extends Record<string, unknown>>(): HelmValue<T> & HelmHelpers
 ```
 
-**Examples:**
+**Basic Usage:**
 
-Single value:
 ```typescript
-replicas: valuesRef('replicas')
+import { valuesRef } from 'timonel';
+
+interface MyValues {
+  replicaCount: number;
+  image: { repository: string; tag: string };
+  autoscaling: { enabled: boolean };
+}
+
+const v = valuesRef<MyValues>();
+
+// Direct value references
+const replicas = v.replicaCount; // {{ .Values.replicaCount }}
+const imageRepo = v.image.repository; // {{ .Values.image.repository }}
 ```
 
-Multiple values with composition:
+**Comparison Operators:**
+
 ```typescript
-image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
+// Equality
+v.environment.eq('production'); // eq .Values.environment "production"
+v.replicaCount.ne(1); // ne .Values.replicaCount 1
+
+// Numeric comparisons
+v.replicaCount.gt(1); // gt .Values.replicaCount 1
+v.replicaCount.ge(2); // ge .Values.replicaCount 2
+v.replicaCount.lt(10); // lt .Values.replicaCount 10
+v.replicaCount.le(5); // le .Values.replicaCount 5
 ```
 
-Nested values:
+**Logical Operators:**
+
 ```typescript
-port: valuesRef('service.port')
+// NOT
+v.autoscaling.enabled.not(); // not .Values.autoscaling.enabled
+
+// AND
+v.enabled.and(v.production); // and .Values.enabled .Values.production
+
+// OR
+v.enabled.or(v.staging); // or .Values.enabled .Values.staging
+```
+
+**String Functions:**
+
+```typescript
+v.image.tag.quote(); // .Values.image.tag | quote
+v.environment.upper(); // .Values.environment | upper
+v.environment.lower(); // .Values.environment | lower
+v.name.trim(); // .Values.name | trim
+```
+
+**Default Values:**
+
+```typescript
+v.port.default(8080); // {{ .Values.port | default 8080 }}
+v.image.tag.default('latest'); // {{ .Values.image.tag | default "latest" }}
+```
+
+**YAML Functions:**
+
+```typescript
+v.config.toYaml(); // .Values.config | toYaml
+v.config.toJson(); // .Values.config | toJson
+v.labels.nindent(4); // .Values.labels | nindent 4
 ```
 
 ### v.if()
 
-Creates type-safe conditional expressions.
+Conditionally includes entire fields based on a condition.
 
 **Signature:**
 ```typescript
-v.if(condition: string, trueValue: any, falseValue: any): HelmExpression
+v.if(condition: HelmCondition | HelmValue, thenValue: any): HelmFieldConditional
 ```
 
 **Examples:**
 
 ```typescript
-// Conditional replicas
-replicas: v.if('production', 5, 1)
+const v = valuesRef<MyValues>();
 
-// Conditional resources
-resources: v.if('production',
-  { memory: '2Gi', cpu: '1000m' },
-  { memory: '512Mi', cpu: '200m' }
-)
-
-// Conditional object
-spec: v.if('ingress.enabled',
-  { rules: [...] },
-  {}
-)
+// Conditional field inclusion
+const deployment = {
+  spec: {
+    // Only include replicas if autoscaling is NOT enabled
+    replicas: v.if(v.autoscaling.enabled.not(), v.replicaCount),
+    
+    // Only include nodeSelector if it exists
+    nodeSelector: v.if(v.nodeSelector, v.nodeSelector),
+    
+    // Conditional with comparison
+    resources: v.if(v.environment.eq('production'), v.resources.production),
+  }
+};
 ```
 
-### v.with()
-
-Creates field-level scope switching for Helm templates.
-
-**Signature:**
-```typescript
-v.with(scope: string, value: any): HelmExpression
-```
-
-**Examples:**
-
-```typescript
-// Field-level scoping
-containers: [
-  v.with('container', {
-    name: 'app',
-    image: 'myapp:latest',
-    env: [{ name: 'ENV', value: 'prod' }]
-  })
-]
-
-// Multiple containers with scoping
-containers: [
-  v.with('container', { name: 'app', image: 'app:latest' }),
-  v.with('container', { name: 'sidecar', image: 'sidecar:latest' })
-]
+**Output:**
+```yaml
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  {{- if .Values.nodeSelector }}
+  nodeSelector: {{ .Values.nodeSelector }}
+  {{- end }}
 ```
 
 ### v.range()
 
-Creates type-safe iteration expressions.
+Iterates over arrays with type safety.
 
 **Signature:**
 ```typescript
-v.range(collection: string, mapper: (item: any) => any): HelmExpression
+v.range(callback: (item: HelmValue, index: HelmValue<number>) => any): HelmRange
 ```
 
 **Examples:**
 
 ```typescript
-// Iterate over environment variables
-env: v.range('envVars', (item) => ({
-  name: item.name,
-  value: item.value
-}))
+const v = valuesRef<MyValues>();
 
-// Iterate over secrets
-data: v.range('secrets', (secret) => ({
-  [secret.key]: secret.value
-}))
+// Iterate over environment variables
+const envVars = v.env.range((item, index) => ({
+  name: item.name,
+  value: item.value,
+}));
+
+// Iterate over volumes
+const volumes = v.volumes.range((vol, idx) => ({
+  name: vol.name,
+  persistentVolumeClaim: {
+    claimName: vol.claimName,
+  },
+}));
+```
+
+**Output:**
+```yaml
+{{- range .Values.env }}
+- name: {{ .name }}
+  value: {{ .value }}
+{{- end }}
+```
+
+### v.with()
+
+Changes scope for a block of configuration.
+
+**Signature:**
+```typescript
+v.with(callback: (ctx: HelmValue) => any): HelmWith
+```
+
+**Examples:**
+
+```typescript
+const v = valuesRef<MyValues>();
+
+// Switch context to database config
+const dbConfig = v.database.with((db) => ({
+  host: db.host,
+  port: db.port,
+  username: db.username,
+}));
+
+// Switch context for nodeSelector
+const nodeSelector = v.nodeSelector.with((ns) => ns);
+```
+
+**Output:**
+```yaml
+{{- with .Values.database }}
+host: {{ .host }}
+port: {{ .port }}
+username: {{ .username }}
+{{- end }}
 ```
 
 ## Environment Variables
@@ -466,18 +549,21 @@ import {
 
 ### Modern Type-Safe Approach: `valuesRef()`
 
-For field-level conditionals and scope switching, use `valuesRef()` instead of legacy helpers:
+For field-level conditionals and scope switching, use the `valuesRef()` system:
 
 ```typescript
 import { valuesRef } from 'timonel';
 
-const v = valuesRef();
+const v = valuesRef<MyValues>();
 
-// Field-level conditional
-nodeSelector: v.nodeSelector.if(() => helm('{{ toYaml . | nindent 8 }}')),
+// Conditional field inclusion
+replicas: v.if(v.autoscaling.enabled.not(), v.replicaCount),
 
-// Field-level scope switching
-affinity: v.affinity.with(() => helm('{{ toYaml . | nindent 8 }}'))
+// Context switching
+database: v.database.with((db) => ({
+  host: db.host,
+  port: db.port
+}))
 ```
 
 See [Helm-Helpers-System.md](Helm-Helpers-System.md) for complete `valuesRef()` documentation.
