@@ -1,35 +1,36 @@
 # Examples
 
-Comprehensive examples using Timonel with modern type-safe helpers and environment variable systems.
+Real-world examples demonstrating Timonel's capabilities for generating Helm charts.
 
 ## Table of Contents
 
 - [Type-Safe Helm Helpers](#type-safe-helm-helpers)
   - [Using valuesRef for Type-Safe Values](#using-valuesref-for-type-safe-values)
   - [Using v.if for Conditional Configuration](#using-vif-for-conditional-configuration)
-  - [Using v.with for Field-Level Scoping](#using-vwith-for-field-level-scoping)
-  - [Using v.range for Iteration](#using-vrange-for-iteration)
-- [Environment Variables](#environment-variables)
-  - [Loading from External Configuration](#loading-from-external-configuration)
-  - [Vault Integration](#vault-integration)
-- [Basic Examples](#basic-examples)
-  - [Simple Web Application](#simple-web-application)
-  - [API Service with Database](#api-service-with-database)
-- [Advanced Examples](#advanced-examples)
-  - [Umbrella Chart](#umbrella-chart)
+- [Complete Application Examples](#complete-application-examples)
+  - [Web Application with Database](#web-application-with-database)
   - [Multi-Environment Setup](#multi-environment-setup)
 
 ## Type-Safe Helm Helpers
 
 ### Using valuesRef for Type-Safe Values
 
-The modern approach using `valuesRef()` for 100% type-safe value references:
+The modern approach using `valuesRef<T>()` for 100% type-safe value references:
 
 ```typescript
 import { Rutter, valuesRef } from 'timonel';
 
+interface MyValues {
+  replicas: number;
+  image: {
+    repository: string;
+    tag: string;
+  };
+  production: boolean;
+}
+
 const chart = new Rutter({
-  meta: { name: 'my-app', version: '1.0.0' },
+  meta: { name: 'myapp', version: '1.0.0' },
   defaultValues: {
     replicas: 3,
     image: {
@@ -40,17 +41,19 @@ const chart = new Rutter({
   }
 });
 
+const v = valuesRef<MyValues>();
+
 chart.addManifest({
   apiVersion: 'apps/v1',
   kind: 'Deployment',
-  metadata: { name: 'my-app' },
+  metadata: { name: 'myapp' },
   spec: {
-    replicas: valuesRef('replicas'),
+    replicas: v.replicas,
     template: {
       spec: {
         containers: [{
           name: 'app',
-          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
+          image: `{{ .Values.image.repository }}:{{ .Values.image.tag }}`
         }]
       }
     }
@@ -63,19 +66,47 @@ chart.addManifest({
 Type-safe conditionals with `v.if()`:
 
 ```typescript
-import { Rutter, v } from 'timonel';
+import { Rutter, valuesRef } from 'timonel';
+
+interface MyValues {
+  production: boolean;
+  autoscaling: { enabled: boolean };
+  replicaCount: number;
+  resources: {
+    production: { memory: string; cpu: string };
+    development: { memory: string; cpu: string };
+  };
+}
+
+const chart = new Rutter({
+  meta: { name: 'myapp', version: '1.0.0' },
+  defaultValues: {
+    production: false,
+    autoscaling: { enabled: false },
+    replicaCount: 3,
+    resources: {
+      production: { memory: '2Gi', cpu: '1000m' },
+      development: { memory: '512Mi', cpu: '200m' }
+    }
+  }
+});
+
+const v = valuesRef<MyValues>();
 
 chart.addManifest({
   apiVersion: 'apps/v1',
   kind: 'Deployment',
   spec: {
-    replicas: v.if('production', 5, 1),
+    // Conditional replicas field
+    replicas: v.if(v.autoscaling.enabled.not(), v.replicaCount),
     template: {
       spec: {
         containers: [{
-          resources: v.if('production',
-            { memory: '2Gi', cpu: '1000m' },
-            { memory: '512Mi', cpu: '200m' }
+          name: 'app',
+          // Conditional resources based on environment
+          resources: v.if(
+            v.production,
+            v.resources.production
           )
         }]
       }
@@ -84,167 +115,83 @@ chart.addManifest({
 }, 'deployment');
 ```
 
-### Using v.with for Field-Level Scoping
+## Complete Application Examples
 
-Scope field-level operations with `v.with()`:
+### Web Application with Database
 
-```typescript
-import { Rutter, v } from 'timonel';
-
-chart.addManifest({
-  apiVersion: 'v1',
-  kind: 'Pod',
-  spec: {
-    containers: [
-      v.with('container', {
-        name: 'app',
-        image: 'myapp:latest',
-        env: [
-          { name: 'ENV', value: 'production' }
-        ]
-      })
-    ]
-  }
-}, 'pod');
-```
-
-### Using v.range for Iteration
-
-Iterate over collections with `v.range()`:
+Complete example with Deployment, Service, and ConfigMap:
 
 ```typescript
-import { Rutter, v } from 'timonel';
+import { Rutter, valuesRef, helmInclude, createHelmExpression as helm } from 'timonel';
 
-chart.addManifest({
-  apiVersion: 'v1',
-  kind: 'ConfigMap',
-  data: v.range('envVars', (item) => ({
-    [item.name]: item.value
-  }))
-}, 'config');
-```
-
-## Environment Variables
-
-### Loading from External Configuration
-
-Use `loadAndGenerateEnvVars()` for flexible environment variable management:
-
-```typescript
-import { Rutter, loadAndGenerateEnvVars } from 'timonel';
-
-const chart = new Rutter({
-  meta: { name: 'my-app', version: '1.0.0' },
-  defaultValues: {
-    global: {
-      env: {
-        VERSION: '1.0.0',
-        LOG_LEVEL: 'info'
-      }
-    }
-  }
-});
-
-// Generate environment variables from config
-const envVars = loadAndGenerateEnvVars(
-  chart.defaultValues,
-  'global.env'
-);
-
-chart.addManifest({
-  apiVersion: 'apps/v1',
-  kind: 'Deployment',
-  spec: {
-    template: {
-      spec: {
-        containers: [{
-          name: 'app',
-          env: envVars
-        }]
-      }
-    }
-  }
-}, 'deployment');
-```
-
-### Vault Integration
-
-Load environment variables from Vault during CI/CD:
-
-```bash
-# In your CI/CD pipeline
-vault kv get -format=json secret/app/env | jq '.data.data' > env-config.json
-pnpm run synth
-```
-
-Then in your chart:
-
-```typescript
-import { Rutter, loadAndGenerateEnvVars } from 'timonel';
-import * as fs from 'fs';
-
-const envConfig = JSON.parse(fs.readFileSync('env-config.json', 'utf-8'));
-
-const chart = new Rutter({
-  meta: { name: 'my-app', version: '1.0.0' },
-  defaultValues: {
-    global: { env: envConfig }
-  }
-});
-
-const envVars = loadAndGenerateEnvVars(
-  chart.defaultValues,
-  'global.env'
-);
-```
-
-## Basic Examples
-
-### Simple Web Application
-
-A complete example of a simple web application with deployment and service:
-
-```typescript
-import { Rutter, valuesRef, v } from 'timonel';
+interface AppValues {
+  replicaCount: number;
+  image: { repository: string; tag: string };
+  service: { type: string; port: number };
+  database: {
+    host: string;
+    port: number;
+    name: string;
+  };
+  nodeSelector?: Record<string, string>;
+}
 
 const chart = new Rutter({
   meta: {
-    name: 'web-app',
+    name: 'webapp',
     version: '1.0.0',
-    description: 'Simple web application'
+    description: 'Web application with database'
   },
   defaultValues: {
-    replicas: 3,
+    replicaCount: 3,
     image: {
-      repository: 'nginx',
-      tag: 'latest'
+      repository: 'webapp',
+      tag: 'v1.0.0'
     },
     service: {
       type: 'ClusterIP',
       port: 80
+    },
+    database: {
+      host: 'postgres',
+      port: 5432,
+      name: 'appdb'
     }
   }
 });
+
+const v = valuesRef<AppValues>();
 
 // Deployment
 chart.addManifest({
   apiVersion: 'apps/v1',
   kind: 'Deployment',
   metadata: {
-    name: 'web-app',
-    labels: { app: 'web-app' }
+    name: helmInclude('webapp.fullname', '.'),
+    labels: helmInclude('webapp.labels', '.', { pipe: 'nindent 4' })
   },
   spec: {
-    replicas: valuesRef('replicas'),
-    selector: { matchLabels: { app: 'web-app' } },
+    replicas: v.replicaCount,
+    selector: {
+      matchLabels: helmInclude('webapp.selectorLabels', '.', { pipe: 'nindent 6' })
+    },
     template: {
-      metadata: { labels: { app: 'web-app' } },
+      metadata: {
+        labels: helmInclude('webapp.selectorLabels', '.', { pipe: 'nindent 8' })
+      },
       spec: {
         containers: [{
-          name: 'web',
-          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`),
-          ports: [{ containerPort: 80, name: 'http' }]
-        }]
+          name: 'webapp',
+          image: helm('{{ .Values.image.repository }}:{{ .Values.image.tag }}'),
+          ports: [{ containerPort: 8080 }],
+          env: [
+            { name: 'DB_HOST', value: v.database.host },
+            { name: 'DB_PORT', value: v.database.port },
+            { name: 'DB_NAME', value: v.database.name }
+          ]
+        }],
+        // Conditional nodeSelector
+        nodeSelector: v.if(v.nodeSelector, v.nodeSelector)
       }
     }
   }
@@ -255,139 +202,149 @@ chart.addManifest({
   apiVersion: 'v1',
   kind: 'Service',
   metadata: {
-    name: 'web-app',
-    labels: { app: 'web-app' }
+    name: helmInclude('webapp.fullname', '.'),
+    labels: helmInclude('webapp.labels', '.', { pipe: 'nindent 4' })
   },
   spec: {
-    type: valuesRef('service.type'),
+    type: v.service.type,
     ports: [{
-      port: valuesRef('service.port'),
-      targetPort: 'http'
+      port: v.service.port,
+      targetPort: 8080,
+      protocol: 'TCP',
+      name: 'http'
     }],
-    selector: { app: 'web-app' }
+    selector: helmInclude('webapp.selectorLabels', '.', { pipe: 'nindent 4' })
   }
 }, 'service');
 
-chart.write('./dist');
-```
-
-### API Service with Database
-
-Example with API service and database integration:
-
-```typescript
-import { Rutter, valuesRef, v } from 'timonel';
-
-const chart = new Rutter({
-  meta: {
-    name: 'api-service',
-    version: '1.0.0'
-  },
-  defaultValues: {
-    api: {
-      replicas: 2,
-      image: 'api:latest',
-      port: 8080
-    },
-    database: {
-      host: 'postgres',
-      port: 5432,
-      name: 'appdb'
-    }
-  }
-});
-
-// API Deployment
-chart.addManifest({
-  apiVersion: 'apps/v1',
-  kind: 'Deployment',
-  metadata: { name: 'api' },
-  spec: {
-    replicas: valuesRef('api.replicas'),
-    template: {
-      spec: {
-        containers: [{
-          name: 'api',
-          image: valuesRef('api.image'),
-          env: [
-            { name: 'DB_HOST', value: valuesRef('database.host') },
-            { name: 'DB_PORT', value: valuesRef('database.port') },
-            { name: 'DB_NAME', value: valuesRef('database.name') }
-          ]
-        }]
-      }
-    }
-  }
-}, 'api-deployment');
-
-chart.write('./dist');
-```
-
-## Advanced Examples
-
-### Umbrella Chart
-
-Managing multiple services with an umbrella chart:
-
-```typescript
-import { UmbrellaRutter } from 'timonel';
-
-const umbrella = new UmbrellaRutter({
-  meta: {
-    name: 'my-platform',
-    version: '1.0.0'
-  },
-  subcharts: [
-    {
-      name: 'frontend',
-      chart: () => import('./charts/frontend/chart.ts')
-    },
-    {
-      name: 'backend',
-      chart: () => import('./charts/backend/chart.ts')
-    },
-    {
-      name: 'database',
-      chart: () => import('./charts/database/chart.ts')
-    }
-  ]
-});
-
-umbrella.write('./dist');
+// Write chart
+chart.write('./dist/webapp');
 ```
 
 ### Multi-Environment Setup
 
-Different configurations for different environments:
+Example with environment-specific values:
 
 ```typescript
-import { Rutter, valuesRef, v } from 'timonel';
+import { Rutter, valuesRef } from 'timonel';
+
+interface EnvValues {
+  environment: string;
+  replicaCount: number;
+  resources: {
+    limits: { memory: string; cpu: string };
+    requests: { memory: string; cpu: string };
+  };
+  autoscaling: {
+    enabled: boolean;
+    minReplicas: number;
+    maxReplicas: number;
+  };
+}
 
 const chart = new Rutter({
-  meta: { name: 'multi-env-app', version: '1.0.0' },
+  meta: {
+    name: 'myapp',
+    version: '1.0.0',
+    description: 'Multi-environment application'
+  },
   defaultValues: {
     environment: 'development',
-    replicas: 1,
-    image: { tag: 'dev' }
+    replicaCount: 2,
+    resources: {
+      limits: { memory: '512Mi', cpu: '500m' },
+      requests: { memory: '256Mi', cpu: '250m' }
+    },
+    autoscaling: {
+      enabled: false,
+      minReplicas: 2,
+      maxReplicas: 10
+    }
+  },
+  envValues: {
+    production: {
+      environment: 'production',
+      replicaCount: 5,
+      resources: {
+        limits: { memory: '2Gi', cpu: '2000m' },
+        requests: { memory: '1Gi', cpu: '1000m' }
+      },
+      autoscaling: {
+        enabled: true,
+        minReplicas: 3,
+        maxReplicas: 20
+      }
+    },
+    staging: {
+      environment: 'staging',
+      replicaCount: 3,
+      resources: {
+        limits: { memory: '1Gi', cpu: '1000m' },
+        requests: { memory: '512Mi', cpu: '500m' }
+      },
+      autoscaling: {
+        enabled: true,
+        minReplicas: 2,
+        maxReplicas: 10
+      }
+    }
   }
 });
 
+const v = valuesRef<EnvValues>();
+
 chart.addManifest({
+  apiVersion: 'apps/v1',
+  kind: 'Deployment',
   spec: {
-    replicas: v.if('environment', 'production', 5, 1),
+    // Conditional replicas based on autoscaling
+    replicas: v.if(v.autoscaling.enabled.not(), v.replicaCount),
     template: {
       spec: {
         containers: [{
-          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`),
-          resources: v.if('environment', 'production',
-            { memory: '2Gi', cpu: '1000m' },
-            { memory: '512Mi', cpu: '200m' }
-          )
+          name: 'app',
+          resources: {
+            limits: {
+              memory: v.resources.limits.memory,
+              cpu: v.resources.limits.cpu
+            },
+            requests: {
+              memory: v.resources.requests.memory,
+              cpu: v.resources.requests.cpu
+            }
+          }
         }]
       }
     }
   }
 }, 'deployment');
 
-chart.write('./dist');
+// HorizontalPodAutoscaler (only if autoscaling enabled)
+chart.addConditionalManifest({
+  apiVersion: 'autoscaling/v2',
+  kind: 'HorizontalPodAutoscaler',
+  spec: {
+    minReplicas: v.autoscaling.minReplicas,
+    maxReplicas: v.autoscaling.maxReplicas,
+    metrics: [{
+      type: 'Resource',
+      resource: {
+        name: 'cpu',
+        target: {
+          type: 'Utilization',
+          averageUtilization: 80
+        }
+      }
+    }]
+  }
+}, 'autoscaling.enabled', 'hpa');
+
+chart.write('./dist/myapp');
 ```
+
+## Related Documentation
+
+- [API Reference](API-Reference) - Complete API documentation
+- [Helm Helpers System](Helm-Helpers-System) - Type-safe helper functions
+- [Best Practices](Best-Practices) - Recommended patterns
+- [Umbrella Charts](Examples-Umbrella-Charts) - Multi-chart examples

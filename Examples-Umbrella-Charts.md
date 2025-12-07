@@ -32,6 +32,13 @@ simple-web-app/
 ```typescript
 import { Rutter, valuesRef } from 'timonel';
 
+interface FrontendValues {
+  appName: string;
+  image: string;
+  port: number;
+  replicas: number;
+}
+
 export default function createChart() {
   const rutter = new Rutter({
     meta: {
@@ -47,6 +54,8 @@ export default function createChart() {
     }
   });
 
+  const v = valuesRef<FrontendValues>();
+
   // Frontend Deployment
   rutter.addManifest({
     apiVersion: 'apps/v1',
@@ -59,7 +68,7 @@ export default function createChart() {
       }
     },
     spec: {
-      replicas: valuesRef('replicas'),
+      replicas: v.replicas,
       selector: {
         matchLabels: {
           'app.kubernetes.io/name': 'frontend',
@@ -76,14 +85,14 @@ export default function createChart() {
         spec: {
           containers: [{
             name: 'frontend',
-            image: valuesRef('image'),
+            image: v.image,
             ports: [{
-              containerPort: valuesRef('port'),
+              containerPort: v.port,
               name: 'http'
             }],
             env: [
-              { name: 'NGINX_PORT', value: valuesRef('port') },
-              { name: 'APP_NAME', value: valuesRef('appName') }
+              { name: 'NGINX_PORT', value: v.port },
+              { name: 'APP_NAME', value: v.appName }
             ]
           }]
         }

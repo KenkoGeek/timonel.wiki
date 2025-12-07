@@ -18,54 +18,69 @@ This guide covers recommended patterns, practices, and conventions for using Tim
 
 ### Using Modern Type-Safe Helpers
 
-Timonel provides modern type-safe helpers that eliminate raw template strings:
+Timonel provides modern type-safe helpers with full TypeScript support:
 
 ```typescript
-import { Rutter, valuesRef, v } from 'timonel';
+import { Rutter, valuesRef, helmInclude } from 'timonel';
+
+interface MyValues {
+  replicas: number;
+  image: { repository: string; tag: string };
+  production: boolean;
+  autoscaling: { enabled: boolean };
+  nodeSelector?: Record<string, string>;
+}
 
 const rutter = new Rutter({
-  meta: { name: 'my-app', version: '1.0.0' },
+  meta: { name: 'myapp', version: '1.0.0' },
   defaultValues: {
     replicas: 3,
     image: { repository: 'myapp', tag: 'latest' },
-    production: false
+    production: false,
+    autoscaling: { enabled: false }
   }
 });
 
-// ✅ Good: Type-safe with valuesRef
+const v = valuesRef<MyValues>();
+
+// ✅ Good: Type-safe value references
 rutter.addManifest({
   apiVersion: 'apps/v1',
   kind: 'Deployment',
+  metadata: {
+    name: helmInclude('myapp.fullname', '.'),
+    labels: helmInclude('myapp.labels', '.', { pipe: 'nindent 4' })
+  },
   spec: {
-    replicas: valuesRef('replicas'),
+    replicas: v.replicas,
     template: {
       spec: {
         containers: [{
-          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
+          name: 'app',
+          image: `{{ .Values.image.repository }}:{{ .Values.image.tag }}`
         }]
       }
     }
   }
 }, 'deployment');
 
-// ✅ Good: Type-safe conditionals with v.if
+// ✅ Good: Type-safe conditionals with v.if()
 rutter.addManifest({
   spec: {
-    replicas: v.if('production', 5, 1)
+    // Only include replicas if autoscaling is disabled
+    replicas: v.if(v.autoscaling.enabled.not(), v.replicas),
+    template: {
+      spec: {
+        // Conditional nodeSelector
+        nodeSelector: v.if(v.nodeSelector, v.nodeSelector)
+      }
+    }
   }
 }, 'deployment');
 
-// ✅ Good: Field-level scoping with v.with
-rutter.addManifest({
-  spec: {
-    containers: [
-      v.with('container', {
-        name: 'app',
-        image: 'myapp:latest'
-      })
-    ]
-  }
-}, 'pod');
+// ✅ Good: Type-safe comparisons
+const isProd = v.production.eq(true);
+const hasReplicas = v.replicas.gt(1);
 ```
 
 ### Migration Guide
@@ -78,53 +93,62 @@ metadata: {
 }
 ```
 
-**After (Type-Safe):**
+**After (Type-Safe with helmInclude):**
 ```typescript
-import { valuesRef } from 'timonel';
+import { helmInclude } from 'timonel';
 
 metadata: {
-  name: 'my-app',
-  labels: { app: 'my-app' }
+  name: helmInclude('myapp.fullname', '.'),
+  labels: helmInclude('myapp.labels', '.', { pipe: 'nindent 4' })
 }
 ```
 
 ### Best Practices for Type-Safe Helpers
 
-1. **Use `valuesRef()` for all value references**:
+1. **Always define TypeScript interfaces for your values**:
 ```typescript
-// Single value
-replicas: valuesRef('replicas')
+interface AppValues {
+  replicaCount: number;
+  image: { repository: string; tag: string };
+  autoscaling: { enabled: boolean; minReplicas: number };
+}
 
-// Multiple values with composition
-image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
-
-// Nested values
-port: valuesRef('service.port')
+const v = valuesRef<AppValues>();
 ```
 
-2. **Use `v.if()` for conditionals**:
+2. **Use direct value references for simple fields**:
 ```typescript
-resources: v.if('production',
-  { memory: '2Gi', cpu: '1000m' },
-  { memory: '512Mi', cpu: '200m' }
-)
+// ✅ Good: Direct reference
+replicas: v.replicaCount
+
+// ✅ Good: Nested reference
+minReplicas: v.autoscaling.minReplicas
 ```
 
-3. **Use `v.with()` for field-level scoping**:
+3. **Use v.if() for conditional fields**:
 ```typescript
-containers: [
-  v.with('container', {
-    name: 'app',
-    image: 'myapp:latest'
-  })
-]
+// ✅ Good: Conditional field inclusion
+replicas: v.if(v.autoscaling.enabled.not(), v.replicaCount)
+
+// ✅ Good: With comparison
+resources: v.if(v.environment.eq('production'), v.resources.production)
 ```
 
-4. **Use `v.range()` for iteration**:
+4. **Use v.range() for iteration**:
 ```typescript
-env: v.range('envVars', (item) => ({
+// ✅ Good: Type-safe iteration
+env: v.env.range((item, index) => ({
   name: item.name,
   value: item.value
+}))
+```
+
+5. **Use v.with() for context switching**:
+```typescript
+// ✅ Good: Scoped context
+database: v.database.with((db) => ({
+  host: db.host,
+  port: db.port
 }))
 ```
 

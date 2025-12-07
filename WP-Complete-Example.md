@@ -66,7 +66,16 @@ tl umbrella add mysql
 Edit `charts/mysql/chart.ts`:
 
 ```typescript
-import { Rutter, valuesRef, v } from 'timonel';
+import { Rutter, valuesRef } from 'timonel';
+
+interface MySQLValues {
+  storageClassName: string;
+  storageSize: string;
+  mysqlRootPassword: string;
+  mysqlDatabase: string;
+  mysqlUser: string;
+  mysqlPassword: string;
+}
 
 export default function createChart() {
   const rutter = new Rutter({
@@ -85,6 +94,8 @@ export default function createChart() {
     }
   });
 
+  const v = valuesRef<MySQLValues>();
+
   // Credentials secret
   rutter.addManifest({
     apiVersion: 'v1',
@@ -95,10 +106,10 @@ export default function createChart() {
     },
     type: 'Opaque',
     stringData: {
-      'root-password': valuesRef('mysqlRootPassword'),
-      'database': valuesRef('mysqlDatabase'),
-      'username': valuesRef('mysqlUser'),
-      'password': valuesRef('mysqlPassword')
+      'root-password': v.mysqlRootPassword,
+      'database': v.mysqlDatabase,
+      'username': v.mysqlUser,
+      'password': v.mysqlPassword
     }
   }, 'mysql-secret');
 
@@ -112,10 +123,10 @@ export default function createChart() {
     },
     spec: {
       accessModes: ['ReadWriteOnce'],
-      storageClassName: valuesRef('storageClassName'),
+      storageClassName: v.storageClassName,
       resources: {
         requests: {
-          storage: valuesRef('storageSize')
+          storage: v.storageSize
         }
       }
     }

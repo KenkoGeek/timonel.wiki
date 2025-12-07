@@ -54,7 +54,27 @@ my-first-chart/
 Edit `chart.ts` to define your application using type-safe helpers:
 
 ```typescript
-import { Rutter, valuesRef, v } from 'timonel';
+import { Rutter, valuesRef, helmInclude } from 'timonel';
+
+// Define TypeScript interface for values
+interface AppValues {
+  replicas: number;
+  image: {
+    repository: string;
+    tag: string;
+  };
+  service: {
+    type: string;
+    port: number;
+  };
+  ingress: {
+    enabled: boolean;
+    host: string;
+  };
+  secret: {
+    password: string;
+  };
+}
 
 // Chart metadata
 const chartMetadata = {
@@ -64,7 +84,7 @@ const chartMetadata = {
 };
 
 // Default values
-const defaultValues = {
+const defaultValues: AppValues = {
   replicas: 3,
   image: {
     repository: 'nginx',
@@ -77,6 +97,9 @@ const defaultValues = {
   ingress: {
     enabled: true,
     host: 'myapp.local'
+  },
+  secret: {
+    password: 'changeme'
   }
 };
 
@@ -86,29 +109,31 @@ const rutter = new Rutter({
   defaultValues
 });
 
+const v = valuesRef<AppValues>();
+
 // Add Deployment with type-safe values
 rutter.addManifest({
   apiVersion: 'apps/v1',
   kind: 'Deployment',
   metadata: {
-    name: 'my-app',
-    labels: { app: 'my-app' }
+    name: helmInclude('my-first-chart.fullname', '.'),
+    labels: helmInclude('my-first-chart.labels', '.', { pipe: 'nindent 4' })
   },
   spec: {
-    replicas: valuesRef('replicas'),
+    replicas: v.replicas,
     selector: {
-      matchLabels: { app: 'my-app' }
+      matchLabels: helmInclude('my-first-chart.selectorLabels', '.', { pipe: 'nindent 6' })
     },
     template: {
       metadata: {
-        labels: { app: 'my-app' }
+        labels: helmInclude('my-first-chart.selectorLabels', '.', { pipe: 'nindent 8' })
       },
       spec: {
         containers: [{
           name: 'web',
-          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`),
+          image: `{{ .Values.image.repository }}:{{ .Values.image.tag }}`,
           ports: [{
-            containerPort: valuesRef('service.port'),
+            containerPort: v.service.port,
             name: 'http'
           }],
           resources: {
@@ -125,6 +150,75 @@ rutter.addManifest({
       }
     }
   }
+}, 'deployment');
+
+// Add Service
+rutter.addManifest({
+  apiVersion: 'v1',
+  kind: 'Service',
+  metadata: {
+    name: helmInclude('my-first-chart.fullname', '.'),
+    labels: helmInclude('my-first-chart.labels', '.', { pipe: 'nindent 4' })
+  },
+  spec: {
+    type: v.service.type,
+    ports: [{
+      port: v.service.port,
+      targetPort: 'http',
+      protocol: 'TCP',
+      name: 'http'
+    }],
+    selector: helmInclude('my-first-chart.selectorLabels', '.', { pipe: 'nindent 4' })
+  }
+}, 'service');
+
+// Add Ingress (conditional)
+rutter.addConditionalManifest({
+  apiVersion: 'networking.k8s.io/v1',
+  kind: 'Ingress',
+  metadata: {
+    name: helmInclude('my-first-chart.fullname', '.'),
+    labels: helmInclude('my-first-chart.labels', '.', { pipe: 'nindent 4' })
+  },
+  spec: {
+    rules: [{
+      host: v.ingress.host,
+      http: {
+        paths: [{
+          path: '/',
+          pathType: 'Prefix',
+          backend: {
+            service: {
+              name: helmInclude('my-first-chart.fullname', '.'),
+              port: { number: v.service.port }
+            }
+          }
+        }]
+      }
+    }]
+  }
+}, 'ingress.enabled', 'ingress');
+
+// Add Secret
+rutter.addManifest({
+  apiVersion: 'v1',
+  kind: 'Secret',
+  metadata: {
+    name: helmInclude('my-first-chart.fullname', '.'),
+    labels: helmInclude('my-first-chart.labels', '.', { pipe: 'nindent 4' })
+  },
+  type: 'Opaque',
+  data: {
+    'password': v.secret.password
+  }
+}, 'secret');
+              cpu: '200m'
+            }
+          }
+        }]
+      }
+    }
+  }
 }, 'web-deployment');
 
 // Add Service
@@ -132,48 +226,49 @@ rutter.addManifest({
   apiVersion: 'v1',
   kind: 'Service',
   metadata: {
-    name: 'my-app',
-    labels: { app: 'my-app' }
+    name: helmInclude('my-first-chart.fullname', '.'),
+    labels: helmInclude('my-first-chart.labels', '.', { pipe: 'nindent 4' })
   },
   spec: {
-    type: valuesRef('service.type'),
+    type: v.service.type,
     ports: [{
-      port: valuesRef('service.port'),
+      port: v.service.port,
       targetPort: 'http',
       protocol: 'TCP'
     }],
-    selector: { app: 'my-app' }
+    selector: helmInclude('my-first-chart.selectorLabels', '.', { pipe: 'nindent 4' })
   }
 }, 'web-service');
 
 // Add Ingress (conditional)
-rutter.addManifest({
+rutter.addConditionalManifest({
   apiVersion: 'networking.k8s.io/v1',
   kind: 'Ingress',
   metadata: {
-    name: 'my-app',
-    labels: { app: 'my-app' },
+    name: helmInclude('my-first-chart.fullname', '.'),
+    labels: helmInclude('my-first-chart.labels', '.', { pipe: 'nindent 4' }),
     annotations: {
       'kubernetes.io/ingress.class': 'nginx'
     }
   },
-  spec: v.if('ingress.enabled',
-    {
-      rules: [{
-        host: valuesRef('ingress.host'),
-        http: {
-          paths: [{
-            path: '/',
-            pathType: 'Prefix',
-            backend: {
-              service: {
-                name: 'my-app',
-                port: { number: valuesRef('service.port') }
-              }
+  spec: {
+    rules: [{
+      host: v.ingress.host,
+      http: {
+        paths: [{
+          path: '/',
+          pathType: 'Prefix',
+          backend: {
+            service: {
+              name: helmInclude('my-first-chart.fullname', '.'),
+              port: { number: v.service.port }
             }
-          }]
-        }
+          }
+        }]
       }]
+    }]
+  }
+}, 'ingress.enabled', 'ingress');
     },
     {}
   )
@@ -281,12 +376,12 @@ rutter.addManifest({
   apiVersion: 'v1',
   kind: 'Secret',
   metadata: {
-    name: 'my-app-secret',
-    labels: { app: 'my-app' }
+    name: helmInclude('my-first-chart.fullname', '.'),
+    labels: helmInclude('my-first-chart.labels', '.', { pipe: 'nindent 4' })
   },
   type: 'Opaque',
   stringData: {
-    'password': valuesRef('secret.password')
+    'password': v.secret.password
   }
 }, 'app-secret');
 ```

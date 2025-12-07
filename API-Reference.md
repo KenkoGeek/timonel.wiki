@@ -54,17 +54,26 @@ Adds a Kubernetes manifest to the chart.
 
 **Example:**
 ```typescript
+import { valuesRef } from 'timonel';
+
+interface MyValues {
+  replicas: number;
+  image: { repository: string; tag: string };
+}
+
+const v = valuesRef<MyValues>();
+
 rutter.addManifest({
   apiVersion: 'apps/v1',
   kind: 'Deployment',
-  metadata: { name: 'my-app' },
+  metadata: { name: 'myapp' },
   spec: {
-    replicas: valuesRef('replicas'),
+    replicas: v.replicas,
     template: {
       spec: {
         containers: [{
           name: 'app',
-          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
+          image: `{{ .Values.image.repository }}:{{ .Values.image.tag }}`
         }]
       }
     }
@@ -528,15 +537,12 @@ Formats helper definitions into a Helm template string.
 
 ## Type-Safe Helm Helpers
 
-Timonel provides 9 type-safe helpers for generating Helm templates without raw strings.
+Timonel provides type-safe helpers for generating Helm templates without raw strings.
 
 ### Import
 
 ```typescript
 import {
-  helmIf,
-  helmRange,
-  helmWith,
   helmInclude,
   helmDefine,
   helmVar,
@@ -546,6 +552,8 @@ import {
   createHelmExpression as helm
 } from 'timonel';
 ```
+
+**Note:** For conditionals, loops, and context switching, use the modern `valuesRef()` system with `v.if()`, `v.range()`, and `v.with()` instead of legacy `helmIf`, `helmRange`, `helmWith`.
 
 ### Modern Type-Safe Approach: `valuesRef()`
 
@@ -660,9 +668,12 @@ function helmFragment(...contents: HelmContent[]): HelmConstruct
 
 **Example:**
 ```typescript
+import { helmFragment, helmInclude, helmComment } from 'timonel';
+
 helmFragment(
-  helmIf('.Values.annotations', ...),
-  helmIf('eq .Values.cloud "aws"', ...)
+  helmInclude('myapp.labels', '.'),
+  helmComment('Additional configuration'),
+  { customKey: 'customValue' }
 )
 ```
 

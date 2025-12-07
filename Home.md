@@ -84,25 +84,35 @@ helm install my-app ./dist
 
 ### **Type-Safe Helm Values**
 ```typescript
-import { Rutter, valuesRef, v } from 'timonel';
+import { Rutter, valuesRef } from 'timonel';
+
+interface MyValues {
+  replicas: number;
+  image: { repository: string; tag: string };
+  production: boolean;
+  autoscaling: { enabled: boolean };
+}
 
 const rutter = new Rutter({
-  meta: { name: 'my-app', version: '1.0.0' },
+  meta: { name: 'myapp', version: '1.0.0' },
   defaultValues: {
     replicas: 3,
     image: { repository: 'myapp', tag: 'latest' },
-    production: false
+    production: false,
+    autoscaling: { enabled: false }
   }
 });
+
+const v = valuesRef<MyValues>();
 
 // Type-safe value references
 rutter.addManifest({
   spec: {
-    replicas: valuesRef('replicas'),
+    replicas: v.replicas,
     template: {
       spec: {
         containers: [{
-          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
+          image: `{{ .Values.image.repository }}:{{ .Values.image.tag }}`
         }]
       }
     }
@@ -112,7 +122,7 @@ rutter.addManifest({
 // Type-safe conditionals
 rutter.addManifest({
   spec: {
-    replicas: v.if('production', 5, 1)
+    replicas: v.if(v.autoscaling.enabled.not(), v.replicas)
   }
 }, 'deployment');
 ```
