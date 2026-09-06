@@ -1,558 +1,276 @@
 # CLI Reference
 
-Complete reference for the Timonel CLI (`tl`) command-line interface.
+The `tl` command is Timonel's convenience layer for scaffolding, synthesis, Helm validation, and
+Helm deployment. The library API remains the primary product surface.
 
-## Table of Contents
-
-- [Installation](#installation)
-- [Command Overview](#command-overview)
-- [Commands](#commands)
-  - [init](#init)
-  - [synth](#synth)
-  - [help](#help)
-- [Options](#options)
-- [Examples](#examples)
-- [Troubleshooting](#troubleshooting)
-
-## Installation
-
-### Global Installation (Recommended)
+For reproducible project usage, prefer the local binary:
 
 ```bash
-npm install -g timonel
+pnpm exec tl --help
 ```
-
-### Local Installation
-
-```bash
-npm install timonel
-npx tl --help
-```
-
-### Verify Installation
-
-```bash
-tl --help
-# Output: Timonel CLI help information
-```
-
-## Command Overview
-
-The Timonel CLI provides the following commands:
-
-| Command | Description | Usage |
-|---------|-------------|-------|
-| `init` | Initialize a new chart project | `tl init <name>` |
-| `synth` | Synthesize TypeScript to Helm chart | `tl synth [outDir]` |
-| `validate` | Validate generated Helm chart (requires Helm chart in current dir) | `tl validate` |
-| `deploy` | Deploy chart to Kubernetes using helm upgrade --install | `tl deploy <release> [namespace]` |
-| `templates` | List available chart templates | `tl templates` |
-| `umbrella` | Manage umbrella charts | `tl umbrella <subcommand>` |
-| `help` | Show help information | `tl --help` or `tl -h` |
 
 ## Commands
 
-### init
+### `tl init <chart-name>`
 
-Creates a new Timonel chart project with the necessary directory structure and files.
-
-#### Syntax
+Creates a chart directory containing `chart.ts`.
 
 ```bash
-tl init <name>
+pnpm exec tl init orders
 ```
 
-#### Arguments
+Chart names must be lowercase, start with a letter, contain only letters, numbers, and dashes, and
+fit Timonel's Helm name validation.
 
-- `<name>` - Name of the chart project (required)
+The generated file is a scaffold. It currently contains compatibility-oriented object manifests and
+lower-level Helm helpers. For maintained application code, prefer refactoring new resources to
+native cdk8s-plus constructs as described in [CLI Simple Chart](Cli-Simple-Chart).
 
-#### Examples
+### `tl synth [chartDir] [outDir]`
 
-**Basic initialization:**
-```bash
-tl init my-web-app
-```
+Executes a chart definition and writes a Helm chart.
 
-**Create a chart with a specific name:**
-```bash
-tl init my-api-service
-```
-
-#### Generated Structure
-
-```
-my-web-app/
-├── chart.ts              # Main chart definition
-├── package.json          # Dependencies and scripts
-├── tsconfig.json         # TypeScript configuration
-├── .gitignore           # Git ignore rules
-├── README.md            # Project documentation
-└── dist/                # Generated Helm chart (after synth)
-```
-
-### synth
-
-Compiles TypeScript chart definitions into standard Helm chart YAML files.
-
-#### Syntax
+Typical usage:
 
 ```bash
-tl synth [outDir]
+pnpm exec tl synth orders orders/dist
 ```
 
-#### Arguments
+If the first positional path contains `chart.ts`, Timonel treats it as the chart directory.
+Otherwise, for backward compatibility, the first positional argument can be interpreted as the
+output directory.
 
-- `[outDir]` - Optional output directory for the chart (default: `./dist`)
+When no output directory is supplied, the chart's `dist` directory is used.
 
-#### Examples
+### `tl validate`
 
-**Basic synthesis:**
-```bash
-tl synth
-```
-
-**With custom output directory:**
-```bash
-tl synth ./helm-charts/my-app
-```
-
-**Synthesize from a specific chart directory:**
-```bash
-cd my-chart
-tl synth
-```
-
-#### Output Structure
-
-```
-dist/
-├── Chart.yaml           # Chart metadata
-├── values.yaml          # Default values
-├── templates/           # Kubernetes manifests
-│   ├── _helpers.tpl     # Helm template helpers
-│   ├── deployment.yaml  # Generated manifests
-│   ├── service.yaml
-│   └── ingress.yaml
-└── README.md           # Generated documentation
-```
-
-### validate
-
-Validates the generated Helm chart using `helm lint`. **Important:** This command runs `helm lint` on the current directory, so you must be in a directory containing a Helm chart (like `./dist`).
-
-#### Syntax
+Runs `helm lint .` in the current chart directory.
 
 ```bash
-tl validate
+cd orders/dist
+pnpm exec tl validate
 ```
 
-#### Examples
-
-**Validate current chart (must be in Helm chart directory):**
-```bash
-cd dist
-tl validate
-```
-
-**Note:** This command will fail if you're not in a directory containing `Chart.yaml`.
-
-### deploy
-
-Deploys a chart to Kubernetes using `helm upgrade --install`. **Important:** This command runs `helm upgrade --install` on the current directory, so you must be in a directory containing a Helm chart (like `./dist`).
-
-#### Syntax
+With environment-specific values:
 
 ```bash
-tl deploy <release> [namespace]
+pnpm exec tl validate --env production
 ```
 
-#### Arguments
+This selects `values-production.yaml`.
 
-- `<release>` - Name of the Helm release (required)
-- `[namespace]` - Optional Kubernetes namespace
-
-#### Examples
-
-**Deploy to default namespace (must be in Helm chart directory):**
-```bash
-cd dist
-tl deploy my-app
-```
-
-**Deploy to specific namespace:**
-```bash
-cd dist
-tl deploy my-app production
-```
-
-**Note:** This command will fail if you're not in a directory containing `Chart.yaml`.
-
-### templates
-
-Lists available chart templates that can be used with `tl init`.
-
-#### Syntax
+With Helm value overrides:
 
 ```bash
-tl templates
+pnpm exec tl validate \
+  --set image.tag=1.2.3 \
+  --set replicas=3
 ```
 
-#### Examples
+### `tl deploy <release> [namespace]`
 
-**List available templates:**
-```bash
-tl templates
-```
-
-**Output:**
-```
-Available templates:
-  flexible-subchart - Flexible chart template with Rutter and addManifest()
-                     Usage: tl init my-app
-  umbrella-chart    - Umbrella chart for managing multiple subcharts
-                     Usage: tl umbrella init my-app
-```
-
-### umbrella
-
-Manages umbrella charts for complex multi-service applications.
-
-#### Syntax
+Runs Helm's upgrade/install flow for the current chart.
 
 ```bash
-tl umbrella <subcommand>
+cd orders/dist
+pnpm exec tl deploy orders orders
 ```
 
-#### Subcommands
+The command is equivalent in intent to:
 
-| Subcommand | Description | Usage |
-|------------|-------------|-------|
-| `init` | Initialize umbrella chart structure | `tl umbrella init <name>` |
-| `add` | Add subchart to umbrella | `tl umbrella add <subchart>` |
-| `synth` | Synthesize umbrella chart | `tl umbrella synth [outDir] [--mode <dependencies|inline>]` |
-
-#### Examples
-
-**Initialize umbrella chart:**
-```bash
-tl umbrella init my-platform
+```text
+helm upgrade --install <release> . [--namespace <namespace>]
 ```
 
-**Add subchart to umbrella:**
-```bash
-tl umbrella add frontend-chart
-```
+Release names and namespaces are validated before invocation.
 
-**Synthesize umbrella chart (dependencies mode):**
-```bash
-tl umbrella synth
-```
-
-**Inline mode without subchart packages:**
-```bash
-tl umbrella synth --mode inline
-```
-
-#### Synth Modes
-
-- **dependencies** (default): Generates a `charts/` directory and records each subchart as a Helm dependency while merging their values into `values.yaml`.
-- **inline**: Flattens subcharts into the parent chart by copying their templates under `templates/<subchart-name>/` and removing Helm dependencies.
-
-Set the mode explicitly with `--mode <dependencies|inline>` or via the `TIMONEL_UMBRELLA_MODE` environment variable.
-
-
-### help
-
-Shows help information for commands and options.
-
-#### Syntax
+Environment values and overrides are supported:
 
 ```bash
-tl --help
-tl -h
-tl <command> --help
-tl <command> -h
+pnpm exec tl deploy orders orders \
+  --env production \
+  --set image.tag=1.2.3
 ```
 
-#### Examples
+The CLI does not create a namespace automatically unless your chart or Helm invocation behavior does
+so separately.
 
-**General help:**
-```bash
-tl --help
-```
+### `tl templates`
 
-**Command-specific help:**
-```bash
-tl init --help
-tl synth --help
-```
-
-## Options
-
-### Global Options
-
-These options can be used with any command:
-
-| Option | Short | Description |
-|--------|-------|-------------|
-| `--help` | `-h` | Show help information |
-| `--silent` | | Suppress output except errors |
-| `--dry-run` | | Show what would be done without executing |
-| `--env <environment>` | | Use environment-specific values |
-| `--set <key=value>` | | Override values (can be used multiple times) |
-| `--mode <dependencies|inline>` | | Umbrella synth output style (`dependencies` by default) |
-
-> Note: `--mode` applies to `tl umbrella synth`.
-
-### Examples with Options
-
-**Silent mode for CI/CD:**
-```bash
-tl synth --silent
-```
-
-**Dry run to see what would happen:**
-```bash
-tl deploy my-app --dry-run
-```
-
-**Override values during synthesis:**
-```bash
-tl synth --set replicas=5 --set image.tag=v2.0.0
-```
-
-**Deploy with custom values:**
-```bash
-tl deploy my-app production --set service.port=8080
-```
-
-## Examples
-
-### Complete Workflow
+Lists the built-in scaffold categories.
 
 ```bash
-# 1. Initialize a new chart
-tl init my-microservice
-
-# 2. Navigate to the chart directory
-cd my-microservice
-
-# 3. Edit chart.ts to define your application
-# ... edit chart.ts ...
-
-# 4. Synthesize the chart
-tl synth
-
-# 5. Navigate to generated Helm chart directory
-cd dist
-
-# 6. Validate the generated chart
-tl validate
-
-# 7. Template the chart (dry run)
-helm template my-microservice .
-
-# 8. Deploy the chart
-tl deploy my-microservice
+pnpm exec tl templates
 ```
 
-### Development Workflow
+In silent mode, the command emits JSON:
 
 ```bash
-# Start with a new chart
-tl init my-app
-
-# Edit your chart definition
-# ... edit chart.ts ...
-
-# Generate Helm chart
-tl synth
-
-# Navigate to Helm chart directory
-cd dist
-
-# Validate the chart
-tl validate
-
-# Test with different values
-helm template my-app . --values custom-values.yaml
+pnpm exec tl templates --silent
 ```
 
-### Production Deployment
+### `tl umbrella init <name>`
+
+Creates an umbrella project containing:
+
+```text
+<name>/
+├── umbrella.ts
+├── umbrella.config.json
+└── charts/
+```
 
 ```bash
-# Clean build for production
-tl synth ./production-charts/my-app
-
-# Navigate to Helm chart directory
-cd production-charts/my-app
-
-# Deploy to production namespace
-tl deploy my-app production
-
-# Check deployment status
-helm status my-app --namespace production
+pnpm exec tl umbrella init commerce
 ```
 
-### Umbrella Chart Workflow
+### `tl umbrella add <subchart>`
+
+Run this inside an umbrella project:
 
 ```bash
-# Initialize umbrella chart
-tl umbrella init my-platform
-
-# Add subcharts
-tl umbrella add frontend-chart
-tl umbrella add backend-chart
-tl umbrella add database-chart
-
-# Edit umbrella.ts to configure subcharts
-# ... edit umbrella.ts ...
-
-# Synthesize umbrella chart
-tl umbrella synth
-
-# Deploy umbrella chart
-tl deploy my-platform production
+cd commerce
+pnpm exec tl umbrella add catalog
+pnpm exec tl umbrella add orders
 ```
+
+The command creates `charts/<subchart>/chart.ts`, updates `umbrella.config.json`, and updates the
+umbrella TypeScript source with the new subchart import/entry.
+
+Nested subchart paths are validated to stay under the umbrella's `charts/` directory.
+
+### `tl umbrella synth [outDir]`
+
+Generates the umbrella chart.
+
+```bash
+pnpm exec tl umbrella synth dist
+```
+
+The default mode is `dependencies`:
+
+```bash
+pnpm exec tl umbrella synth dist --mode dependencies
+```
+
+Inline mode copies subchart templates under the parent templates tree instead of retaining local
+Helm dependencies:
+
+```bash
+pnpm exec tl umbrella synth dist --mode inline
+```
+
+For programmatic applications, `UmbrellaRutter` is usually simpler and more explicit than the CLI
+scaffold. See [Umbrella Chart Examples](Examples-Umbrella-Charts).
+
+### `tl help`
+
+Prints command usage:
+
+```bash
+pnpm exec tl help
+```
+
+`--help` and `-h` are also accepted.
+
+## Flags
+
+### `--dry-run`
+
+Requests a no-write/no-deploy preview for command paths that support dry-run behavior.
+
+```bash
+pnpm exec tl synth --dry-run
+```
+
+Do not assume `--dry-run` validates the final Helm chart; still run `helm lint` and
+`helm template` for rendered-output validation.
+
+### `--silent`
+
+Suppresses normal CLI logging where supported. Useful in automation.
+
+```bash
+pnpm exec tl synth --silent
+```
+
+### `--env <environment>`
+
+Selects `values-<environment>.yaml` for Helm validation/deployment operations.
+
+Environment names are sanitized and limited to alphanumeric characters, hyphens, and underscores.
+
+### `--set <key=value>`
+
+May be repeated:
+
+```bash
+pnpm exec tl deploy orders orders \
+  --set image.tag=1.2.3 \
+  --set autoscaling.enabled=true
+```
+
+Timonel validates the basic `key=value` shape before passing the value to Helm.
+
+### `--mode <dependencies|inline>`
+
+Controls umbrella synthesis only.
+
+## A complete CLI workflow
+
+```bash
+# Scaffold
+pnpm exec tl init orders
+
+# Edit orders/chart.ts
+
+# Generate
+pnpm exec tl synth orders orders/dist
+
+# Validate the final Helm output
+helm lint orders/dist
+helm template orders orders/dist
+
+# Deploy only after review
+cd orders/dist
+pnpm exec tl deploy orders orders
+```
+
+## Security behavior
+
+The CLI includes validation around:
+
+- chart names;
+- release names;
+- Kubernetes namespaces;
+- `--set` syntax;
+- output paths;
+- umbrella subchart paths;
+- environment filenames.
+
+These checks reduce command/path injection risk, but they do not replace normal Kubernetes RBAC,
+Helm review, admission policies, or supply-chain controls.
 
 ## Troubleshooting
 
-### Common Issues
+### `chart.ts not found`
 
-#### 1. TypeScript Compilation Errors
-
-**Problem:** TypeScript compilation fails during synthesis.
-
-**Solution:**
-```bash
-# Check TypeScript configuration
-npx tsc --noEmit
-
-# Install missing dependencies
-npm install
-
-# Check for type errors
-npx tsc --strict
-```
-
-#### 2. Missing Dependencies
-
-**Problem:** Module not found errors.
-
-**Solution:**
-```bash
-# Install all dependencies
-npm install
-
-# Check for missing peer dependencies
-npm ls
-
-# Install specific missing packages
-npm install <package-name>
-```
-
-#### 3. Helm Template Errors
-
-**Problem:** Generated Helm templates have syntax errors.
-
-**Solution:**
-```bash
-# Navigate to Helm chart directory first
-cd dist
-
-# Validate template syntax
-tl validate
-
-# Check for missing values
-helm template my-app . --debug
-
-# Lint the chart manually
-helm lint .
-```
-
-#### 4. Permission Errors
-
-**Problem:** Permission denied when writing files.
-
-**Solution:**
-```bash
-# Check directory permissions
-ls -la ./dist
-
-# Fix permissions
-chmod 755 ./dist
-
-# Run with appropriate permissions
-sudo tl synth
-```
-
-#### 5. Chart Not Found Errors
-
-**Problem:** `Chart.yaml` not found when running `tl validate` or `tl deploy`.
-
-**Solution:**
-```bash
-# Make sure you're in the Helm chart directory (usually ./dist)
-pwd
-ls -la Chart.yaml
-
-# Navigate to Helm chart directory
-cd dist
-tl validate
-# or
-tl deploy my-app
-```
-
-### Debug Mode
-
-Enable verbose output to debug issues:
+Run synthesis from the project or pass the chart directory explicitly:
 
 ```bash
-# Check chart structure
-cd dist
-ls -la ./templates/
-cat Chart.yaml
-
-# Validate with Helm
-helm template my-app . --debug --dry-run
+pnpm exec tl synth ./orders ./orders/dist
 ```
 
-### Getting Help
+### `helm` not found
 
-If you encounter issues not covered here:
+`tl validate` and `tl deploy` call your local Helm binary. Install Helm and make sure it is on
+`PATH`.
 
-1. **Check the logs** for detailed error messages
-2. **Search existing issues** on [GitHub](https://github.com/KenkoGeek/timonel/issues)
-3. **Create a new issue** with:
-   - Node.js version (`node --version`)
-   - Operating system
-   - Complete error message
-   - Steps to reproduce
+### Generated scaffold is using lower-level helpers
 
-### Performance Tips
+That is expected for the current CLI generator. The scaffold remains compatible, but the preferred
+architecture for new resources is `Rutter.getChart()` plus cdk8s-plus constructs.
 
-**Large Charts:**
-```bash
-# Use specific output directory for large charts
-tl synth ./target
+### Need more control than the CLI exposes
 
-# Validate incrementally
-tl validate
-```
-
-**Memory Issues:**
-```bash
-# Increase Node.js memory limit
-node --max-old-space-size=4096 $(which tl) synth
-```
-
-**Slow Synthesis:**
-```bash
-# Check for unnecessary dependencies
-npm ls
-
-# Use specific output directory
-tl synth --output ./target
-```
-
-This CLI reference should help you use Timonel effectively. For more examples and advanced usage, check out the [Quick Start Guide](Quick-Start) and [Best Practices](Best-Practices).
+Use the library API directly. See [Quick Start](Quick-Start) and [API Reference](API-Reference).

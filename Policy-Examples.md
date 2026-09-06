@@ -1,413 +1,226 @@
-# Policy Engine Examples
+# Policy Examples
 
-This page contains example policy plugins and usage patterns for the Timonel Policy Engine.
+These examples focus on small deterministic plugins that are easy to test and understand.
 
-## Example Plugins
-
-### 1. Security Plugin
-
-A comprehensive security validation plugin that checks for:
-- Security context configuration
-- Container security settings
-- RBAC permissions
-- Network policies
-- Image security practices
-- Service account configurations
-
-**Key Features:**
-- Configurable security levels (strict mode)
-- Namespace restrictions
-- Pod Security Standards compliance
-- Container privilege validation
-
-### 2. Best Practices Plugin
-
-Validates general Kubernetes best practices for:
-- Resource limits and requests
-- Naming conventions
-- Required labels and annotations
-- Image policies
-- Health probes
-- Configuration management
-
-**Key Features:**
-- Configurable resource limits enforcement
-- Custom naming pattern validation
-- Image registry restrictions
-- Probe requirement validation
-
-### 3. AWS Plugin
-
-AWS-specific validations for EKS and AWS services:
-- AWS Load Balancer Controller configuration
-- EBS storage class validation
-- IAM Roles for Service Accounts (IRSA)
-- Cost optimization recommendations
-- AWS resource tagging
-
-**Key Features:**
-- ALB/NLB configuration validation
-- Spot instance recommendations
-- Storage encryption enforcement
-- WAF integration checks
-
-## Usage Examples
-
-### Basic Usage
+## Require a label
 
 ```typescript
-import { PolicyEngine } from 'timonel/policy';
-import { SecurityPlugin, BestPracticesPlugin, AwsPlugin } from './examples';
-
-// Create policy engine
-const policyEngine = new PolicyEngine({
-  timeout: 10000,
-  parallel: true,
-  gracefulDegradation: true
-});
-
-// Register plugins with configuration
-await policyEngine.use(new SecurityPlugin());
-await policyEngine.use(new BestPracticesPlugin());
-await policyEngine.use(new AwsPlugin());
-
-// Validate manifests
-const manifests = [
-  {
-    apiVersion: 'v1',
-    kind: 'Pod',
-    metadata: { name: 'test-pod', labels: { app: 'test' } },
-    spec: {
-      containers: [{
-        name: 'app',
-        image: 'nginx:1.21',
-        resources: {
-          requests: { cpu: '100m', memory: '128Mi' },
-          limits: { cpu: '200m', memory: '256Mi' }
-        }
-      }]
-    }
-  }
-];
-
-const result = await policyEngine.validate(manifests);
-console.log(`Validation result: ${result.valid ? 'PASS' : 'FAIL'}`);
-console.log(`Violations: ${result.violations.length}`);
-```
-
-### Advanced Configuration
-
-```typescript
-import { PolicyEngine } from 'timonel/policy';
-import { SecurityPlugin, BestPracticesPlugin, AwsPlugin } from './examples';
-
-const policyEngine = new PolicyEngine({
-  timeout: 15000,
-  parallel: true,
-  failFast: false,
-  gracefulDegradation: true,
-  environment: 'production',
-  
-  // Plugin-specific configuration
-  pluginConfig: {
-    'security-plugin': {
-      strictMode: true,
-      allowedNamespaces: ['default', 'kube-system', 'monitoring'],
-      securityContext: {
-        required: true,
-        runAsNonRoot: true,
-        allowPrivilegeEscalation: false
-      },
-      podSecurityStandards: {
-        level: 'restricted',
-        enforce: true
-      }
-    },
-    
-    'best-practices-plugin': {
-      enforceResourceLimits: true,
-      requireLabels: ['app', 'version', 'environment'],
-      maxReplicas: 50,
-      imagePolicy: {
-        allowLatestTag: false,
-        requiredRegistries: ['registry.company.com', 'gcr.io/company-project'],
-        requireDigest: true
-      },
-      probes: {
-        livenessRequired: true,
-        readinessRequired: true,
-        startupProbeRecommended: true
-      }
-    },
-    
-    'aws-plugin': {
-      region: 'us-west-2',
-      validateIamRoles: true,
-      enforceTagging: true,
-      costOptimization: {
-        enabled: true,
-        maxInstanceSize: 'xlarge',
-        spotInstancesRecommended: true
-      },
-      loadBalancer: {
-        enforceALB: true,
-        requireSSL: true,
-        enforceWAF: true
-      },
-      storage: {
-        enforceEncryption: true,
-        allowedStorageClasses: ['gp3', 'io2'],
-        enforceBackup: true
-      },
-      requiredTags: ['Environment', 'Owner', 'Project', 'CostCenter']
-    }
-  }
-});
-
-// Register plugins
-await policyEngine.use(new SecurityPlugin());
-await policyEngine.use(new BestPracticesPlugin());
-await policyEngine.use(new AwsPlugin());
-```
-
-### Integration with Rutter
-
-```typescript
-import { Rutter } from 'timonel';
-import { PolicyEngine } from 'timonel/policy';
-import { SecurityPlugin, BestPracticesPlugin } from './examples';
-
-// Create policy engine
-const policyEngine = new PolicyEngine({
-  parallel: true,
-  pluginConfig: {
-    'security-plugin': {
-      strictMode: process.env.NODE_ENV === 'production',
-      allowedNamespaces: ['default', 'app-namespace']
-    },
-    'best-practices-plugin': {
-      enforceResourceLimits: true,
-      requireLabels: ['app', 'version']
-    }
-  }
-});
-
-// Register plugins
-await policyEngine.use(new SecurityPlugin());
-await policyEngine.use(new BestPracticesPlugin());
-
-// Create Rutter with policy engine
-const rutter = new Rutter({
-  name: 'my-app',
+const requireTeam: PolicyPlugin = {
+  name: 'require-team',
   version: '1.0.0',
-  policyEngine, // Policy validation will run automatically
-  // ... other rutter options
-});
 
-try {
-  // Generate chart with policy validation
-  const chart = await rutter.synth();
-  console.log('Chart generated successfully with policy validation');
-} catch (error) {
-  if (error.name === 'PolicyEngineError') {
-    console.error('Policy validation failed:', error.message);
-    // Handle policy violations
-  } else {
-    console.error('Chart generation failed:', error.message);
-  }
-}
-```
+  async validate(manifests) {
+    const violations: PolicyViolation[] = [];
 
-### Custom Result Formatting
+    for (const [index, manifest] of manifests.entries()) {
+      if (!manifest || typeof manifest !== 'object') continue;
 
-```typescript
-import { PolicyEngine, type PolicyResult, type ResultFormatter } from 'timonel/policy';
+      const resource = manifest as {
+        metadata?: { labels?: Record<string, string> };
+      };
 
-class CustomResultFormatter implements ResultFormatter {
-  format(result: PolicyResult): string {
-    if (result.valid) {
-      return '✅ All policies passed!';
+      if (!resource.metadata?.labels?.['example.com/team']) {
+        violations.push({
+          plugin: 'require-team',
+          severity: 'error',
+          message: 'Missing example.com/team label',
+          resourcePath: `manifests[${index}]`,
+          field: 'metadata.labels',
+        });
+      }
     }
 
-    const lines = ['❌ Policy validation failed:'];
-    
-    // Group violations by severity
-    const errors = result.violations.filter(v => v.severity === 'error');
-    const warnings = result.violations.filter(v => v.severity === 'warning');
-    
-    if (errors.length > 0) {
-      lines.push(`\n🚨 Errors (${errors.length}):`);
-      errors.forEach(violation => {
-        lines.push(`  • ${violation.resourcePath}: ${violation.message}`);
-        if (violation.suggestion) {
-          lines.push(`    💡 ${violation.suggestion}`);
-        }
-      });
-    }
-    
-    if (warnings.length > 0) {
-      lines.push(`\n⚠️  Warnings (${warnings.length}):`);
-      warnings.forEach(violation => {
-        lines.push(`  • ${violation.resourcePath}: ${violation.message}`);
-      });
-    }
-    
-    return lines.join('\n');
-  }
-}
-
-const policyEngine = new PolicyEngine({
-  formatter: new CustomResultFormatter()
-});
+    return violations;
+  },
+};
 ```
 
-### Error Handling and Monitoring
+## Warn on a mutable image tag
 
 ```typescript
-import { PolicyEngine } from 'timonel/policy';
-import { SecurityPlugin } from './examples';
+const immutableImages: PolicyPlugin = {
+  name: 'immutable-images',
+  version: '1.0.0',
 
-const policyEngine = new PolicyEngine({
-  gracefulDegradation: true,
-  retryConfig: {
-    maxAttempts: 3,
-    baseDelay: 1000,
-    retryOnTimeout: true,
-    retryOnPluginError: false
-  }
-});
+  async validate(manifests) {
+    const violations: PolicyViolation[] = [];
 
-await policyEngine.use(new SecurityPlugin());
+    for (const [index, manifest] of manifests.entries()) {
+      const resource = manifest as {
+        spec?: {
+          template?: {
+            spec?: {
+              containers?: Array<{ image?: string }>;
+            };
+          };
+        };
+      };
 
-try {
-  const result = await policyEngine.validate(manifests);
-  
-  // Log performance metrics
-  console.log('Validation completed:', {
-    valid: result.valid,
-    executionTime: result.metadata.executionTime,
-    pluginCount: result.metadata.pluginCount,
-    violationCount: result.violations.length
-  });
-  
-  // Check cache statistics
-  const cacheStats = policyEngine.getCacheStats();
-  console.log('Cache performance:', {
-    hitRate: cacheStats.hitRate,
-    totalHits: cacheStats.hits,
-    totalMisses: cacheStats.misses
-  });
-  
-} catch (error) {
-  console.error('Policy validation error:', error.message);
-  
-  // Handle specific error types
-  if (error.name === 'ValidationTimeoutError') {
-    console.log('Consider increasing timeout or optimizing plugins');
-  } else if (error.name === 'PluginError') {
-    console.log('Plugin execution failed, check plugin configuration');
-  }
-}
-```
-
-## Testing Examples
-
-### Unit Testing Plugins
-
-```typescript
-import { describe, it, expect } from 'vitest';
-import { SecurityPlugin } from './security-plugin';
-import type { ValidationContext } from 'timonel/policy';
-
-describe('SecurityPlugin', () => {
-  const plugin = new SecurityPlugin();
-  const mockContext: ValidationContext = {
-    chart: { name: 'test-chart', version: '1.0.0' },
-    logger: console,
-    environment: 'test',
-    config: {
-      strictMode: true,
-      allowedNamespaces: ['default']
-    }
-  };
-
-  it('should detect missing security context', async () => {
-    const manifests = [{
-      apiVersion: 'v1',
-      kind: 'Pod',
-      metadata: { name: 'insecure-pod' },
-      spec: { containers: [{ name: 'app', image: 'nginx' }] }
-    }];
-
-    const violations = await plugin.validate(manifests, mockContext);
-    
-    expect(violations.length).toBeGreaterThan(0);
-    expect(violations.some(v => v.message.includes('security context'))).toBe(true);
-  });
-});
-```
-
-### Integration Testing
-
-```typescript
-import { describe, it, expect } from 'vitest';
-import { PolicyEngine } from 'timonel/policy';
-import { SecurityPlugin, BestPracticesPlugin } from './examples';
-
-describe('Policy Engine Integration', () => {
-  it('should validate with multiple plugins', async () => {
-    const engine = new PolicyEngine({ parallel: true });
-    await engine.use(new SecurityPlugin());
-    await engine.use(new BestPracticesPlugin());
-
-    const manifests = [{
-      apiVersion: 'apps/v1',
-      kind: 'Deployment',
-      metadata: { name: 'test-app' },
-      spec: {
-        replicas: 3,
-        selector: { matchLabels: { app: 'test' } },
-        template: {
-          metadata: { labels: { app: 'test' } },
-          spec: {
-            containers: [{
-              name: 'app',
-              image: 'nginx:1.21',
-              resources: {
-                requests: { cpu: '100m', memory: '128Mi' },
-                limits: { cpu: '200m', memory: '256Mi' }
-              }
-            }]
-          }
+      for (const container of resource.spec?.template?.spec?.containers ?? []) {
+        if (container.image?.endsWith(':latest')) {
+          violations.push({
+            plugin: 'immutable-images',
+            severity: 'warning',
+            message: `Mutable image tag: ${container.image}`,
+            resourcePath: `manifests[${index}]`,
+            field: 'spec.template.spec.containers[].image',
+            suggestion: 'Use an immutable version or digest',
+          });
         }
       }
-    }];
+    }
 
-    const result = await engine.validate(manifests);
-    expect(result).toBeDefined();
-    expect(result.metadata.pluginCount).toBe(2);
-  });
+    return violations;
+  },
+};
+```
+
+Warnings do not make the policy result invalid by themselves.
+
+## Configurable required annotations
+
+```typescript
+const requireAnnotations: PolicyPlugin = {
+  name: 'require-annotations',
+  version: '1.0.0',
+  metadata: {
+    defaultConfig: {
+      annotations: ['example.com/owner'],
+    },
+  },
+  configSchema: {
+    type: 'object',
+    properties: {
+      annotations: { type: 'array' },
+    },
+    required: ['annotations'],
+    additionalProperties: false,
+  },
+
+  async validate(manifests, context) {
+    const required = (context.config?.annotations as string[] | undefined) ?? [];
+    const violations: PolicyViolation[] = [];
+
+    for (const [index, manifest] of manifests.entries()) {
+      const resource = manifest as {
+        metadata?: { annotations?: Record<string, string> };
+      };
+
+      for (const key of required) {
+        if (!resource.metadata?.annotations?.[key]) {
+          violations.push({
+            plugin: 'require-annotations',
+            severity: 'error',
+            message: `Missing annotation ${key}`,
+            resourcePath: `manifests[${index}]`,
+            field: 'metadata.annotations',
+          });
+        }
+      }
+    }
+
+    return violations;
+  },
+};
+```
+
+Configure it inline:
+
+```typescript
+const engine = new PolicyEngine({
+  pluginConfig: {
+    'require-annotations': {
+      annotations: [
+        'example.com/owner',
+        'example.com/cost-center',
+      ],
+    },
+  },
 });
 ```
 
-## Best Practices for Plugin Development
+## Environment-aware rule
 
-1. **Configuration Schema**: Always define a JSON schema for plugin configuration
-2. **Error Handling**: Handle errors gracefully and provide meaningful messages
-3. **Performance**: Use efficient manifest processing and avoid blocking operations
-4. **Logging**: Use structured logging for better debugging
-5. **Testing**: Write comprehensive unit and integration tests
-6. **Documentation**: Provide clear documentation and examples
+```typescript
+const productionReplicas: PolicyPlugin = {
+  name: 'production-replicas',
+  version: '1.0.0',
 
-## Contributing
+  async validate(manifests, context) {
+    if (context.environment !== 'production') {
+      return [];
+    }
 
-When creating new example plugins:
+    return manifests.flatMap((manifest, index) => {
+      const deployment = manifest as {
+        kind?: string;
+        spec?: { replicas?: number };
+      };
 
-1. Follow the established patterns and interfaces
-2. Include comprehensive configuration options
-3. Provide meaningful violation messages and suggestions
-4. Add unit tests for all validation logic
-5. Document configuration options and usage patterns
-6. Consider performance implications for large manifest sets
+      if (deployment.kind !== 'Deployment') return [];
+      if ((deployment.spec?.replicas ?? 0) >= 2) return [];
 
-For more information, see the [Plugin Development Guide](Plugin-Development).
+      return [{
+        plugin: 'production-replicas',
+        severity: 'error' as const,
+        message: 'Production Deployment must have at least two replicas',
+        resourcePath: `manifests[${index}]`,
+        field: 'spec.replicas',
+      }];
+    });
+  },
+};
+```
+
+Select the environment on the engine:
+
+```typescript
+const engine = new PolicyEngine({
+  environment: 'production',
+});
+```
+
+## Multiple plugins
+
+```typescript
+const engine = new PolicyEngine({
+  parallel: true,
+  parallelOptions: {
+    maxConcurrency: 4,
+  },
+});
+
+await engine.use(requireTeam);
+await engine.use(immutableImages);
+await engine.use(productionReplicas);
+```
+
+Plugins should be independent; do not require one plugin to mutate data for another.
+
+## GitHub Actions output
+
+```typescript
+import { GitHubActionsResultFormatter } from 'timonel';
+
+const engine = new PolicyEngine({
+  formatter: new GitHubActionsResultFormatter(),
+});
+```
+
+The formatter is useful for CI-oriented output, while the policy decisions still come from plugin
+violations.
+
+## Testing pattern
+
+For every plugin, cover both positive and negative cases:
+
+```typescript
+const valid = await engine.validate(validManifests, metadata);
+expect(valid.valid).toBe(true);
+
+const invalid = await engine.validate(invalidManifests, metadata);
+expect(invalid.valid).toBe(false);
+expect(invalid.violations).not.toHaveLength(0);
+```
+
+See [Plugin Development](Plugin-Development) for design and security guidance.

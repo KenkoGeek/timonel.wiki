@@ -1,494 +1,289 @@
 # Type-Safe Helm Helpers
 
-Timonel provides a comprehensive suite of **type-safe Helm template helpers** that eliminate raw string interpolation and enable full TypeScript type checking for Helm chart generation.
+Timonel's preferred values API is `valuesRef<T>()`. It models `.Values` as a TypeScript-aware proxy
+and produces Helm expressions during serialization.
 
-## 🎯 Overview
-
-The type-safe helper system offers:
-
-- **🔒 100% Type-Safe**: Full TypeScript validation at compile time
-- **🎨 Composable**: Nest and combine helpers freely
-- **📝 Multiline Support**: All helpers support multiline content
-- **🔄 Nestable**: Helpers can be nested to any depth
-- **💡 IDE Support**: Full IntelliSense and autocomplete
-- **🛡️ Error Prevention**: Catch template errors before deployment
-
-## 📦 ValuesRef System (Recommended)
-
-The `valuesRef()` system provides type-safe Helm value references with full IDE support.
-
-### Basic Usage
+## Basic usage
 
 ```typescript
 import { valuesRef } from 'timonel';
 
-interface MyValues {
+interface Values {
   replicaCount: number;
-  image: { repository: string; tag: string };
-  autoscaling: { enabled: boolean; minReplicas: number };
+  image: {
+    repository: string;
+    tag: string;
+  };
+  autoscaling: {
+    enabled: boolean;
+    minReplicas: number;
+  };
 }
 
-const v = valuesRef<MyValues>();
+const v = valuesRef<Values>();
 
-// Direct value references
-const replicas = v.replicaCount; // {{ .Values.replicaCount }}
-const imageTag = v.image.tag; // {{ .Values.image.tag }}
+const replicas = v.replicaCount;
+const imageTag = v.image.tag.quote();
+const disableAutoscaling = v.autoscaling.enabled.not();
 ```
 
-### Comparison Operators
+Invalid properties fail TypeScript compilation for downstream consumers because the mapped value
+shape is present in the published declarations.
+
+## Comparisons
 
 ```typescript
-// Equality
-v.environment.eq('production'); // eq .Values.environment "production"
-v.replicaCount.ne(1); // ne .Values.replicaCount 1
-
-// Numeric comparisons
-v.replicaCount.gt(1); // gt .Values.replicaCount 1
-v.replicaCount.ge(2); // ge .Values.replicaCount 2
-v.replicaCount.lt(10); // lt .Values.replicaCount 10
-v.replicaCount.le(5); // le .Values.replicaCount 5
+v.replicaCount.eq(3);
+v.replicaCount.ne(0);
+v.replicaCount.gt(1);
+v.replicaCount.ge(2);
+v.replicaCount.lt(20);
+v.replicaCount.le(10);
 ```
 
-### Logical Operators
+String and boolean values can participate where the method signature permits them.
+
+## Logical expressions
 
 ```typescript
-// NOT
-v.autoscaling.enabled.not(); // not .Values.autoscaling.enabled
+const enabled = v.autoscaling.enabled.eq(true);
+const enoughReplicas = v.replicaCount.gt(1);
 
-// AND
-v.enabled.and(v.production); // and .Values.enabled .Values.production
-
-// OR
-v.enabled.or(v.staging); // or .Values.enabled .Values.staging
+const both = enabled.and(enoughReplicas);
+const either = enabled.or(enoughReplicas);
+const inverse = enabled.not();
 ```
 
-### String Functions
+## String transforms
 
 ```typescript
-// Quote
-v.image.tag.quote(); // .Values.image.tag | quote
-
-// Case conversion
-v.environment.upper(); // .Values.environment | upper
-v.environment.lower(); // .Values.environment | lower
-
-// Trimming
-v.name.trim(); // .Values.name | trim
-v.name.trimPrefix('app-'); // .Values.name | trimPrefix "app-"
-v.name.trimSuffix('-svc'); // .Values.name | trimSuffix "-svc"
-
-// String operations
-v.name.replace('old', 'new'); // .Values.name | replace "old" "new"
-v.name.contains('substring'); // contains "substring" .Values.name
+v.image.tag.quote();
+v.image.tag.upper();
+v.image.tag.lower();
+v.image.tag.title();
+v.image.tag.trim();
+v.image.tag.trimPrefix('v');
+v.image.tag.trimSuffix('-dev');
+v.image.tag.replace('dev', 'prod');
+v.image.tag.trunc(63);
 ```
 
-### Default Values
+Predicates:
 
 ```typescript
-v.port.default(8080); // {{ .Values.port | default 8080 }}
-v.image.tag.default('latest'); // {{ .Values.image.tag | default "latest" }}
+v.image.tag.contains('sha-');
+v.image.tag.hasPrefix('v');
+v.image.tag.hasSuffix('-rc');
 ```
 
-### YAML Functions
+Timonel escapes string arguments before inserting them into Helm expressions.
+
+## Default values
 
 ```typescript
-v.config.toYaml(); // .Values.config | toYaml
-v.config.toJson(); // .Values.config | toJson
-v.labels.nindent(4); // .Values.labels | nindent 4
-v.annotations.indent(2); // .Values.annotations | indent 2
+v.replicaCount.default(2);
+v.image.tag.default('stable');
 ```
 
-### Field-Level Conditionals: `v.if()`
-
-Conditionally include entire fields based on a condition.
-
-**Signature:**
-```typescript
-v.if(condition: HelmCondition | HelmValue, thenValue: any): HelmFieldConditional
-```
-
-**Examples:**
+## YAML and JSON functions
 
 ```typescript
-const v = valuesRef<MyValues>();
-
-// Conditional field inclusion
-const deployment = {
-  spec: {
-    // Only include replicas field if autoscaling is NOT enabled
-    replicas: v.if(v.autoscaling.enabled.not(), v.replicaCount),
-    
-    // Only include nodeSelector if it exists
-    nodeSelector: v.if(v.nodeSelector, v.nodeSelector),
-    
-    // Conditional with comparison
-    resources: v.if(v.resources.enabled, v.resources.limits),
-  }
-};
+v.image.toYaml();
+v.image.toJson();
+v.image.toYaml().nindent(4);
+v.image.toYaml().indent(2);
 ```
 
-**Output:**
-```yaml
-spec:
-  {{- if not .Values.autoscaling.enabled }}
-  replicas: {{ .Values.replicaCount }}
-  {{- end }}
-  {{- if .Values.nodeSelector }}
-  nodeSelector: {{ .Values.nodeSelector }}
-  {{- end }}
-```
-
-### Range Loops: `v.range()`
-
-Iterate over arrays with type safety.
-
-**Signature:**
-```typescript
-v.range(callback: (item: HelmValue, index: HelmValue<number>) => any): HelmRange
-```
-
-**Examples:**
+## Type inspection
 
 ```typescript
-const v = valuesRef<MyValues>();
+v.image.kindIs('map');
+v.image.hasKey('tag');
+```
 
-// Iterate over environment variables
-const envVars = v.env.range((item, index) => ({
+## Field-level conditions
+
+```typescript
+const replicas = v.replicaCount.if(
+  v.autoscaling.enabled.not(),
+  v.replicaCount,
+);
+```
+
+`if()` creates a field-conditional marker for Timonel's Helm-aware serializer. Use it in structures
+that are serialized by Timonel.
+
+For an inline ternary expression:
+
+```typescript
+const replicas = v.replicaCount.ifElse(
+  v.autoscaling.enabled.eq(true),
+  1,
+  v.replicaCount,
+);
+```
+
+## Range
+
+Array element types flow into the callback:
+
+```typescript
+interface Values {
+  env: Array<{
+    name: string;
+    value: string;
+  }>;
+}
+
+const v = valuesRef<Values>();
+
+const env = v.env.range((item) => ({
   name: item.name,
   value: item.value,
 }));
-
-// Iterate over volumes
-const volumes = v.volumes.range((vol, idx) => ({
-  name: vol.name,
-  persistentVolumeClaim: {
-    claimName: vol.claimName,
-  },
-}));
 ```
 
-**Output:**
-```yaml
-{{- range .Values.env }}
-- name: {{ .name }}
-  value: {{ .value }}
-{{- end }}
-```
+The runtime callback receives a real scoped Helm proxy, so nested properties serialize relative to
+the range item.
 
-### Context Switching: `v.with()`
-
-Change scope for a block of configuration.
-
-**Signature:**
-```typescript
-v.with(callback: (ctx: HelmValue) => any): HelmWith
-```
-
-**Examples:**
+## With
 
 ```typescript
-const v = valuesRef<MyValues>();
-
-// Switch context to database config
-const dbConfig = v.database.with((db) => ({
-  host: db.host,
-  port: db.port,
-  username: db.username,
-}));
-
-// Switch context for nodeSelector
-const nodeSelector = v.nodeSelector.with((ns) => ns);
-```
-
-**Output:**
-```yaml
-{{- with .Values.database }}
-host: {{ .host }}
-port: {{ .port }}
-username: {{ .username }}
-{{- end }}
-```
-
-## Template Helpers
-
-### `helmInclude` ⭐ - Template Inclusion
-
-Includes named templates with optional pipe operations.
-
-**Signature:**
-```typescript
-helmInclude(templateName: string, scope: string = '.', options?: { pipe?: string }): HelmConstruct
-```
-
-**Examples:**
-
-```typescript
-import { helmInclude } from 'timonel';
-
-// Simple inclusion
-helmInclude('myapp.labels', '.')
-
-// With pipe operation
-helmInclude('myapp.labels', '.', { pipe: 'nindent 4' })
-
-// Multiple pipes
-helmInclude('myapp.config', '.', { pipe: 'toYaml | nindent 2' })
-```
-
-**Output:**
-```yaml
-{{ include "myapp.labels" . | nindent 4 }}
-```
-
-### `helmDefine` - Template Definition
-
-Defines reusable templates (typically in `_helpers.tpl`).
-
-**Signature:**
-```typescript
-helmDefine(name: string, content: any): HelmConstruct
-```
-
-**Examples:**
-
-```typescript
-import { helmDefine, createHelmExpression as helm } from 'timonel';
-
-// Define common labels
-helmDefine('myapp.labels', {
-  'app.kubernetes.io/name': helm('{{ .Chart.Name }}'),
-  'app.kubernetes.io/instance': helm('{{ .Release.Name }}'),
-  'app.kubernetes.io/version': helm('{{ .Chart.Version }}')
-})
-```
-
-**Output:**
-```yaml
-{{- define "myapp.labels" -}}
-app.kubernetes.io/name: {{ .Chart.Name }}
-app.kubernetes.io/instance: {{ .Release.Name }}
-app.kubernetes.io/version: {{ .Chart.Version }}
-{{- end }}
-```
-
-### `helmVar` - Variable Assignment
-
-Assigns values to Helm template variables.
-
-**Signature:**
-```typescript
-helmVar(name: string, value: string): HelmConstruct
-```
-
-**Examples:**
-
-```typescript
-import { helmVar } from 'timonel';
-
-// Assign from include
-helmVar('$fullName', 'include "myapp.fullname" .')
-
-// Assign from value
-helmVar('$replicas', '.Values.replicaCount')
-```
-
-**Output:**
-```yaml
-{{- $fullName := include "myapp.fullname" . -}}
-```
-
-### `helmComment` - Template Comments
-
-Adds comments to Helm templates (not rendered in output).
-
-**Signature:**
-```typescript
-helmComment(text: string): HelmConstruct
-```
-
-**Examples:**
-```typescript
-import { helmComment } from 'timonel';
-
-helmComment('This is a template comment')
-helmComment('TODO: Add validation for this field')
-```
-
-**Output:**
-```yaml
-{{/* This is a template comment */}}
-```
-
-### `helmFragment` - Compose Multiple Helpers
-
-Combines multiple Helm constructs into a single field value.
-
-**Signature:**
-```typescript
-helmFragment(...contents: any[]): HelmConstruct
-```
-
-**Examples:**
-
-```typescript
-import { helmFragment, helmInclude, helmComment } from 'timonel';
-
-// Combine multiple constructs
-helmFragment(
-  helmInclude('myapp.labels', '.'),
-  helmComment('Additional labels'),
-  { 'custom-label': 'value' }
-)
-```
-
-## 🚀 Complete Example
-
-```typescript
-import { 
-  Rutter,
-  valuesRef,
-  helmInclude,
-  createHelmExpression as helm
-} from 'timonel';
-
-interface MyValues {
-  replicaCount: number;
-  image: { repository: string; tag: string };
-  autoscaling: { enabled: boolean; minReplicas: number; maxReplicas: number };
-  nodeSelector?: Record<string, string>;
-  tolerations?: Array<any>;
+interface Values {
+  database: {
+    host: string;
+    port: number;
+  };
 }
 
-const chart = new Rutter({
-  meta: { name: 'myapp', version: '1.0.0' },
-  defaultValues: {
-    replicaCount: 3,
-    image: {
-      repository: 'nginx',
-      tag: 'latest'
-    },
-    autoscaling: {
-      enabled: false,
-      minReplicas: 2,
-      maxReplicas: 10
-    }
-  }
+const v = valuesRef<Values>();
+
+const database = v.database.with((db) => ({
+  host: db.host,
+  port: db.port,
+}));
+```
+
+Inside the callback the proxy is scoped to `.` during Helm rendering.
+
+## Reserved value names
+
+ValuesRef reserves its methods and the root Helm-helper names. Common examples are:
+
+```text
+default range with title release chart capabilities include printf
+```
+
+If your values schema legitimately contains one of these keys, use `at()`:
+
+```typescript
+interface Values {
+  release: {
+    name: string;
+  };
+  settings: {
+    default: string;
+  };
+}
+
+const v = valuesRef<Values>();
+
+v.at('release').name;
+v.settings.at('default');
+```
+
+`at()` only accepts keys from the current generic type. It is not an arbitrary string-path API.
+
+## Helm built-ins
+
+The root ValuesRef object exposes selected Helm objects:
+
+```typescript
+v.release.name;
+v.release.namespace;
+v.release.service;
+v.release.isUpgrade;
+v.release.isInstall;
+v.release.revision;
+
+v.chart.name;
+v.chart.version;
+v.chart.appVersion;
+v.chart.type;
+
+v.capabilities.kubeVersion.version;
+v.capabilities.kubeVersion.major;
+v.capabilities.kubeVersion.minor;
+v.capabilities.apiVersions.has('apps/v1');
+```
+
+## Include and printf
+
+```typescript
+v.include('chart.fullname');
+v.include('chart.labels', '.');
+v.printf('%s-%s', v.chart.name, v.release.name);
+```
+
+## Raw conditions
+
+Use `rawCondition()` only when the typed condition methods cannot represent what Helm needs:
+
+```typescript
+const condition = v.rawCondition(
+  'and .Values.feature.enabled (gt .Values.replicaCount 1)',
+);
+```
+
+This is intentionally an escape hatch and does not validate arbitrary Helm syntax.
+
+## Named-template helpers
+
+The lower-level helper set remains useful for named templates and template composition:
+
+```typescript
+import {
+  helmBlock,
+  helmComment,
+  helmDefine,
+  helmFragment,
+  helmInclude,
+  helmVar,
+} from 'timonel';
+```
+
+Example:
+
+```typescript
+const labels = helmInclude('chart.labels', '.', {
+  pipe: 'nindent 4',
 });
 
-const v = valuesRef<MyValues>();
-
-// Deployment with type-safe helpers
-chart.addManifest({
-  apiVersion: 'apps/v1',
-  kind: 'Deployment',
-  metadata: {
-    name: helmInclude('myapp.fullname', '.'),
-    labels: helmInclude('myapp.labels', '.', { pipe: 'nindent 4' })
-  },
-  spec: {
-    // Conditional replicas field
-    replicas: v.if(v.autoscaling.enabled.not(), v.replicaCount),
-    selector: {
-      matchLabels: helmInclude('myapp.selectorLabels', '.', { pipe: 'nindent 6' })
-    },
-    template: {
-      metadata: {
-        labels: helmInclude('myapp.selectorLabels', '.', { pipe: 'nindent 8' })
-      },
-      spec: {
-        containers: [{
-          name: helm('{{ .Chart.Name }}'),
-          image: helm('{{ .Values.image.repository }}:{{ .Values.image.tag }}'),
-          ports: [{ containerPort: 80 }]
-        }],
-        // Conditional fields with v.if()
-        nodeSelector: v.if(v.nodeSelector, v.nodeSelector),
-        tolerations: v.if(v.tolerations, v.tolerations)
-      }
-    }
-  }
-}, 'deployment');
-
-// HorizontalPodAutoscaler with direct value references
-chart.addManifest({
-  apiVersion: 'autoscaling/v2',
-  kind: 'HorizontalPodAutoscaler',
-  metadata: {
-    name: helmInclude('myapp.fullname', '.'),
-    labels: helmInclude('myapp.labels', '.', { pipe: 'nindent 4' })
-  },
-  spec: {
-    scaleTargetRef: {
-      apiVersion: 'apps/v1',
-      kind: 'Deployment',
-      name: helmInclude('myapp.fullname', '.')
-    },
-    minReplicas: v.autoscaling.minReplicas,
-    maxReplicas: v.autoscaling.maxReplicas,
-    metrics: [{
-      type: 'Resource',
-      resource: {
-        name: 'cpu',
-        target: {
-          type: 'Utilization',
-          averageUtilization: 80
-        }
-      }
-    }]
-  }
-}, 'hpa');
+const note = helmComment('Generated by Timonel');
+const fragment = helmFragment(note, labels);
 ```
 
-## 🎯 Best Practices
+## Legacy control helpers
 
-### 1. Use `valuesRef()` for Value References
+`helmIf`, `helmRange`, and `helmWith` are string-oriented lower-level controls. They remain exported
+for compatibility and specialized template composition.
 
-```typescript
-// ✅ Good: Type-safe value references
-const v = valuesRef<MyValues>();
-minReplicas: v.autoscaling.minReplicas
+For values-driven application logic, prefer:
 
-// ❌ Avoid: Raw strings
-minReplicas: helm('{{ .Values.autoscaling.minReplicas }}')
+```text
+helmIf    -> ValuesRef condition + v.if()
+helmRange -> v.range()
+helmWith  -> v.with()
 ```
 
-### 2. Use `v.if()` for Conditional Fields
+Do not convert typed ValuesRef code back into hand-written `.Values.*` strings unless the typed API
+cannot represent the Helm expression.
 
-```typescript
-// ✅ Good: Type-safe field conditionals
-replicas: v.if(v.autoscaling.enabled.not(), v.replicaCount)
+## Serialization boundary
 
-// ❌ Avoid: Raw strings
-replicas: helm('{{ if not .Values.autoscaling.enabled }}{{ .Values.replicaCount }}{{ end }}')
-```
+ValuesRef objects are expression markers, not normal JavaScript values. They become Helm syntax when
+processed by Timonel's Helm-aware serializer.
 
-### 3. Use `helmInclude` for Template Reuse
-
-```typescript
-// ✅ Good: Type-safe template inclusion
-labels: helmInclude('myapp.labels', '.', { pipe: 'nindent 4' })
-
-// ❌ Avoid: Raw strings
-labels: helm('{{ include "myapp.labels" . | nindent 4 }}')
-```
-
-### 4. Leverage Comparison Operators
-
-```typescript
-// ✅ Good: Type-safe comparisons
-const isProd = v.environment.eq('production');
-const hasReplicas = v.replicaCount.gt(1);
-
-// Use in conditionals
-resources: v.if(isProd, v.resources.production)
-```
-
-## 📚 Related Documentation
-
-- [API Reference](API-Reference) - Complete API documentation
-- [Examples](Examples) - Real-world usage examples
-- [Best Practices](Best-Practices) - Recommended patterns
-
----
-
-**Ready to get started?** Check out the [Examples](Examples) page for complete working examples using type-safe helpers.
+Use them in Timonel-managed manifest structures. A third-party construct property that accepts only
+a concrete primitive may not accept a ValuesRef proxy at TypeScript compile time; in that case,
+choose the narrowest supported Timonel/object fallback rather than weakening types with `any`.

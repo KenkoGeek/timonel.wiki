@@ -1,424 +1,250 @@
-# Migration Guide: From Legacy to Modern Type-Safe System
+# Migration Guide
 
-This guide helps you migrate existing Timonel charts from legacy helpers to the modern `valuesRef<T>()` system.
+This guide moves older Timonel code toward the current typed-first API without forcing a single
+large rewrite.
 
-## Quick Reference
+## Migration priorities
 
-| Legacy | Modern | Purpose |
-|--------|--------|---------|
-| `valuesRef('path')` | `v.path` | Value references |
-| `helmIf()` | `v.if()` | Conditionals |
-| `helmRange()` | `v.range()` | Iteration |
-| `helmWith()` | `v.with()` | Context switching |
-| `helmInclude()` | `helmInclude()` | ✅ Still valid (composable helper) |
+Use this order:
 
-## Migration Steps
+1. migrate raw Kubernetes YAML to typed cdk8s/cdk8s-plus constructs;
+2. replace string values references with `valuesRef<T>()`;
+3. replace string-oriented condition/range/with helpers where ValuesRef is sufficient;
+4. replace synchronous synthesis with the asynchronous contract;
+5. leave narrow object-form fallbacks only where a typed resource does not exist.
 
-### Step 1: Replace legacy valuesRef(path) with valuesRef<T>()
+## 1. Raw YAML to typed resources
 
-**Before (Legacy):**
+### Before: raw YAML
+
 ```typescript
-import { Rutter, valuesRef } from 'timonel/lib/helm';
-
-const chart = new Rutter({
-  meta: { name: 'myapp', version: '1.0.0' },
-  defaultValues: {
-    replicas: 3,
-    image: { repository: 'nginx', tag: 'latest' }
-  }
-});
-
-chart.addManifest({
-  spec: {
-    replicas: valuesRef('replicas'),
-    template: {
-      spec: {
-        containers: [{
-          image: valuesRef('image.repository', 'image.tag', (repo, tag) => `${repo}:${tag}`)
-        }]
-      }
-    }
-  }
-}, 'deployment');
+chart.addManifest(
+  `apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  mode: production`,
+  'Config',
+);
 ```
 
-**After (Modern):**
-```typescript
-import { Rutter, valuesRef } from 'timonel';
+### After: typed ConfigMap
 
-interface MyValues {
-  replicas: number;
-  image: { repository: string; tag: string };
+```typescript
+import * as kplus from 'cdk8s-plus-33';
+
+new kplus.ConfigMap(chart.getChart(), 'Config', {
+  metadata: { name: 'app-config' },
+  data: { mode: 'production' },
+});
+```
+
+The raw-string `addManifest()` overload is deprecated.
+
+## 2. `addTemplateManifest()` to constructs or ValuesRef
+
+`addTemplateManifest()` remains available for compatibility but is deprecated and planned for
+removal in the next major release.
+
+First ask whether the resource can be represented with cdk8s-plus. If only a few fields require
+Helm templating, prefer a focused Timonel-managed object structure rather than making the entire
+resource raw YAML.
+
+## 3. String `.Values` references to ValuesRef
+
+### Before: manual values expression
+
+Older code often constructed expressions manually:
+
+```typescript
+createHelmExpression('{{ .Values.image.tag | quote }}');
+```
+
+### After: ValuesRef property
+
+```typescript
+interface Values {
+  image: {
+    tag: string;
+  };
 }
 
-const chart = new Rutter({
-  meta: { name: 'myapp', version: '1.0.0' },
-  defaultValues: {
-    replicas: 3,
-    image: { repository: 'nginx', tag: 'latest' }
-  }
-});
-
-const v = valuesRef<MyValues>();
-
-chart.addManifest({
-  spec: {
-    replicas: v.replicas,
-    template: {
-      spec: {
-        containers: [{
-          image: `{{ .Values.image.repository }}:{{ .Values.image.tag }}`
-        }]
-      }
-    }
-  }
-}, 'deployment');
+const v = valuesRef<Values>();
+const tag = v.image.tag.quote();
 ```
 
-### Step 2: Replace helmIf() with v.if()
+The compiler now checks `image.tag` against your values interface.
 
-**Before (Legacy):**
+## 4. String conditionals to typed conditions
+
+### Before: string conditional
+
 ```typescript
-import { Rutter, helmIf, createHelmExpression as helm } from 'timonel';
-
-chart.addManifest({
-  spec: {
-    replicas: helmIf('.Values.production',
-      helm('{{ .Values.replicaCount | default 5 }}'),
-      helm('1')
-    )
-  }
-}, 'deployment');
+helmIf('.Values.autoscaling.enabled', enabledContent);
 ```
 
-**After (Modern):**
+### After: typed conditional
+
 ```typescript
-import { Rutter, valuesRef } from 'timonel';
-
-interface MyValues {
-  production: boolean;
-  replicaCount: number;
-  autoscaling: { enabled: boolean };
-}
-
-const v = valuesRef<MyValues>();
-
-chart.addManifest({
-  spec: {
-    // Conditional field inclusion
-    replicas: v.if(v.autoscaling.enabled.not(), v.replicaCount)
-  }
-}, 'deployment');
+const enabled = v.autoscaling.enabled.eq(true);
+const conditional = v.autoscaling.enabled.if(enabled, enabledContent);
 ```
 
-### Step 3: Replace helmRange() with v.range()
+Use the lower-level string helper only when the typed condition API cannot express the Helm logic.
 
-**Before (Legacy):**
+## 5. String ranges to typed ranges
+
+### Before: string range
+
 ```typescript
-import { Rutter, helmRange, createHelmExpression as helm } from 'timonel';
-
-chart.addManifest({
-  spec: {
-    containers: [{
-      env: helmRange('$key, $value', '.Values.envVars',
-        helm('{{ $key }}: {{ $value | quote }}')
-      )
-    }]
-  }
-}, 'deployment');
+helmRange('$item', '.Values.env', content);
 ```
 
-**After (Modern):**
-```typescript
-import { Rutter, valuesRef } from 'timonel';
+### After: typed range
 
-interface MyValues {
+```typescript
+interface Values {
   env: Array<{ name: string; value: string }>;
 }
 
-const v = valuesRef<MyValues>();
+const v = valuesRef<Values>();
 
-chart.addManifest({
-  spec: {
-    containers: [{
-      env: v.env.range((item, index) => ({
-        name: item.name,
-        value: item.value
-      }))
-    }]
-  }
-}, 'deployment');
-```
-
-### Step 4: Replace helmWith() with v.with()
-
-**Before (Legacy):**
-```typescript
-import { Rutter, helmWith, createHelmExpression as helm } from 'timonel';
-
-chart.addManifest({
-  spec: {
-    template: {
-      spec: {
-        nodeSelector: helmWith('.Values.nodeSelector',
-          helm('{{ toYaml . | nindent 8 }}')
-        )
-      }
-    }
-  }
-}, 'deployment');
-```
-
-**After (Modern):**
-```typescript
-import { Rutter, valuesRef } from 'timonel';
-
-interface MyValues {
-  nodeSelector?: Record<string, string>;
-  database: { host: string; port: number };
-}
-
-const v = valuesRef<MyValues>();
-
-chart.addManifest({
-  spec: {
-    template: {
-      spec: {
-        // Context switching
-        nodeSelector: v.nodeSelector.with((ns) => ns)
-      }
-    }
-  }
-}, 'deployment');
-
-// Or for complex objects
-const dbConfig = v.database.with((db) => ({
-  host: db.host,
-  port: db.port
+const env = v.env.range((item) => ({
+  name: item.name,
+  value: item.value,
 }));
 ```
 
-### Step 5: Use ValuesRef methods for transformations
+The callback now exposes the array element type and a real scoped Helm proxy at runtime.
 
-**Before (Legacy):**
+## 6. String `with` to typed `with`
+
+### Before: string with
+
 ```typescript
-import { Rutter, createHelmExpression as helm } from 'timonel';
-
-chart.addManifest({
-  spec: {
-    containers: [{
-      env: [
-        { name: 'VERSION', value: helm('{{ .Values.version | quote }}') },
-        { name: 'ENV', value: helm('{{ .Values.environment | upper }}') }
-      ]
-    }]
-  }
-}, 'deployment');
+helmWith('.Values.database', content);
 ```
 
-**After (Modern):**
-```typescript
-import { Rutter, valuesRef } from 'timonel';
+### After: typed with
 
-interface MyValues {
-  version: string;
-  environment: string;
+```typescript
+const database = v.database.with((db) => ({
+  host: db.host,
+  port: db.port,
+}));
+```
+
+Nested access stays typed inside the callback.
+
+## 7. Reserved ValuesRef keys
+
+Older schemas may contain keys that now collide with ValuesRef methods or root helpers.
+
+```typescript
+interface Values {
+  release: { name: string };
+  settings: { default: string };
 }
-
-const v = valuesRef<MyValues>();
-
-chart.addManifest({
-  spec: {
-    containers: [{
-      env: [
-        { name: 'VERSION', value: v.version.quote() },
-        { name: 'ENV', value: v.environment.upper() }
-      ]
-    }]
-  }
-}, 'deployment');
 ```
 
-## Complete Migration Example
-
-### Before (Legacy)
+Use the typed accessor:
 
 ```typescript
-import { Rutter, helmInclude, helmIf, helmRange, createHelmExpression as helm } from 'timonel';
+v.at('release').name;
+v.settings.at('default');
+```
 
+Do not rename production Helm values solely to work around the proxy API unless you want that
+breaking values-schema change.
+
+## 8. Async synthesis contract
+
+`toSynthArray()` now always returns a Promise.
+
+### Before: synchronous assumption
+
+```typescript
+const assets = chart.toSynthArray();
+```
+
+Code that assumed an array synchronously must change.
+
+### After: asynchronous contract
+
+```typescript
+const assets = await chart.toSynthArray();
+```
+
+`toSynthArraySync()` remains as a deprecated compatibility method for charts without a policy
+engine.
+
+## 9. Existing construct trees
+
+If old code created an `App` but Timonel ignored it, current `Rutter` honors `scope`:
+
+```typescript
+const app = new App();
 const chart = new Rutter({
-  meta: { name: 'myapp', version: '1.0.0' },
-  defaultValues: {
-    replicas: 3,
-    image: { repository: 'myapp', tag: 'latest' },
-    production: false,
-    env: [
-      { name: 'LOG_LEVEL', value: 'info' },
-      { name: 'PORT', value: '8080' }
-    ]
-  }
+  scope: app,
+  meta: { name: 'service', version: '1.0.0' },
 });
-
-chart.addManifest({
-  apiVersion: 'apps/v1',
-  kind: 'Deployment',
-  metadata: {
-    name: helmInclude('myapp.fullname', '.'),
-    labels: helmInclude('myapp.labels', '.', { pipe: 'nindent 4' })
-  },
-  spec: {
-    replicas: helmIf('.Values.production',
-      helm('{{ .Values.replicas | default 5 }}'),
-      helm('1')
-    ),
-    template: {
-      spec: {
-        containers: [{
-          name: 'app',
-          image: helm('{{ .Values.image.repository }}:{{ .Values.image.tag }}'),
-          env: helmRange('$item', '.Values.env',
-            helm('{{ $item | toYaml }}')
-          )
-        }]
-      }
-    }
-  }
-}, 'deployment');
 ```
 
-### After (Modern)
+You can attach additional constructs through `chart.getChart()`.
+
+## 10. Object-form `addManifest()` argument order
+
+The supported signature is:
 
 ```typescript
-import { Rutter, valuesRef, helmInclude } from 'timonel';
-
-interface MyValues {
-  replicas: number;
-  image: { repository: string; tag: string };
-  production: boolean;
-  autoscaling: { enabled: boolean };
-  env: Array<{ name: string; value: string }>;
-}
-
-const chart = new Rutter({
-  meta: { name: 'myapp', version: '1.0.0' },
-  defaultValues: {
-    replicas: 3,
-    image: { repository: 'myapp', tag: 'latest' },
-    production: false,
-    autoscaling: { enabled: false },
-    env: [
-      { name: 'LOG_LEVEL', value: 'info' },
-      { name: 'PORT', value: '8080' }
-    ]
-  }
-});
-
-const v = valuesRef<MyValues>();
-
-chart.addManifest({
-  apiVersion: 'apps/v1',
-  kind: 'Deployment',
-  metadata: {
-    name: helmInclude('myapp.fullname', '.'),
-    labels: helmInclude('myapp.labels', '.', { pipe: 'nindent 4' })
-  },
-  spec: {
-    // Conditional field inclusion
-    replicas: v.if(v.autoscaling.enabled.not(), v.replicas),
-    template: {
-      spec: {
-        containers: [{
-          name: 'app',
-          image: `{{ .Values.image.repository }}:{{ .Values.image.tag }}`,
-          env: v.env.range((item, index) => ({
-            name: item.name,
-            value: item.value
-          }))
-        }]
-      }
-    }
-  }
-}, 'deployment');
+addManifest(manifestObject, id)
 ```
 
-## Benefits of Migration
+Correct:
 
-### Type Safety
-- ✅ **100% Type-Safe** - Full TypeScript validation at compile time
-- ✅ **IDE Autocomplete** - IntelliSense for all value paths
-- ✅ **Refactoring Support** - Rename values safely across your codebase
-- ✅ **No Runtime Errors** - Catch typos and type mismatches before deployment
-
-### Code Quality
-- ✅ **Cleaner Code** - No raw string interpolation
-- ✅ **Less Boilerplate** - Direct property access instead of string paths
-- ✅ **Better Maintainability** - Clear interfaces document your values structure
-- ✅ **Composable** - Chain methods naturally: `v.image.tag.quote().default('latest')`
-
-### Developer Experience
-- ✅ **Full IntelliSense** - Autocomplete at every level
-- ✅ **Easier Debugging** - TypeScript errors point to exact issues
-- ✅ **Better Error Messages** - Clear compile-time errors vs runtime template failures
-- ✅ **Documentation** - Interfaces serve as inline documentation
-
-## Migration Checklist
-
-- [ ] Define TypeScript interfaces for your values
-- [ ] Replace `valuesRef('path')` with `v.path` using `valuesRef<T>()`
-- [ ] Replace `helmIf()` with `v.if()`
-- [ ] Replace `helmRange()` with `v.range()`
-- [ ] Replace `helmWith()` with `v.with()`
-- [ ] Keep `helmInclude()` for template inclusion (still valid)
-- [ ] Use ValuesRef methods: `v.field.quote()`, `v.field.upper()`, etc.
-- [ ] Test generated Helm charts with `helm lint`
-- [ ] Verify deployment with `helm template`
-- [ ] Update documentation and examples
-
-## Troubleshooting
-
-### Issue: "Property 'field' does not exist on type 'HelmValue'"
-
-**Solution:** Define the interface with all your value fields:
 ```typescript
-interface MyValues {
-  field: string;
-  nested: { value: number };
-}
-
-const v = valuesRef<MyValues>();
-v.field; // ✅ Works
-v.nested.value; // ✅ Works
+chart.addManifest(
+  {
+    apiVersion: 'example.io/v1',
+    kind: 'Widget',
+    metadata: { name: 'widget' },
+  },
+  'Widget',
+);
 ```
 
-### Issue: "Cannot find module 'timonel'"
+If an older example uses `addManifest('Widget', object)`, reverse the arguments.
 
-**Solution:** Ensure Timonel is installed:
-```bash
-npm install timonel
-# or
-pnpm add timonel
-```
+## 11. CLI projects
 
-### Issue: Helm template errors after migration
+The CLI remains supported, but the library API is primary. Existing CLI projects do not need to be
+rewritten solely because of this documentation change.
 
-**Solution:** Validate with Helm:
-```bash
-helm lint ./dist
-helm template myapp ./dist --debug
-```
+When you edit a generated chart, prefer moving new Kubernetes resources to `getChart()` plus
+cdk8s-plus constructs instead of adding more raw/string-based manifest logic.
 
-## Getting Help
-
-- Check [API Reference](API-Reference) for complete documentation
-- See [Helm Helpers System](Helm-Helpers-System) for ValuesRef details
-- Review [Examples](Examples) for real-world use cases
-- Check [Best Practices](Best-Practices) for recommended patterns
-- Open an issue on [GitHub](https://github.com/KenkoGeek/timonel/issues)
-
-## Next Steps
+## Validation checklist
 
 After migration:
-1. Review [Helm Helpers System](Helm-Helpers-System) for advanced ValuesRef usage
-2. Explore [Best Practices](Best-Practices) guide
-3. Check [Examples](Examples) for complete working examples
-4. Consider [Umbrella Charts](Cli-Umbrella-Chart) for complex deployments
+
+```bash
+pnpm typecheck
+pnpm build
+helm lint ./dist/my-chart
+helm template test ./dist/my-chart
+```
+
+For a Timonel contribution, also run the repository checks described in
+[Contributing](Contributing).
+
+## Deprecation summary
+
+| API | Status | Preferred path |
+| --- | --- | --- |
+| `addManifest(object, id)` | Supported fallback | cdk8s-plus first |
+| `addManifest(yaml, id)` | Deprecated | typed construct or object |
+| `addTemplateManifest()` | Deprecated | typed construct + ValuesRef |
+| `toSynthArray()` | Current | `await` it |
+| `toSynthArraySync()` | Deprecated | async synthesis |
+| `helmIf` / `helmRange` / `helmWith` | Compatibility/lower-level | ValuesRef where possible |

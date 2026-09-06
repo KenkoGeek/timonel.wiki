@@ -1,212 +1,99 @@
 # Timonel
 
-**Timonel** (from Spanish, meaning "helmsman") is a powerful TypeScript library that programmatically generates Kubernetes manifests and Helm charts using CDK8s. Like a helmsman steers a ship, Timonel provides the tools and structure to navigate the complexities of cloud-native application development and deployment.
+Timonel is a TypeScript library for generating Helm charts programmatically on top of
+[cdk8s](https://cdk8s.io/), `cdk8s-plus-33`, and `constructs`.
 
-[![npm version](https://badge.fury.io/js/timonel.svg)](https://badge.fury.io/js/timonel)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/TypeScript-4.9+-blue.svg)](https://www.typescriptlang.org/)
+The library API is the primary product. The `tl` command is a secondary convenience layer for
+scaffolding, synthesis, validation, and deployment.
 
-## 🚀 Quick Start
+## Design principles
+
+Timonel follows a typed-first resource model:
+
+1. Prefer `cdk8s-plus-33` constructs when an appropriate construct exists.
+2. Use a typed `cdk8s` `ApiObject` when a higher-level construct is unavailable.
+3. Use a focused Timonel abstraction for recurring Kubernetes or Helm patterns.
+4. Treat raw YAML as a legacy escape hatch.
+
+This keeps Kubernetes structure in TypeScript while Timonel handles Helm chart assembly,
+Helm-aware serialization, values files, helper templates, and optional policy validation.
+
+## Install
 
 ```bash
-# Install Timonel
-npm install -g timonel
-
-# Initialize a new chart
-tl init my-app
-
-# Navigate to your chart
-cd my-app
-
-# Synthesize the Helm chart
-tl synth
-
-# Install your chart
-helm install my-app ./dist
+pnpm add timonel cdk8s cdk8s-plus-33 constructs
 ```
 
-## ✨ Key Features
+Supported Node.js ranges are:
 
-### 🏗️ **Programmatic Chart Generation**
-- **TypeScript-First**: Define your infrastructure using familiar TypeScript syntax
-- **Type Safety**: Full TypeScript support with IntelliSense and compile-time validation
-- **CDK8s Integration**: Built on top of CDK8s for robust Kubernetes resource management
+```text
+^22.22.2 || ^24.15.0 || >=26.0.0
+```
 
-### 🎯 **Helm Chart Management**
-- **Complete Helm Charts**: Generates standard Helm charts with templates, values, and helpers
-- **Type-Safe Helpers**: Modern `valuesRef()`, `v.if()`, `v.with()`, `v.range()` for 100% type-safe template generation
-- **Umbrella Charts**: Create complex multi-service applications with dependency management
-- **Environment Variables**: Flexible configuration with Vault integration support
-- **Flexible Configuration**: Enhanced `ChartProps` with optional namespace, labels, and annotations
+## First chart
 
-### ☁️ **Cloud Provider Integration**
-- **AWS Resources**: Native support for AWS services (ALB, EBS, EFS, IRSA, ECR)
-- **Karpenter Integration**: Advanced node provisioning and scaling with Karpenter
-- **Multi-Cloud Ready**: Extensible architecture for other cloud providers
-
-### 🛡️ **Security & Best Practices**
-- **Input Validation**: Built-in security validation and sanitization
-- **Path Traversal Protection**: Secure file handling and path validation
-- **Security Scanning**: Integrated security checks and vulnerability scanning
-- **Enhanced YAML Processing**: Advanced Helm template validation and prettification
-
-## 📚 Documentation
-
-### Getting Started
-- [**Quick Start Guide**](Quick-Start) - Get up and running in minutes
-
-### Core Concepts
-- [**API Reference**](API-Reference) - Complete API documentation
-
-### CLI Usage
-- [**CLI Simple Chart**](Cli-Simple-Chart) - Basic CLI usage
-- [**CLI Umbrella Chart**](Cli-Umbrella-Chart) - Advanced umbrella charts
-- [**CLI Reference**](CLI-Reference) - Complete CLI documentation
-
-### Examples & Patterns
-- [**Examples**](Examples) - Real-world usage examples
-- [**Umbrella Charts Examples**](Examples-Umbrella-Charts) - Multi-service applications
-- [**WordPress + MySQL Example**](WP-Complete-Example) - Complete web application
-- [**AWS Resources Examples**](AWS-Resources) - AWS-specific patterns
-- [**Best Practices**](Best-Practices) - Recommended patterns and practices
-- [**Migration Guide**](Migration-Guide) - Migrate from legacy helpers to modern type-safe helpers
-
-### Advanced Topics
-- **[Type-Safe Helm Helpers](Helm-Helpers-System)** - Modern `valuesRef()`, `v.if()`, `v.with()`, `v.range()` for 100% type-safe template generation
-- [**Helm Hooks and Lifecycle**](Helm-Hooks-and-Lifecycle) - Pre-install, post-upgrade, and test hooks with type-safe examples
-- [**Environment Variables Configuration**](Environment-Variables-Configuration) - Load env vars from JSON/YAML files with Vault integration
-- [**Umbrella Charts with cdk8s-plus-33**](How-to-Umbrella-Charts-with-cdk8s-plus-33) - Advanced umbrella chart patterns
-
-## 🎯 Use Cases
-
-### **Type-Safe Helm Values**
 ```typescript
-import { Rutter, valuesRef } from 'timonel';
+import * as kplus from 'cdk8s-plus-33';
+import { Rutter } from 'timonel';
 
-interface MyValues {
-  replicas: number;
-  image: { repository: string; tag: string };
-  production: boolean;
-  autoscaling: { enabled: boolean };
-}
-
-const rutter = new Rutter({
-  meta: { name: 'myapp', version: '1.0.0' },
-  defaultValues: {
-    replicas: 3,
-    image: { repository: 'myapp', tag: 'latest' },
-    production: false,
-    autoscaling: { enabled: false }
-  }
+const chart = new Rutter({
+  meta: {
+    name: 'web-app',
+    version: '1.0.0',
+    description: 'Typed web application chart',
+  },
 });
 
-const v = valuesRef<MyValues>();
-
-// Type-safe value references
-rutter.addManifest({
-  spec: {
-    replicas: v.replicas,
-    template: {
-      spec: {
-        containers: [{
-          image: `{{ .Values.image.repository }}:{{ .Values.image.tag }}`
-        }]
-      }
-    }
-  }
-}, 'deployment');
-
-// Type-safe conditionals
-rutter.addManifest({
-  spec: {
-    replicas: v.if(v.autoscaling.enabled.not(), v.replicas)
-  }
-}, 'deployment');
-```
-
-### **Microservices Architecture**
-```typescript
-// Define multiple services in a single chart
-const rutter = new Rutter({
-  meta: { name: 'microservices-app', version: '1.0.0' }
+const deployment = new kplus.Deployment(chart.getChart(), 'Web', {
+  metadata: { name: 'web-app' },
+  containers: [
+    {
+      name: 'web',
+      image: 'nginx:1.27',
+      portNumber: 80,
+      resources: {
+        cpu: { request: kplus.Cpu.millis(100) },
+      },
+    },
+  ],
 });
 
-// Frontend service
-rutter.addManifest({
-  apiVersion: 'apps/v1',
-  kind: 'Deployment',
-  // ... frontend configuration
-}, 'frontend');
+deployment.exposeViaService();
 
-// Backend API service
-rutter.addManifest({
-  apiVersion: 'apps/v1',
-  kind: 'Deployment',
-  // ... backend configuration
-}, 'api');
-```
-
-### **Environment Variables with Vault**
-```typescript
-import { loadAndGenerateEnvVars } from 'timonel';
-
-// Load from Vault in CI/CD
-const envConfig = JSON.parse(fs.readFileSync('env-config.json', 'utf-8'));
-
-const rutter = new Rutter({
-  defaultValues: {
-    global: { env: envConfig }
-  }
+new kplus.HorizontalPodAutoscaler(chart.getChart(), 'WebHpa', {
+  target: deployment,
+  minReplicas: 1,
+  maxReplicas: 5,
 });
 
-const envVars = loadAndGenerateEnvVars(
-  rutter.defaultValues,
-  'global.env'
-);
+await chart.write('./dist/web-app');
 ```
 
-## 🏆 Why Choose Timonel?
+Timonel writes a Helm chart containing `Chart.yaml`, `values.yaml`, `.helmignore`,
+`templates/_helpers.tpl`, and deterministic template files for synthesized resources.
 
-### **Developer Experience**
-- **Familiar Syntax**: Use TypeScript instead of YAML templating
-- **IDE Support**: Full IntelliSense, autocomplete, and error checking
-- **Debugging**: Step-through debugging with TypeScript tooling
-- **Testing**: Unit test your infrastructure code
+## What to read next
 
-### **Production Ready**
-- **Security First**: Built-in security validation and best practices
-- **Performance**: Optimized for large-scale deployments
-- **Maintainability**: Clean, modular, and well-documented code
-- **Community**: Active development and community support
+- [Quick Start](Quick-Start) for a complete first-chart workflow.
+- [Architecture](Architecture) for the resource and synthesis model.
+- [API Reference](API-Reference) for the supported public surface.
+- [Type-Safe Helm Helpers](Helm-Helpers-System) for `valuesRef<T>()`.
+- [Umbrella Chart Examples](Examples-Umbrella-Charts) for multi-chart applications.
+- [Policy Engine](Policy-Engine) for optional manifest validation.
+- [CLI Reference](CLI-Reference) when you want the command-line convenience layer.
 
-### **Flexibility**
-- **Extensible**: Easy to add custom resources and helpers
-- **Multi-Cloud**: Works with any Kubernetes cluster
-- **Version Control**: Infrastructure as code with full Git integration
-- **CI/CD Ready**: Integrates seamlessly with modern CI/CD pipelines
+## Raw YAML status
 
-## 🤝 Contributing
+The raw-string overload of `Rutter.addManifest()` and `Rutter.addTemplateManifest()` are
+deprecated. New examples should not use them when the same resource can be represented with a typed
+construct or object.
 
-We welcome contributions! Please see our [Contributing Guide](Contributing) for details on how to get started.
+`addManifest(object, id)` remains an escape hatch for CRDs and custom resources that do not have a
+suitable upstream typed construct.
 
-### Ways to Contribute
-- 🐛 **Report Bugs**: Help us identify and fix issues
-- 💡 **Feature Requests**: Suggest new features and improvements
-- 📝 **Documentation**: Improve our docs and examples
-- 🔧 **Code**: Submit pull requests for bug fixes and features
-- 🧪 **Testing**: Help us test and validate new features
+## Releases
 
-## 📄 License
+Timonel uses a `main`-based trunk flow. Successful `main` CI runs can publish a canary package.
+Stable releases are explicit and run through the protected npm production environment.
 
-This project is licensed under the MIT License - see the [LICENSE](https://github.com/KenkoGeek/timonel/blob/main/LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- [CDK8s](https://cdk8s.io/) - The foundation that makes this possible
-- [Helm](https://helm.sh/) - The package manager for Kubernetes
-- [Kubernetes](https://kubernetes.io/) - The container orchestration platform
-- [AWS](https://aws.amazon.com/) - Cloud infrastructure and services
-
----
-
-**Ready to get started?** Check out our [Quick Start Guide](Quick-Start) or explore the [API Reference](API-Reference) to dive deeper into Timonel's capabilities.
+See [Release and Versioning](Release-and-Versioning) for details.

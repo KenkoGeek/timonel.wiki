@@ -1,562 +1,166 @@
-# Helm Hooks and Lifecycle Management
+# Helm Hooks and Lifecycle
 
-This guide covers how to implement Helm hooks and lifecycle management in Timonel using type-safe `addManifest()` methods.
+Helm hooks are ordinary Kubernetes resources with `helm.sh/hook` annotations. Timonel does not need
+a special hook resource type: attach the annotations to a typed cdk8s-plus construct whenever the
+construct supports the Kubernetes resource you need.
 
-## Table of Contents
+## Hook annotations
 
-- [What are Helm Hooks?](#what-are-helm-hooks)
-- [Hook Types](#hook-types)
-- [Hook Annotations](#hook-annotations)
-- [Type-Safe Hook Examples](#type-safe-hook-examples)
-- [Best Practices](#best-practices)
+Common annotations are:
 
-## What are Helm Hooks?
-
-Helm hooks allow you to intervene at specific points in a release lifecycle. They are Kubernetes resources (usually Jobs or Pods) with special annotations that tell Helm when to execute them.
-
-## Hook Types
-
-| Hook | Description | When it runs |
-|------|-------------|--------------|
-| `pre-install` | Before any resources are installed | Before `helm install` |
-| `post-install` | After all resources are installed | After `helm install` |
-| `pre-upgrade` | Before any resources are upgraded | Before `helm upgrade` |
-| `post-upgrade` | After all resources are upgraded | After `helm upgrade` |
-| `pre-delete` | Before any resources are deleted | Before `helm uninstall` |
-| `post-delete` | After all resources are deleted | After `helm uninstall` |
-| `pre-rollback` | Before rollback operation | Before `helm rollback` |
-| `post-rollback` | After rollback operation | After `helm rollback` |
-| `test` | When `helm test` is invoked | On demand |
-
-## Hook Annotations
-
-Hooks use three key annotations:
-
-```typescript
-{
-  'helm.sh/hook': 'pre-install',              // Hook type
-  'helm.sh/hook-weight': '0',                 // Execution order (-5 to 5)
-  'helm.sh/hook-delete-policy': 'hook-succeeded' // Cleanup policy
-}
+```text
+helm.sh/hook
+helm.sh/hook-weight
+helm.sh/hook-delete-policy
 ```
 
-### Hook Delete Policies
+Common hook events include:
 
-- `before-hook-creation`: Delete previous hook before new one (default)
-- `hook-succeeded`: Delete hook after successful execution
-- `hook-failed`: Delete hook after failed execution
+```text
+pre-install
+post-install
+pre-upgrade
+post-upgrade
+pre-delete
+post-delete
+test
+```
 
-## Type-Safe Hook Examples
+Consult the Helm documentation for the complete lifecycle semantics supported by your Helm version.
 
-### Pre-Install Hook: Database Migration
+## Pre-install migration Job
 
 ```typescript
-import { Rutter, helmInclude, valuesRef } from 'timonel';
-
-interface AppValues {
-  database: {
-    host: string;
-    name: string;
-  };
-  migration: {
-    image: string;
-    tag: string;
-  };
-}
-
-const v = valuesRef<AppValues>();
+import * as kplus from 'cdk8s-plus-33';
+import { Rutter } from 'timonel';
 
 const chart = new Rutter({
-  meta: {
-    name: 'my-app',
-    version: '1.0.0',
-  },
-  defaultValues: {
-    database: {
-      host: 'postgres',
-      name: 'mydb',
-    },
-    migration: {
-      image: 'migrate/migrate',
-      tag: 'v4.15.2',
-    },
-  },
+  meta: { name: 'orders', version: '1.0.0' },
 });
 
-// Add pre-install migration job
-chart.addManifest(
-  {
-    apiVersion: 'batch/v1',
-    kind: 'Job',
-    metadata: {
-      name: `{{ include "chart.fullname" . }}-migration`,
-      labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' }),
-      annotations: {
-        'helm.sh/hook': 'pre-install,pre-upgrade',
-        'helm.sh/hook-weight': '-5',
-        'helm.sh/hook-delete-policy': 'before-hook-creation',
-      },
-    },
-    spec: {
-      backoffLimit: 3,
-      template: {
-        metadata: {
-          name: 'db-migration',
-        },
-        spec: {
-          restartPolicy: 'Never',
-          containers: [
-            {
-              name: 'migrate',
-              image: `{{ ${v.migration.image} }}:{{ ${v.migration.tag} }}`,
-              command: [
-                'migrate',
-                '-path',
-                '/migrations',
-                '-database',
-                `postgres://{{ ${v.database.host} }}/{{ ${v.database.name} }}`,
-                'up',
-              ],
-              volumeMounts: [
-                {
-                  name: 'migrations',
-                  mountPath: '/migrations',
-                },
-              ],
-            },
-          ],
-          volumes: [
-            {
-              name: 'migrations',
-              configMap: {
-                name: `{{ include "chart.fullname" . }}-migrations`,
-              },
-            },
-          ],
-        },
-      },
-    },
-  },
-  'pre-install-migration',
-);
-```
-
-### Post-Install Hook: Smoke Test
-
-```typescript
-import { Rutter, helmInclude, valuesRef } from 'timonel';
-
-interface AppValues {
-  service: {
-    name: string;
-    port: number;
-  };
-}
-
-const v = valuesRef<AppValues>();
-
-chart.addManifest(
-  {
-    apiVersion: 'batch/v1',
-    kind: 'Job',
-    metadata: {
-      name: `{{ include "chart.fullname" . }}-smoke-test`,
-      labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' }),
-      annotations: {
-        'helm.sh/hook': 'post-install,post-upgrade',
-        'helm.sh/hook-weight': '0',
-        'helm.sh/hook-delete-policy': 'hook-succeeded',
-      },
-    },
-    spec: {
-      template: {
-        spec: {
-          restartPolicy: 'Never',
-          containers: [
-            {
-              name: 'smoke-test',
-              image: 'curlimages/curl:latest',
-              command: [
-                'sh',
-                '-c',
-                `curl -f http://{{ ${v.service.name} }}:{{ ${v.service.port} }}/health || exit 1`,
-              ],
-            },
-          ],
-        },
-      },
-    },
-  },
-  'post-install-smoke-test',
-);
-```
-
-### Pre-Delete Hook: Backup
-
-```typescript
-import { Rutter, helmInclude, valuesRef } from 'timonel';
-
-interface AppValues {
-  backup: {
-    enabled: boolean;
-    s3Bucket: string;
-  };
-}
-
-const v = valuesRef<AppValues>();
-
-chart.addManifest(
-  {
-    apiVersion: 'batch/v1',
-    kind: 'Job',
-    metadata: {
-      name: `{{ include "chart.fullname" . }}-backup`,
-      labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' }),
-      annotations: {
-        'helm.sh/hook': 'pre-delete',
-        'helm.sh/hook-weight': '-10',
-        'helm.sh/hook-delete-policy': 'hook-succeeded',
-      },
-    },
-    spec: {
-      template: {
-        spec: {
-          restartPolicy: 'OnFailure',
-          serviceAccountName: `{{ include "chart.fullname" . }}-backup-sa`,
-          containers: [
-            {
-              name: 'backup',
-              image: 'amazon/aws-cli:latest',
-              command: [
-                'sh',
-                '-c',
-                `aws s3 cp /data s3://{{ ${v.backup.s3Bucket} }}/backup-$(date +%Y%m%d-%H%M%S) --recursive`,
-              ],
-              volumeMounts: [
-                {
-                  name: 'data',
-                  mountPath: '/data',
-                },
-              ],
-            },
-          ],
-          volumes: [
-            {
-              name: 'data',
-              persistentVolumeClaim: {
-                claimName: `{{ include "chart.fullname" . }}-data`,
-              },
-            },
-          ],
-        },
-      },
-    },
-  },
-  'pre-delete-backup',
-);
-```
-
-### Test Hook: Integration Test
-
-```typescript
-import { Rutter, helmInclude } from 'timonel';
-
-chart.addManifest(
-  {
-    apiVersion: 'v1',
-    kind: 'Pod',
-    metadata: {
-      name: `{{ include "chart.fullname" . }}-test-connection`,
-      labels: helmInclude('chart.labels', '.', { pipe: 'nindent 4' }),
-      annotations: {
-        'helm.sh/hook': 'test',
-      },
-    },
-    spec: {
-      restartPolicy: 'Never',
-      containers: [
-        {
-          name: 'wget',
-          image: 'busybox',
-          command: ['wget'],
-          args: [`{{ include "chart.fullname" . }}:{{ .Values.service.port }}`],
-        },
-      ],
-    },
-  },
-  'test-connection',
-);
-```
-
-### Multiple Hooks with Execution Order
-
-```typescript
-import { Rutter, helmInclude } from 'timonel';
-
-// Hook 1: Create database (weight: -10, runs first)
-chart.addManifest(
-  {
-    apiVersion: 'batch/v1',
-    kind: 'Job',
-    metadata: {
-      name: `{{ include "chart.fullname" . }}-create-db`,
-      annotations: {
-        'helm.sh/hook': 'pre-install',
-        'helm.sh/hook-weight': '-10',
-        'helm.sh/hook-delete-policy': 'hook-succeeded',
-      },
-    },
-    spec: {
-      template: {
-        spec: {
-          restartPolicy: 'Never',
-          containers: [
-            {
-              name: 'create-db',
-              image: 'postgres:15',
-              command: ['psql', '-c', 'CREATE DATABASE myapp;'],
-            },
-          ],
-        },
-      },
-    },
-  },
-  'pre-install-create-db',
-);
-
-// Hook 2: Run migrations (weight: -5, runs second)
-chart.addManifest(
-  {
-    apiVersion: 'batch/v1',
-    kind: 'Job',
-    metadata: {
-      name: `{{ include "chart.fullname" . }}-migrate`,
-      annotations: {
-        'helm.sh/hook': 'pre-install',
-        'helm.sh/hook-weight': '-5',
-        'helm.sh/hook-delete-policy': 'hook-succeeded',
-      },
-    },
-    spec: {
-      template: {
-        spec: {
-          restartPolicy: 'Never',
-          containers: [
-            {
-              name: 'migrate',
-              image: 'migrate/migrate:v4.15.2',
-              command: ['migrate', 'up'],
-            },
-          ],
-        },
-      },
-    },
-  },
-  'pre-install-migrate',
-);
-
-// Hook 3: Seed data (weight: 0, runs third)
-chart.addManifest(
-  {
-    apiVersion: 'batch/v1',
-    kind: 'Job',
-    metadata: {
-      name: `{{ include "chart.fullname" . }}-seed`,
-      annotations: {
-        'helm.sh/hook': 'pre-install',
-        'helm.sh/hook-weight': '0',
-        'helm.sh/hook-delete-policy': 'hook-succeeded',
-      },
-    },
-    spec: {
-      template: {
-        spec: {
-          restartPolicy: 'Never',
-          containers: [
-            {
-              name: 'seed',
-              image: 'myapp/seeder:latest',
-              command: ['npm', 'run', 'seed'],
-            },
-          ],
-        },
-      },
-    },
-  },
-  'pre-install-seed',
-);
-```
-
-### Conditional Hook Execution
-
-```typescript
-import { Rutter, helmInclude, valuesRef } from 'timonel';
-
-interface AppValues {
-  backup: {
-    enabled: boolean;
-  };
-}
-
-const v = valuesRef<AppValues>();
-
-// Only create backup hook if enabled
-const backupManifest = {
-  apiVersion: 'batch/v1',
-  kind: 'Job',
+new kplus.Job(chart.getChart(), 'DatabaseMigration', {
   metadata: {
-    name: `{{ include "chart.fullname" . }}-backup`,
+    name: 'orders-migrate',
     annotations: {
-      'helm.sh/hook': 'pre-upgrade',
-      'helm.sh/hook-weight': '-5',
+      'helm.sh/hook': 'pre-install,pre-upgrade',
+      'helm.sh/hook-weight': '-10',
+      'helm.sh/hook-delete-policy': 'before-hook-creation,hook-succeeded',
+    },
+  },
+  backoffLimit: 2,
+  containers: [
+    {
+      name: 'migration',
+      image: 'ghcr.io/example/orders-migrate:1.0.0',
+    },
+  ],
+});
+```
+
+The hook is still a normal Kubernetes Job in the synthesized chart.
+
+## Post-install smoke test
+
+```typescript
+new kplus.Job(chart.getChart(), 'SmokeTest', {
+  metadata: {
+    name: 'orders-smoke-test',
+    annotations: {
+      'helm.sh/hook': 'post-install,test',
+      'helm.sh/hook-weight': '10',
       'helm.sh/hook-delete-policy': 'hook-succeeded',
     },
   },
-  spec: {
-    template: {
-      spec: {
-        restartPolicy: 'Never',
-        containers: [
-          {
-            name: 'backup',
-            image: 'backup-tool:latest',
-            command: ['backup.sh'],
-          },
-        ],
-      },
+  backoffLimit: 1,
+  containers: [
+    {
+      name: 'smoke-test',
+      image: 'curlimages/curl:8.16.0',
+      command: ['sh', '-c', 'curl --fail http://orders/health'],
     },
-  },
-};
-
-// Add conditionally
-chart.addConditionalManifest(backupManifest, 'backup.enabled', 'pre-upgrade-backup');
+  ],
+});
 ```
 
-## Best Practices
+Pin image versions in real environments according to your supply-chain policy.
 
-### 1. Use Appropriate Hook Weights
+## Hook ordering
+
+Helm hook weights are strings containing signed integers. Lower weights run first within the same
+hook lifecycle stage.
+
+Example ordering:
+
+```text
+-20  create prerequisites
+-10  run schema migration
+  0  default hook work
+ 10  smoke test
+```
+
+Do not rely on incidental file ordering for lifecycle behavior.
+
+## Delete policies
+
+Common values include:
+
+```text
+before-hook-creation
+hook-succeeded
+hook-failed
+```
+
+Choose a policy based on whether you need historical Jobs for debugging. Deleting both successful
+and failed hooks can make incident analysis harder.
+
+## RBAC for hooks
+
+If a hook needs Kubernetes API access, create a dedicated ServiceAccount and only the permissions it
+needs. Do not automatically reuse a broad application or cluster-admin identity.
+
+Timonel's AWS IRSA helper can be used when a hook also needs AWS permissions:
 
 ```typescript
-// Database operations: -10 to -5
-'helm.sh/hook-weight': '-10'  // Create database
-'helm.sh/hook-weight': '-5'   // Run migrations
-
-// Application setup: -4 to 0
-'helm.sh/hook-weight': '-2'   // Seed data
-'helm.sh/hook-weight': '0'    // Smoke tests
-
-// Cleanup operations: 1 to 5
-'helm.sh/hook-weight': '5'    // Send notifications
+const serviceAccount = chart.addAWSIRSAServiceAccount({
+  name: 'migration',
+  roleArn: 'arn:aws:iam::123456789012:role/orders-migration',
+});
 ```
 
-### 2. Choose Correct Delete Policy
+Attach the ServiceAccount to the workload using the supported cdk8s-plus workload API for the
+version you have installed.
 
-```typescript
-// For idempotent operations (migrations, setup)
-'helm.sh/hook-delete-policy': 'before-hook-creation'
+## Templated hooks
 
-// For one-time operations (tests, notifications)
-'helm.sh/hook-delete-policy': 'hook-succeeded'
+If a hook field must depend on Helm values, use [ValuesRef](Helm-Helpers-System) where the serialized
+structure supports it. Do not convert the entire Job to raw YAML just to template one field.
 
-// For debugging failed hooks
-'helm.sh/hook-delete-policy': 'hook-failed'
-```
+For a custom hook resource without a typed construct, object-form `addManifest(object, id)` remains
+the narrow fallback.
 
-### 3. Set Appropriate Restart Policies
+## Testing hooks
 
-```typescript
-// For Jobs that should retry on failure
-restartPolicy: 'OnFailure'
-
-// For Jobs that should not retry
-restartPolicy: 'Never'
-```
-
-### 4. Add Timeout and Backoff Limits
-
-```typescript
-spec: {
-  backoffLimit: 3,           // Retry up to 3 times
-  activeDeadlineSeconds: 300, // Timeout after 5 minutes
-  template: {
-    // ...
-  }
-}
-```
-
-### 5. Use ServiceAccounts for RBAC
-
-```typescript
-// Create ServiceAccount for hook
-chart.addManifest({
-  apiVersion: 'v1',
-  kind: 'ServiceAccount',
-  metadata: {
-    name: `{{ include "chart.fullname" . }}-hook-sa`,
-  },
-}, 'hook-serviceaccount');
-
-// Use in hook Job
-spec: {
-  template: {
-    spec: {
-      serviceAccountName: `{{ include "chart.fullname" . }}-hook-sa`,
-      // ...
-    }
-  }
-}
-```
-
-## Common Hook Patterns
-
-### Database Migration Pattern
-
-```typescript
-// 1. Pre-install: Create database
-// 2. Pre-install: Run migrations
-// 3. Install: Deploy application
-// 4. Post-install: Verify database connection
-```
-
-### Blue-Green Deployment Pattern
-
-```typescript
-// 1. Pre-upgrade: Backup current state
-// 2. Upgrade: Deploy new version
-// 3. Post-upgrade: Run smoke tests
-// 4. Post-upgrade: Switch traffic (if tests pass)
-```
-
-### Cleanup Pattern
-
-```typescript
-// 1. Pre-delete: Backup data
-// 2. Pre-delete: Notify monitoring systems
-// 3. Delete: Remove resources
-// 4. Post-delete: Clean up external resources
-```
-
-## Testing Hooks
+First validate syntax and normal rendering:
 
 ```bash
-# Test hook execution without installing
-helm install my-app ./chart --dry-run --debug
-
-# Install and watch hook execution
-helm install my-app ./chart --wait --timeout 10m
-
-# Run test hooks
-helm test my-app
-
-# Check hook job status
-kubectl get jobs -l app.kubernetes.io/managed-by=Helm
-
-# View hook logs
-kubectl logs job/my-app-pre-install-migration
+helm lint ./dist/orders
+helm template orders ./dist/orders
 ```
 
-## Related Documentation
+Then use an isolated cluster or namespace to validate real hook ordering and failure behavior:
 
-- [API Reference](API-Reference.md) - Complete API documentation
-- [Examples](Examples.md) - More usage examples
-- [Best Practices](Best-Practices.md) - Recommended patterns
+```bash
+helm upgrade --install orders ./dist/orders --namespace orders --create-namespace
+helm test orders --namespace orders
+kubectl get jobs -n orders
+```
+
+## Operational recommendations
+
+- make hooks idempotent when they may run again after a failed release;
+- set bounded retry/backoff behavior;
+- use immutable images;
+- keep hook permissions narrow;
+- avoid embedding credentials in hook commands or values files;
+- keep migrations backward compatible with the application rollout when possible;
+- test install, upgrade, rollback, and uninstall paths separately.

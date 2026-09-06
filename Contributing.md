@@ -1,284 +1,172 @@
 # Contributing
 
-Quick guide for contributing to Timonel. For detailed development guidelines, see the **[Developer Guide](Developer-Guide)**.
+The repository's `AGENTS.md` is the normative engineering guide for both human and AI
+contributions. Read it before changing Timonel.
 
-## 🚀 Quick Start
+## Development setup
 
 ```bash
-# 1. Fork and clone
-git clone https://github.com/YOUR_USERNAME/timonel.git
+git clone https://github.com/KenkoGeek/timonel.git
 cd timonel
-
-# 2. Setup development environment
-corepack enable
-corepack prepare pnpm@latest --activate
-pnpm install
-pnpm dlx husky init
-
-# 3. Verify setup
+pnpm install --frozen-lockfile
 pnpm ci:check
+pnpm test:unit
 ```
 
-## 📋 Contribution Checklist
+Supported CI runtimes are:
 
-### Before You Start
-
-- [ ] Check existing [issues](https://github.com/KenkoGeek/timonel/issues) and [discussions](https://github.com/KenkoGeek/timonel/discussions)
-- [ ] Read the **[Developer Guide](Developer-Guide)** for detailed rules
-- [ ] Understand our [Code of Conduct](https://github.com/KenkoGeek/timonel/blob/main/CODE_OF_CONDUCT)
-
-### Development Process
-
-- [ ] Create feature branch: `feat/scope/description`
-- [ ] Use **conventional commits**: `type(scope): description`
-- [ ] Follow **strict quality standards**
-- [ ] Add/update tests and documentation
-- [ ] Ensure all CI checks pass
-
-### Pull Request Requirements
-
-- [ ] Fill out PR template completely
-- [ ] All CI checks pass (Node.js 20 & 22)
-- [ ] Code review approved
-- [ ] All review comments resolved
-- [ ] CHANGELOG.md updated
-- [ ] Documentation updated (if needed)
-
-## 🎯 Types of Contributions
-
-### 🐛 Bug Fixes
-
-1. Create issue describing the bug
-2. Create branch: `fix/scope/bug-description`
-3. Fix with proper validation and tests
-4. Update CHANGELOG.md
-
-### ✨ New Features
-
-1. Discuss in GitHub Discussions first
-2. Create branch: `feat/scope/feature-description`
-3. Implement with comprehensive validation
-4. Add documentation and examples
-5. Update CHANGELOG.md
-
-### 📚 Documentation
-
-1. Create branch: `docs/scope/improvement`
-2. Update relevant documentation
-3. Ensure examples work correctly
-4. Update CHANGELOG.md
-
-### 🔧 Maintenance
-
-1. Create branch: `chore/scope/task-description`
-2. Make improvements (deps, CI, etc.)
-3. Ensure no breaking changes
-4. Update CHANGELOG.md if user-facing
-
-## 🛡️ Quality Standards
-
-### Mandatory Requirements
-
-- **Conventional Commits** with valid scopes
-- **TypeScript strict mode** compliance
-- **ESLint security** rules passing
-- **Input validation** for all user inputs
-- **Comprehensive error handling**
-- **Security best practices**
-
-### Code Quality
-
-```bash
-# All must pass
-pnpm run typecheck     # TypeScript compilation
-pnpm run lint          # Code quality
-pnpm run security:lint # Security checks
-pnpm run build         # Build verification
-pnpm run format:check  # Code formatting
-pnpm run security:audit # Dependency security
+```text
+Node 22.22.2
+Node 24.15.0
+Node 26
 ```
 
-## 📝 Commit Message Format
+## Architecture expectations
 
-**Required Format:** `type(scope): description`
+For Kubernetes resources, prefer:
 
-### Valid Types
+1. cdk8s-plus constructs;
+2. cdk8s `ApiObject` with a typed spec;
+3. a focused reusable Timonel abstraction;
+4. raw YAML only as a legacy escape hatch.
 
-- `feat` - New features
-- `fix` - Bug fixes
-- `docs` - Documentation
-- `chore` - Maintenance
-- `ci` - CI/CD changes
+Do not add a new convenience API by weakening TypeScript safety.
 
-### Valid Scopes (MANDATORY)
+## Public API changes
 
-- `core` - Core library
-- `cli` - Command-line interface
-- `helm` - Helm chart generation
-- `aws` - AWS features
-- `network` - NetworkPolicy features
-- `umbrella` - Umbrella charts
-- `examples` - Examples
-- `docs` - Documentation
-- `ci` - CI/CD
-- `deps` - Dependencies
-- `release` - Release process
+A public API claim must be true in both runtime behavior and generated declarations.
 
-### Examples
+For a typed public API:
+
+- add compile-time consumer tests;
+- verify valid examples compile;
+- verify invalid examples fail intentionally;
+- inspect generated `.d.ts` when relevant;
+- test the same behavior at runtime.
+
+## Helm changes
+
+Generated Helm is product output. Test the final chart, not just intermediate JavaScript objects.
+
+For resource/template changes, use focused synthesis assertions and, where appropriate:
 
 ```bash
-✅ feat(core): add Job and CronJob helpers for batch workloads
-✅ fix(cli): enable TypeScript execution with ts-node
-✅ docs(examples): update WordPress example with new features
-✅ chore(deps): bump cdk8s from 2.70.11 to 2.70.12
+helm lint <chart-dir>
+helm template test <chart-dir>
 ```
 
-## 🔄 Development Workflow
+## Required checks
 
-### 1. Create Feature Branch
-
-```bash
-git checkout main
-git pull origin main
-git checkout -b feat/core/add-new-helper
-```
-
-### 2. Make Changes
-
-- Follow TypeScript best practices
-- Add comprehensive validation
-- Include security considerations
-- Write clear, documented code
-
-### 3. Test Thoroughly
+Run the relevant subset of:
 
 ```bash
-# Run all quality checks
+pnpm install --frozen-lockfile
 pnpm ci:check
-
-# Test examples
-cd examples/wordpress
-pnpm install
-tl synth . ./dist
-helm template wordpress ./dist --dry-run
+pnpm test:unit
+pnpm test:integration
+pnpm test:coverage
+pnpm md:lint
+pnpm doc:coverage:validate
+pnpm security:audit
+pnpm pack
 ```
 
-### 4. Commit and Push
+Performance tests are intentionally separate from coverage instrumentation.
+
+## Git workflow
+
+`main` is the permanent trunk. Normal work goes through a short-lived branch and pull request.
 
 ```bash
-git add .
-git commit -m "feat(core): add new helper with comprehensive validation"
-git push origin feat/core/add-new-helper
+git switch -c fix/my-change
+# work, test, commit
+git push -u origin fix/my-change
 ```
 
-### 5. Create Pull Request
+Do not push ordinary development directly to protected `main`.
 
-- Use the PR template
-- Fill all required sections
-- Link related issues
-- Request review
+## Commit format
 
-## 🚨 Important Rules
+Timonel uses Conventional Commits and requires a scope.
 
-### Security First
+Allowed types are:
 
-- **Never commit secrets** or credentials
-- **Validate all inputs** to prevent injection attacks
-- **Sanitize user data** before processing
-- **Follow path security** best practices
+```text
+feat fix docs style refactor perf test chore ci build revert
+```
 
-### Code Quality
+Allowed scopes are:
 
-- **No `any` types** - use proper TypeScript interfaces
-- **Comprehensive error handling** with meaningful messages
-- **Input validation** for all public APIs
-- **JSDoc documentation** for all public methods
+```text
+core cli helm network umbrella examples docs ci deps release
+aws azure gcp onprem security
+```
 
-### Testing
+Examples:
 
-- **Test examples** with real Helm commands
-- **Validate generated YAML** is correct
-- **Security testing** for input validation
-- **CI must pass** on Node.js 20 & 22
+```text
+fix(helm): preserve nested values proxy paths
+feat(aws): add typed resource helper
+docs(docs): refresh migration guidance
+ci(ci): tighten release permissions
+```
 
-### Documentation
+Commit hooks validate formatting, type safety, security checks, documentation coverage, and commit
+message format as applicable.
 
-- **Update CHANGELOG.md** for all user-facing changes
-- **Add JSDoc comments** for new public APIs
-- **Update examples** when adding features
-- **Wiki updates** for significant changes
+## Pull request scope
 
-## 🤝 Review Process
+Keep PRs focused. Avoid mixing:
 
-### What Reviewers Look For
+- dependency upgrades;
+- architecture changes;
+- unrelated bug fixes;
+- release-system changes;
+- broad cleanup.
 
-1. **Code quality** and TypeScript compliance
-2. **Security considerations** and input validation
-3. **Test coverage** and example updates
-4. **Documentation completeness**
-5. **Breaking change** impact
-6. **Performance implications**
+A focused PR is easier to validate, review, and revert.
 
-### Getting Your PR Merged
+## Security
 
-1. **Address all feedback** promptly and thoroughly
-2. **Resolve all conversations** - don't leave any unresolved
-3. **Update documentation** as requested
-4. **Ensure CI passes** on all checks
-5. **Squash commits** if requested
+Treat caller-controlled names, paths, manifest data, Helm fragments, and destinations as untrusted.
 
-## 🎯 Contribution Areas
+Do not:
 
-### High Priority
+- build shell commands from untrusted input;
+- log credentials or complete Secret values;
+- silence audit findings to make CI green;
+- claim a validator guarantees more than it actually checks.
 
-- **Security improvements** and vulnerability fixes
-- **Performance optimizations** for CLI and chart generation
-- **Multi-cloud support** (GCP features)
-- **Documentation improvements** and examples
-- **Bug fixes** with comprehensive tests
+## Dependency changes
 
-### Medium Priority
+When upgrading dependencies:
 
-- **New Kubernetes resources** with proper validation
-- **CLI enhancements** and developer experience
-- **Testing improvements** and coverage
-- **Developer tooling** and automation
+- verify Node engine compatibility;
+- run the complete supported test matrix when compatibility is affected;
+- inspect package output;
+- keep runtime dependencies in `dependencies` only when consumers need them;
+- remove unused dependencies rather than carrying them indefinitely.
 
-### Low Priority
+GitHub Actions must remain pinned to immutable full commit SHAs.
 
-- **Code refactoring** without functional changes
-- **Dependency updates** (handled by Dependabot)
-- **Minor documentation** fixes
+## SemVer
 
-## 📞 Getting Help
+Use the code change, not a fabricated commit, to drive the release level:
 
-### Before Contributing
+- `fix` normally produces a patch;
+- `feat` normally produces a minor;
+- breaking changes require a major release signal.
 
-- Read the **[Developer Guide](Developer-Guide)** thoroughly
-- Check existing **[Issues](https://github.com/KenkoGeek/timonel/issues)**
-- Browse **[Discussions](https://github.com/KenkoGeek/timonel/discussions)**
-- Review **[Examples](https://github.com/KenkoGeek/timonel/tree/main/examples)**
+Public removals should normally be deprecated before they disappear.
 
-### During Development
+## Release flow
 
-- **GitHub Discussions** for design questions
-- **GitHub Issues** for bug reports
-- **PR comments** for code-specific questions
-- **Wiki** for comprehensive documentation
+Merging does not directly create a stable release. A successful `main` CI run may publish a canary.
+Stable publication is an explicit approved workflow.
 
-### Community Guidelines
+See [Release and Versioning](Release-and-Versioning).
 
-- Be respectful and constructive
-- Provide detailed information in issues
-- Follow up on your contributions
-- Help others when possible
+## Documentation changes
 
-## 🏆 Recognition
-
-Contributors who follow our guidelines and make valuable contributions will be:
-
-- **Acknowledged** in release notes
-- **Listed** as contributors
-- **Invited** to become maintainers (for significant contributions)
-
-Thank you for contributing to Timonel! 🚀
+Update README/wiki/API examples when a public workflow changes. Examples are executable
+specifications: do not document APIs that the published declarations cannot compile.
