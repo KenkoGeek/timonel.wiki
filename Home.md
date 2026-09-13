@@ -78,6 +78,8 @@ Timonel writes a Helm chart containing `Chart.yaml`, `values.yaml`, `.helmignore
 - [Architecture](Architecture) for the resource and synthesis model.
 - [API Reference](API-Reference) for the supported public surface.
 - [Type-Safe Helm Helpers](Helm-Helpers-System) for `valuesRef<T>()`.
+- [Production Typed-Only Migration](Production-Typed-Migration) for strict migrations that
+  forbid raw manifest fallbacks and casts.
 - [Umbrella Chart Examples](Examples-Umbrella-Charts) for multi-chart applications.
 - [Policy Engine](Policy-Engine) for optional manifest validation.
 - [CLI Reference](CLI-Reference) when you want the command-line convenience layer.

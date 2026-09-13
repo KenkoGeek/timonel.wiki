@@ -7,6 +7,7 @@
 - [Architecture](Architecture)
 - [Best Practices](Best-Practices)
 - [Migration Guide](Migration-Guide)
+- [Production Typed-Only Migration](Production-Typed-Migration)
 
 ## Library
 

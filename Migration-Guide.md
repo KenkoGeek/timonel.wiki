@@ -1,7 +1,9 @@
 # Migration Guide
 
-This guide moves older Timonel code toward the current typed-first API without forcing a single
-large rewrite.
+This guide moves older Timonel code toward the current typed-first API without
+forcing a single large rewrite. For a production migration that explicitly
+forbids raw manifest fallbacks and TypeScript casts, use
+[Production Typed-Only Migration](Production-Typed-Migration).
 
 ## Migration priorities
 
