@@ -1,12 +1,12 @@
 # Type-Safe Helm Helpers
 
-Timonel's preferred values API is `valuesRef<T>()`. It models `.Values` as a TypeScript-aware proxy
-and produces Helm expressions during serialization.
+Timonel's preferred values API is `valuesRef<T>()`. It models `.Values` as a
+TypeScript-aware proxy and produces Helm expressions during serialization.
 
 ## Basic usage
 
 ```typescript
-import { valuesRef } from 'timonel';
+import { valuesRef } from "timonel";
 
 interface Values {
   replicaCount: number;
@@ -27,8 +27,8 @@ const imageTag = v.image.tag.quote();
 const disableAutoscaling = v.autoscaling.enabled.not();
 ```
 
-Invalid properties fail TypeScript compilation for downstream consumers because the mapped value
-shape is present in the published declarations.
+Invalid properties fail TypeScript compilation for downstream consumers because
+the mapped value shape is present in the published declarations.
 
 ## Comparisons
 
@@ -41,7 +41,8 @@ v.replicaCount.lt(20);
 v.replicaCount.le(10);
 ```
 
-String and boolean values can participate where the method signature permits them.
+String and boolean values can participate where the method signature permits
+them.
 
 ## Logical expressions
 
@@ -62,18 +63,18 @@ v.image.tag.upper();
 v.image.tag.lower();
 v.image.tag.title();
 v.image.tag.trim();
-v.image.tag.trimPrefix('v');
-v.image.tag.trimSuffix('-dev');
-v.image.tag.replace('dev', 'prod');
+v.image.tag.trimPrefix("v");
+v.image.tag.trimSuffix("-dev");
+v.image.tag.replace("dev", "prod");
 v.image.tag.trunc(63);
 ```
 
 Predicates:
 
 ```typescript
-v.image.tag.contains('sha-');
-v.image.tag.hasPrefix('v');
-v.image.tag.hasSuffix('-rc');
+v.image.tag.contains("sha-");
+v.image.tag.hasPrefix("v");
+v.image.tag.hasSuffix("-rc");
 ```
 
 Timonel escapes string arguments before inserting them into Helm expressions.
@@ -82,7 +83,7 @@ Timonel escapes string arguments before inserting them into Helm expressions.
 
 ```typescript
 v.replicaCount.default(2);
-v.image.tag.default('stable');
+v.image.tag.default("stable");
 ```
 
 ## YAML and JSON functions
@@ -97,21 +98,18 @@ v.image.toYaml().indent(2);
 ## Type inspection
 
 ```typescript
-v.image.kindIs('map');
-v.image.hasKey('tag');
+v.image.kindIs("map");
+v.image.hasKey("tag");
 ```
 
 ## Field-level conditions
 
 ```typescript
-const replicas = v.replicaCount.if(
-  v.autoscaling.enabled.not(),
-  v.replicaCount,
-);
+const replicas = v.replicaCount.if(v.autoscaling.enabled.not(), v.replicaCount);
 ```
 
-`if()` creates a field-conditional marker for Timonel's Helm-aware serializer. Use it in structures
-that are serialized by Timonel.
+`if()` creates a field-conditional marker for Timonel's Helm-aware serializer.
+Use it in structures that are serialized by Timonel.
 
 For an inline ternary expression:
 
@@ -143,8 +141,8 @@ const env = v.env.range((item) => ({
 }));
 ```
 
-The runtime callback receives a real scoped Helm proxy, so nested properties serialize relative to
-the range item.
+The runtime callback receives a real scoped Helm proxy, so nested properties
+serialize relative to the range item.
 
 ## With
 
@@ -168,7 +166,8 @@ Inside the callback the proxy is scoped to `.` during Helm rendering.
 
 ## Reserved value names
 
-ValuesRef reserves its methods and the root Helm-helper names. Common examples are:
+ValuesRef reserves its methods and the root Helm-helper names. Common examples
+are:
 
 ```text
 default range with title release chart capabilities include printf
@@ -188,11 +187,12 @@ interface Values {
 
 const v = valuesRef<Values>();
 
-v.at('release').name;
-v.settings.at('default');
+v.at("release").name;
+v.settings.at("default");
 ```
 
-`at()` only accepts keys from the current generic type. It is not an arbitrary string-path API.
+`at()` only accepts keys from the current generic type. It is not an arbitrary
+string-path API.
 
 ## Helm built-ins
 
@@ -214,32 +214,35 @@ v.chart.type;
 v.capabilities.kubeVersion.version;
 v.capabilities.kubeVersion.major;
 v.capabilities.kubeVersion.minor;
-v.capabilities.apiVersions.has('apps/v1');
+v.capabilities.apiVersions.has("apps/v1");
 ```
 
 ## Include and printf
 
 ```typescript
-v.include('chart.fullname');
-v.include('chart.labels', '.');
-v.printf('%s-%s', v.chart.name, v.release.name);
+v.include("chart.fullname");
+v.include("chart.labels", ".");
+v.printf("%s-%s", v.chart.name, v.release.name);
 ```
 
 ## Raw conditions
 
-Use `rawCondition()` only when the typed condition methods cannot represent what Helm needs:
+Use `rawCondition()` only when the typed condition methods cannot represent what
+Helm needs:
 
 ```typescript
 const condition = v.rawCondition(
-  'and .Values.feature.enabled (gt .Values.replicaCount 1)',
+  "and .Values.feature.enabled (gt .Values.replicaCount 1)",
 );
 ```
 
-This is intentionally an escape hatch and does not validate arbitrary Helm syntax.
+This is intentionally an escape hatch and does not validate arbitrary Helm
+syntax.
 
 ## Named-template helpers
 
-The lower-level helper set remains useful for named templates and template composition:
+The lower-level helper set remains useful for named templates and template
+composition:
 
 ```typescript
 import {
@@ -249,24 +252,153 @@ import {
   helmFragment,
   helmInclude,
   helmVar,
-} from 'timonel';
+} from "timonel";
 ```
 
 Example:
 
 ```typescript
-const labels = helmInclude('chart.labels', '.', {
-  pipe: 'nindent 4',
+const labels = helmInclude("chart.labels", ".", {
+  pipe: "nindent 4",
 });
 
-const note = helmComment('Generated by Timonel');
+const note = helmComment("Generated by Timonel");
 const fragment = helmFragment(note, labels);
 ```
 
+## Building a reusable Helm library chart
+
+For reusable named templates, prefer a Helm `type: library` chart instead of
+encoding helpers as Kubernetes manifests. `HelmChartWriter` can write the chart
+shell and `_helpers.tpl` directly:
+
+```typescript
+import { HelmChartWriter, createHelper, getDefaultHelpers } from "timonel";
+
+const customHelpers = [
+  createHelper("paragon.name", '{{- include "chart.name" . -}}'),
+  createHelper(
+    "paragon.labels",
+    `{{ include "chart.labels" . }}
+app.kubernetes.io/part-of: paragon`,
+  ),
+];
+
+HelmChartWriter.write({
+  outDir: "./dist/paragon-templates",
+  meta: {
+    name: "paragon-templates",
+    version: "1.0.0",
+    type: "library",
+  },
+  assets: [],
+  helpersTpl: [
+    ...getDefaultHelpers(undefined, {
+      includeFileAccess: false,
+      includeTemplateFunction: false,
+      includeSprig: false,
+      includeKubernetes: false,
+      includeEnv: false,
+      includeGitops: false,
+      includeObservability: false,
+      includeValidation: false,
+    }),
+    ...customHelpers,
+  ],
+});
+```
+
+`helpersTpl` accepts either a complete `_helpers.tpl` string or an array of
+helper definitions. When an array is supplied, `HelmChartWriter` emits each
+entry as a Helm `define` block under `templates/_helpers.tpl`.
+
+`getDefaultHelpers()` returns Timonel's standard `chart.*` helpers plus the
+enabled helper categories. By default most categories are enabled, so library
+charts should opt out of categories they do not intend to publish rather than
+accidentally exposing a large shared surface.
+
+### Aliasing Timonel helpers
+
+Application catalogs often expose project-specific names while reusing Timonel's
+standard helpers:
+
+```typescript
+const helpers = [
+  ...getDefaultHelpers(),
+  createHelper("paragon.name", '{{- include "chart.name" . -}}'),
+  createHelper("paragon.fullname", '{{- include "chart.fullname" . -}}'),
+  createHelper("paragon.labels", '{{- include "chart.labels" . -}}'),
+];
+```
+
+An application chart can then call the project-specific helper in the normal
+Helm way:
+
+```gotemplate
+metadata:
+  name: {{ include "paragon.fullname" . }}
+  labels:
+    {{- include "paragon.labels" . | nindent 4 }}
+```
+
+Keep helper names globally unique across a dependency tree. Helm named templates
+share a global namespace, so a dependency that defines the same name can
+override another definition depending on load order.
+
+### Why helpers instead of raw manifests
+
+Use helper definitions for reusable template fragments, naming, labels,
+annotations, computed strings, and shared rendering logic. They are a better
+boundary than `addManifest()` or `addTemplateManifest()` when the output is not
+itself a Kubernetes resource.
+
+Keep real Kubernetes resources typed through cdk8s/cdk8s-plus constructs. A
+helper body is still Helm template source; putting complete resource YAML inside
+a helper merely moves a raw-manifest fallback to another file and loses the
+typed-resource benefits.
+
+### Serialization and validation
+
+`createHelper(name, template)` is intentionally small: it creates a
+`{ name, template }` definition. `formatHelpers()` validates that each helper
+has a non-empty string `name` and `template` before formatting it.
+`HelmChartWriter.helpersTpl` writes helper definitions as `define` blocks but
+does not parse arbitrary Go-template syntax inside each helper body.
+
+Therefore validate the generated chart with Helm itself:
+
+```bash
+helm lint ./dist/paragon-templates
+helm template helper-smoke ./dist/paragon-templates
+```
+
+For a library chart, `helm template` may legitimately render no Kubernetes
+objects. To test helper behavior end to end, add a small application-chart
+fixture that depends on the library and invokes the helper from a ConfigMap or
+another harmless test resource.
+
+### Library-chart limitations
+
+- `.Files` can only read non-template files packaged in the chart that owns the
+  files. Timonel ships file-oriented named helpers, but `HelmChartWriter` does
+  not currently provide a first-class API for arbitrary `files/` assets; track
+  the chart-writer asset support separately when migrating charts that rely on
+  `.Files`.
+- `Chart.yaml` dependencies can be declared through chart metadata. Vendored
+  archives under `charts/` must remain part of the packaged chart; do not
+  blanket-ignore the `charts/` directory in `.helmignore`.
+- In the current stable API, typed ValuesRef access is strongest for statically
+  known properties and array iteration. Dynamically keyed maps may require a
+  narrowly scoped named helper until typed map iteration/indexing support is
+  available in the version you consume.
+- Helper bodies are Helm template source, not a TypeScript AST. Timonel can
+  validate helper definition shape, but `helm lint`/`helm template` remain
+  authoritative for template semantics.
+
 ## Legacy control helpers
 
-`helmIf`, `helmRange`, and `helmWith` are string-oriented lower-level controls. They remain exported
-for compatibility and specialized template composition.
+`helmIf`, `helmRange`, and `helmWith` are string-oriented lower-level controls.
+They remain exported for compatibility and specialized template composition.
 
 For values-driven application logic, prefer:
 
@@ -276,14 +408,15 @@ helmRange -> v.range()
 helmWith  -> v.with()
 ```
 
-Do not convert typed ValuesRef code back into hand-written `.Values.*` strings unless the typed API
-cannot represent the Helm expression.
+Do not convert typed ValuesRef code back into hand-written `.Values.*` strings
+unless the typed API cannot represent the Helm expression.
 
 ## Serialization boundary
 
-ValuesRef objects are expression markers, not normal JavaScript values. They become Helm syntax when
-processed by Timonel's Helm-aware serializer.
+ValuesRef objects are expression markers, not normal JavaScript values. They
+become Helm syntax when processed by Timonel's Helm-aware serializer.
 
-Use them in Timonel-managed manifest structures. A third-party construct property that accepts only
-a concrete primitive may not accept a ValuesRef proxy at TypeScript compile time; in that case,
-choose the narrowest supported Timonel/object fallback rather than weakening types with `any`.
+Use them in Timonel-managed manifest structures. A third-party construct
+property that accepts only a concrete primitive may not accept a ValuesRef proxy
+at TypeScript compile time; in that case, choose the narrowest supported
+Timonel/object fallback rather than weakening types with `any`.
